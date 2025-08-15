@@ -14,14 +14,10 @@ export default function ParentsPage() {
     return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
   }, []);
 
-  const [hasAttendedSchool, setHasAttendedSchool] = useState<"yes" | "no">("no");
-  const [hasSpecialNeeds, setHasSpecialNeeds] = useState<"yes" | "no">("no");
-  const [hasAchievements, setHasAchievements] = useState<"yes" | "no">("no");
-
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
-      <header className="flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <button
           aria-label="Back"
           onClick={() => router.back()}
@@ -38,11 +34,12 @@ export default function ParentsPage() {
             <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        <h1 className="text-base font-medium text-gray-800 ">Student Candidate</h1>
+        <h1 className="text-base font-medium text-gray-800">Parents</h1>
       </header>
 
+
       {/* Main area with side gutters */}
-      <main className="flex-1 grid grid-cols-1 md:grid-cols-3">
+      <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
         <div className="hidden md:block bg-[#F4F6FA]" />
 
         <section className="flex justify-center">
@@ -78,7 +75,7 @@ export default function ParentsPage() {
                 />
               </div>
 
-              {/* Guardian Job */} 
+              {/* Guardian Job */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
                   Guardian Job <span className="text-rose-500">*</span>
@@ -99,7 +96,7 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Guardian Education */} 
+              {/* Guardian Education */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
                   Guardian Education <span className="text-rose-500">*</span>
@@ -123,10 +120,10 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Income Per Month */} 
+              {/* Income Per Month */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                 Income Per Month <span className="text-rose-500">*</span>
+                  Income Per Month <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pendapatan Per Bulan</p>
                 <div className="relative mt-2">
@@ -148,10 +145,10 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Relationship to Guardian * */} 
+              {/* Relationship to Guardian * */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                Relationship to Guardian * <span className="text-rose-500">*</span>
+                  Relationship to Guardian * <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Hubungan dengan Wali</p>
                 <div className="relative mt-2">
@@ -172,17 +169,17 @@ export default function ParentsPage() {
               {/* Father */}
 
               {/* Section title */}
-            <div className="mb-6">
-              {/* <p className="text-sm text-rose-500">* Indicates required question</p> */}
-              <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Father Info</h2>
-              <div className="mt-2 h-[2px] w-full bg-gray-200" />
-            </div>
-            {/* <form className="space-y-5"></form> */}
+              <div className="mb-6">
+                {/* <p className="text-sm text-rose-500">* Indicates required question</p> */}
+                <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Father Info</h2>
+                <div className="mt-2 h-[2px] w-full bg-gray-200" />
+              </div>
+              {/* <form className="space-y-5"></form> */}
 
               {/* Father name */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                Father Name <span className="text-rose-500">*</span>
+                  Father Name <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Nama Ayah</p>
                 <input
@@ -192,10 +189,10 @@ export default function ParentsPage() {
                 />
               </div>
 
-              {/* Father Job */} 
+              {/* Father Job */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                Father Job <span className="text-rose-500">*</span>
+                  Father Job <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pekerjaan Ayah</p>
                 <div className="relative mt-2">
@@ -213,10 +210,10 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Father Education */} 
+              {/* Father Education */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                Father Education <span className="text-rose-500">*</span>
+                  Father Education <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pendidikan Father</p>
                 <div className="relative mt-2">
@@ -237,10 +234,10 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Income Per Month */} 
+              {/* Income Per Month */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                 Income Per Month <span className="text-rose-500">*</span>
+                  Income Per Month <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pendapatan Per Bulan</p>
                 <div className="relative mt-2">
@@ -262,10 +259,10 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Father Status * */} 
+              {/* Father Status * */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                Father Status <span className="text-rose-500">*</span>
+                  Father Status <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Status Ayah</p>
                 <div className="relative mt-2">
@@ -284,17 +281,17 @@ export default function ParentsPage() {
               {/* mother */}
 
               {/* Section title */}
-            <div className="mb-6">
-              {/* <p className="text-sm text-rose-500">* Indicates required question</p> */}
-              <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Mother Info</h2>
-              <div className="mt-2 h-[2px] w-full bg-gray-200" />
-            </div>
-            {/* <form className="space-y-5"></form> */}
+              <div className="mb-6">
+                {/* <p className="text-sm text-rose-500">* Indicates required question</p> */}
+                <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Mother Info</h2>
+                <div className="mt-2 h-[2px] w-full bg-gray-200" />
+              </div>
+              {/* <form className="space-y-5"></form> */}
 
               {/* Mother name */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                Mother Name <span className="text-rose-500">*</span>
+                  Mother Name <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Nama Ibu</p>
                 <input
@@ -304,10 +301,10 @@ export default function ParentsPage() {
                 />
               </div>
 
-              {/* Mother Job */} 
+              {/* Mother Job */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                Mother Job <span className="text-rose-500">*</span>
+                  Mother Job <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pekerjaan Mother</p>
                 <div className="relative mt-2">
@@ -325,10 +322,10 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Mother Education */} 
+              {/* Mother Education */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                Mother Education <span className="text-rose-500">*</span>
+                  Mother Education <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pendidikan Mother</p>
                 <div className="relative mt-2">
@@ -349,10 +346,10 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Income Per Month */} 
+              {/* Income Per Month */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                 Income Per Month <span className="text-rose-500">*</span>
+                  Income Per Month <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pendapatan Per Bulan</p>
                 <div className="relative mt-2">
@@ -374,10 +371,10 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Relationship to Mother * */} 
+              {/* Relationship to Mother * */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                Mother Status <span className="text-rose-500">*</span>
+                  Mother Status <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Status Ibu</p>
                 <div className="relative mt-2">
@@ -394,7 +391,7 @@ export default function ParentsPage() {
               </div>
 
 
-              
+
 
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">

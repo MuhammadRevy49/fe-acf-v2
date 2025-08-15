@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import Link from "next/link";
 
 export default function AddressPage() {
     const router = useRouter();
@@ -10,7 +11,7 @@ export default function AddressPage() {
     return (
         <div className="min-h-screen flex flex-col bg-white">
             {/* Top bar */}
-            <header className="flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
+            <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
                 <button
                     aria-label="Back"
                     onClick={() => router.back()}
@@ -29,6 +30,7 @@ export default function AddressPage() {
                 </button>
                 <h1 className="text-base font-medium text-gray-800">Basic Data</h1>
             </header>
+
 
             {/* Main area with side gutters */}
             <main className="flex-1 grid grid-cols-1 md:grid-cols-3">
@@ -113,12 +115,12 @@ export default function AddressPage() {
                                     </svg>
                                 </button>
 
-                                <button
-                                    type="button"
+                                <Link
+                                    href="/summary"
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                                 >
                                     Save
-                                </button>
+                                </Link>
 
                                 {/* <button
                                     type="button"

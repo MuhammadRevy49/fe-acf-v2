@@ -5,15 +5,15 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header dengan logo dan Welcome - full width */}
-      <div className="w-full px-6 py-4 flex items-center gap-3 bg-white border-b border-gray-200">
-        <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
-          <span className="text-white text-xs font-bold">IJ</span>
+      <div className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
+        <div className="w-8 h-8 text-[14px] rounded-full flex items-center justify-center">
+         <img src="/acf1.png" className="h-15 w-15 " alt="" />
         </div>
         <h1 className="text-lg font-medium text-gray-800">Welcome</h1>
       </div>
 
       {/* Main content - centered with max width */}
-      <div className="flex justify-center px-4 py-6">
+      <div className="flex justify-center px-4 py-6 pt-16">
         <div className="w-full max-w-md">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           

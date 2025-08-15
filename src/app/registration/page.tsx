@@ -130,7 +130,7 @@ export default function RegistrationFeePage() {
                 Back
               </button>
               <Link
-                href="/summary"
+                href="/document"
                 className="inline-flex px-5 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
               >
                 Next

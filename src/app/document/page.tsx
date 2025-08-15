@@ -18,7 +18,7 @@ export default function DocumentPage() {
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
-      <header className="flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <button
           aria-label="Back"
           onClick={() => router.back()}
@@ -39,14 +39,14 @@ export default function DocumentPage() {
       </header>
 
       {/* Main area with side gutters */}
-      <main className="flex-1 grid grid-cols-1 md:grid-cols-3">
+      <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
         <div className="hidden md:block bg-[#F4F6FA]" />
 
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
             {/* Upload Family Card */}
             <div className="flex flex-col items-center">
-            <div className="mt-3 w-full">
+              <div className="mt-3 w-full">
                 <p className="text-sm font-medium text-gray-900">Student Picture</p>
                 <p className="text-[11px] text-gray-500">Foto Siswa</p>
                 <p className="text-[11px] text-rose-500 mt-1">* Maximum upload file size: 1 MB.</p>
@@ -66,7 +66,7 @@ export default function DocumentPage() {
 
             {/* Second upload (e.g., other supporting document) */}
             <div className="mt-8 flex flex-col items-center">
-            <div className="mt-3 w-full">
+              <div className="mt-3 w-full">
                 <p className="text-sm font-medium text-gray-900">Birth Certificate</p>
                 <p className="text-[11px] text-gray-500">Akta Lahir</p>
                 <p className="text-[11px] text-rose-500 mt-1">* Maximum upload file size: 1 MB.</p>
@@ -84,7 +84,7 @@ export default function DocumentPage() {
 
             {/* Second upload (e.g., other supporting document) */}
             <div className="mt-8 flex flex-col items-center">
-            <div className="mt-3 w-full">
+              <div className="mt-3 w-full">
                 <p className="text-sm font-medium text-gray-900">Previous School Report</p>
                 <p className="text-[11px] text-gray-500">Ijazah Sekolah Sebelumnya</p>
                 <p className="text-[11px] text-rose-500 mt-1">* Maximum upload file size: 1 MB.</p>
@@ -103,7 +103,7 @@ export default function DocumentPage() {
 
             {/* Second upload (e.g., other supporting document) */}
             <div className="mt-8 flex flex-col items-center">
-            <div className="mt-3 w-full">
+              <div className="mt-3 w-full">
                 <p className="text-sm font-medium text-gray-900">Family Card</p>
                 <p className="text-[11px] text-gray-500">Kartu Keluarga</p>
                 <p className="text-[11px] text-rose-500 mt-1">* Maximum upload file size: 1 MB.</p>
@@ -121,29 +121,29 @@ export default function DocumentPage() {
 
             {/* Family ID */}
             <div>
-                <label className="block text-sm font-medium text-gray-800">
-                  Family Id <span className="text-rose-500">*</span>
-                </label>
-                <p className="text-[11px] text-gray-500 mt-0.5">Nomor Induk Keluarga</p>
-                <input
-                  type="text"
-                  defaultValue="rizki septian"
-                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                />
-              </div>
+              <label className="block text-sm font-medium text-gray-800">
+                Family Id <span className="text-rose-500">*</span>
+              </label>
+              <p className="text-[11px] text-gray-500 mt-0.5">Nomor Induk Keluarga</p>
+              <input
+                type="text"
+                defaultValue="rizki septian"
+                className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              />
+            </div>
 
             {/* NIK */}
             <div>
-                <label className="block text-sm font-medium text-gray-800">
-                  NIK <span className="text-rose-500">*</span>
-                </label>
-                <p className="text-[11px] text-gray-500 mt-0.5">Nomor Induk Kependudukan</p>
-                <input
-                  type="text"
-                  defaultValue="rizki septian"
-                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                />
-              </div>
+              <label className="block text-sm font-medium text-gray-800 pt-4">
+                NIK <span className="text-rose-500">*</span>
+              </label>
+              <p className="text-[11px] text-gray-500 mt-0.5">Nomor Induk Kependudukan</p>
+              <input
+                type="text"
+                defaultValue="rizki septian"
+                className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              />
+            </div>
 
             {/* Consent */}
             <div className="mt-6 flex items-start gap-2">
