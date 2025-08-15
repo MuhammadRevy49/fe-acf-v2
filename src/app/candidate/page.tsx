@@ -22,7 +22,7 @@ export default function CandidatePage() {
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
-      <header className="flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <button
           aria-label="Back"
           onClick={() => router.back()}
@@ -42,14 +42,15 @@ export default function CandidatePage() {
         <h1 className="text-base font-medium text-gray-800">Student Candidate</h1>
       </header>
 
+
       {/* Main area with side gutters */}
-      <main className="flex-1 grid grid-cols-1 md:grid-cols-3">
+      <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
         <div className="hidden md:block bg-[#F4F6FA]" />
 
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
             <form className="space-y-5">
-            <p className="text-sm text-rose-500">* Indicates required question</p>
+              <p className="text-sm text-rose-500">* Indicates required question</p>
 
               {/* Registration Date */}
               <div>

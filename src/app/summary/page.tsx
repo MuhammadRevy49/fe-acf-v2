@@ -9,7 +9,7 @@ export default function SummaryPage() {
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
-      <header className="flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <button
           aria-label="Back"
           onClick={() => router.back()}
@@ -29,7 +29,7 @@ export default function SummaryPage() {
         <h1 className="text-base font-medium text-gray-800">Summary</h1>
       </header>
 
-      <main className="flex-1 grid grid-cols-1 md:grid-cols-3">
+      <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
         <div className="hidden md:block bg-[#F4F6FA]" />
 
         {/* Center Column */}
@@ -116,7 +116,7 @@ export default function SummaryPage() {
               <SummaryRow label="Allergy Details:" value="Incomplete" valueClass="text-rose-500" />
               <SummaryRow label="Pickup Service:" value="On Progress" valueClass="text-amber-600" />
             </SummarySection>
-            
+
 
             {/* Footer actions */}
             <div className="pt-2 flex items-center gap-3">
@@ -146,7 +146,7 @@ export default function SummaryPage() {
               </Link>
 
               <Link
-                href="/document"
+                href="/registration"
                 className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
               >
                 Next
