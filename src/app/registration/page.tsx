@@ -1,15 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, useRef } from "react";
 
 export default function RegistrationFeePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const [selectedMethod, setSelectedMethod] = useState("");
+  const [selectedBank, setSelectedBank] = useState("");
+  const [uploadedImage, setUploadedImage] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+
+  useEffect(() => {
+    const payment = searchParams.get("payment");
+    const method = searchParams.get("method");
+    
+    if (payment && method) {
+      setSelectedMethod(payment);
+      setSelectedBank(method);
+    }
+  }, [searchParams]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
-      <header className="flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
+      <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <button
           aria-label="Back"
           onClick={() => router.back()}
@@ -29,7 +46,7 @@ export default function RegistrationFeePage() {
         <h1 className="text-base font-medium text-gray-800">Registration Fee</h1>
       </header>
 
-      <main className="flex-1 grid grid-cols-1 md:grid-cols-3">
+      <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
         <div className="hidden md:block bg-[#F4F6FA]" />
 
         {/* Center column */}
@@ -88,28 +105,133 @@ export default function RegistrationFeePage() {
                 Payment Method
               </label>
               <p className="text-[11px] text-gray-500 mt-0.5">Metode Pembayaran</p>
-              <div className="relative mt-2">
-                <select
-                  className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === "transfer" || value === "virtual") {
-                      router.push("/bank");
-                    }
-                  }}
-                >
-                  <option value="">Choose</option>
-                  <option value="cash">Cash</option>
-                  <option value="transfer">Bank Transfer</option>
-                  <option value="virtual">Virtual Account</option>
-                </select>
-                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-                    <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-              </div>
+              
+              {selectedBank ? (
+                // Show selected bank
+                <div className="mt-2 p-3 border border-gray-300 rounded-md bg-gray-50">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-900">{selectedBank}</span>
+                    <button
+                      onClick={() => {
+                        setSelectedMethod("");
+                        setSelectedBank("");
+                        setUploadedImage(null);
+                        router.push("/bank");
+                      }}
+                      className="text-sm text-blue-600 hover:underline"
+                    >
+                      Change
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                // Show dropdown
+                <div className="relative mt-2">
+                  <select
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    value={selectedMethod}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setSelectedMethod(value);
+                      if (value === "transfer" || value === "virtual") {
+                        router.push("/bank");
+                      } else if (value === "cash") {
+                        setSelectedBank("Cash Payment at School");
+                        setUploadedImage(null);
+                      }
+                    }}
+                  >
+                    <option value="">Choose</option>
+                    <option value="cash">Cash</option>
+                    <option value="transfer">Bank Transfer</option>
+                    <option value="virtual">Virtual Account</option>
+                  </select>
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </div>
+              )}
             </div>
+
+            {/* Upload Payment Proof for Cash Payment */}
+            {selectedBank === "Cash Payment at School" && (
+              <div>
+                <label className="block text-sm font-medium text-gray-800 mb-2">
+                  Upload Payment Proof
+                </label>
+                <p className="text-[11px] text-gray-500 mb-3">Upload bukti pembayaran cash ke sekolah (JPG, PNG, PDF max 5MB)</p>
+                
+                {!uploadedImage ? (
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          // Check file size (5MB limit)
+                          if (file.size > 5 * 1024 * 1024) {
+                            alert("File size must be less than 5MB");
+                            return;
+                          }
+                          setUploadedImage(file);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <div className="flex flex-col items-center">
+                      <svg className="w-8 h-8 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                      </svg>
+                      <p className="text-sm text-gray-600 mb-1">Click to upload or drag and drop</p>
+                      <p className="text-xs text-gray-400">JPG, PNG or PDF (max 5MB)</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="mt-3 px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700"
+                    >
+                      Choose File
+                    </button>
+                  </div>
+                ) : (
+                  <div className="border border-gray-300 rounded-lg p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                          <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                          </svg>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">{uploadedImage.name}</p>
+                          <p className="text-xs text-gray-500">{(uploadedImage.size / 1024 / 1024).toFixed(2)} MB</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Uploaded</span>
+                        <button
+                          onClick={() => {
+                            setUploadedImage(null);
+                            if (fileInputRef.current) {
+                              fileInputRef.current.value = '';
+                            }
+                          }}
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Help box */}
             <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3">
@@ -117,7 +239,7 @@ export default function RegistrationFeePage() {
               <p className="text-[12px] text-gray-600">
                 Jika mengalami kendala, hubungi wa
               </p>
-              <p className="text-[12px] text-blue-700 underline">085186689140</p>
+              <Link href="" className="text-[12px] text-blue-700 underline">085186689140</Link>
             </div>
 
             {/* Actions */}
