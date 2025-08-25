@@ -1,21 +1,51 @@
 import Image from "next/image";
 import Link from "next/link";
 
+
+
 export default function Home() {
-  return ( 
+  return (
     <div className="relative min-h-screen">
       {/* Split background */}
       <div aria-hidden className="absolute inset-0 grid grid-cols-2">
-        <div className="bg-[#FFFF00]" />
-        <div className="bg-[#800080]" />
+        <div className="bg-[#f9ae86]" />
+        <div className="bg-[#b79de1]" />
       </div>
 
       {/* Corner logos */}
-      <div className="absolute left-6 top-6 z-10">
-        <Image src="/sjk1.png" alt="Left logo" width={100} height={100} priority />
+      <div className="absolute  top-6 z-50">
+        <Link
+          href="https://talentajuara.sch.id/id/beranda/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block hover:opacity-80 transition-opacity"
+        >
+          <Image
+            src="/sjk1.png"
+            alt="Right logo"
+            width={100}
+            height={100}
+            priority
+            className="cursor-pointer"
+          />
+        </Link>
       </div>
-      <div className="absolute right-6 top-6 z-10">
-        <Image src="/acf1.png" alt="Right logo" width={100} height={100} priority />
+      <div className="absolute right-1 top-6 z-50">
+        <Link
+          href="https://sharinghappiness.org/profile/898367"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block hover:opacity-80 transition-opacity"
+        >
+          <Image
+            src="/acf1.png"
+            alt="Right logo"
+            width={100}
+            height={100}
+            priority
+            className="cursor-pointer"
+          />
+        </Link>
       </div>
 
       {/* Centered card */}
@@ -29,7 +59,7 @@ export default function Home() {
             href="/home"
             className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-700 shadow-sm transition hover:border-gray-300 hover:bg-gray-50 active:bg-gray-100"
           >
-            
+
             <Image src="/google.svg" alt="Google" width={40} height={40} />
             <span className="font-medium">Login with Google</span>
           </Link>

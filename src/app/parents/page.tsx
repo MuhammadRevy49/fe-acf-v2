@@ -1,18 +1,52 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
-
 
 export default function ParentsPage() {
   const router = useRouter();
 
+  // State untuk data guardian
+  const [guardianName, setGuardianName] = useState("");
+  const [guardianJob, setGuardianJob] = useState("PNS");
+  const [guardianEducation, setGuardianEducation] = useState("SD");
+  const [guardianIncome, setGuardianIncome] = useState("Rp. 0 - Rp. 1.000.000");
+  const [guardianRelationship, setGuardianRelationship] = useState("Father/Ayah");
+
+  // State untuk data father
+  const [fatherName, setFatherName] = useState("");
+  const [fatherJob, setFatherJob] = useState("PNS");
+  const [fatherEducation, setFatherEducation] = useState("SD");
+  const [fatherIncome, setFatherIncome] = useState("Rp. 0 - Rp. 1.000.000");
+  const [fatherStatus, setFatherStatus] = useState("Living");
+
+  // State untuk data mother
+  const [motherName, setMotherName] = useState("");
+  const [motherJob, setMotherJob] = useState("PNS");
+  const [motherEducation, setMotherEducation] = useState("SD");
+  const [motherIncome, setMotherIncome] = useState("Rp. 0 - Rp. 1.000.000");
+  const [motherStatus, setMotherStatus] = useState("Living");
+
   const todayString = useMemo(() => {
     const d = new Date();
-    // Format: M/D/YYYY to roughly match screenshot
     return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
   }, []);
+
+  // Effect untuk auto-fill data berdasarkan relationship guardian
+  useEffect(() => {
+    if (guardianRelationship === "Father/Ayah") {
+      setFatherName(guardianName);
+      setFatherJob(guardianJob);
+      setFatherEducation(guardianEducation);
+      setFatherIncome(guardianIncome);
+    } else if (guardianRelationship === "Mother/Ibu") {
+      setMotherName(guardianName);
+      setMotherJob(guardianJob);
+      setMotherEducation(guardianEducation);
+      setMotherIncome(guardianIncome);
+    }
+  }, [guardianName, guardianJob, guardianEducation, guardianIncome, guardianRelationship]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -36,7 +70,6 @@ export default function ParentsPage() {
         </button>
         <h1 className="text-base font-medium text-gray-800">Parents</h1>
       </header>
-
 
       {/* Main area with side gutters */}
       <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
@@ -62,7 +95,7 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Guardiant name */}
+              {/* Guardian name */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
                   Guardian Name <span className="text-rose-500">*</span>
@@ -70,7 +103,9 @@ export default function ParentsPage() {
                 <p className="text-[11px] text-gray-500 mt-0.5">Nama Wali</p>
                 <input
                   type="text"
-                  defaultValue="rizki septian"
+                  value={guardianName}
+                  onChange={(e) => setGuardianName(e.target.value)}
+                  placeholder="Masukkan nama wali"
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
               </div>
@@ -82,7 +117,11 @@ export default function ParentsPage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pekerjaan Wali</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={guardianJob}
+                    onChange={(e) => setGuardianJob(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>PNS</option>
                     <option>TNI</option>
                     <option>Pensiunan</option>
@@ -103,7 +142,11 @@ export default function ParentsPage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pendidikan Wali</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={guardianEducation}
+                    onChange={(e) => setGuardianEducation(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>SD</option>
                     <option>SMP</option>
                     <option>SMA</option>
@@ -127,7 +170,11 @@ export default function ParentsPage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pendapatan Per Bulan</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={guardianIncome}
+                    onChange={(e) => setGuardianIncome(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>Rp. 0 - Rp. 1.000.000</option>
                     <option>Rp. 1.000.000 - Rp. 2.000.000</option>
                     <option>Rp. 2.000.000 - Rp. 3.000.000</option>
@@ -145,14 +192,18 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Relationship to Guardian * */}
+              {/* Relationship to Guardian */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
-                  Relationship to Guardian * <span className="text-rose-500">*</span>
+                  Relationship to Guardian <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Hubungan dengan Wali</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={guardianRelationship}
+                    onChange={(e) => setGuardianRelationship(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>Father/Ayah</option>
                     <option>Mother/Ibu</option>
                     <option>Brother/Sister</option>
@@ -165,16 +216,18 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-
-              {/* Father */}
-
-              {/* Section title */}
+              {/* Father Section */}
               <div className="mb-6">
-                {/* <p className="text-sm text-rose-500">* Indicates required question</p> */}
-                <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Father Info</h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Father Info</h2>
+                  {guardianRelationship === "Father/Ayah" && (
+                    <span className="mt-2 px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-md font-medium">
+                      Auto-filled from Guardian
+                    </span>
+                  )}
+                </div>
                 <div className="mt-2 h-[2px] w-full bg-gray-200" />
               </div>
-              {/* <form className="space-y-5"></form> */}
 
               {/* Father name */}
               <div>
@@ -184,7 +237,9 @@ export default function ParentsPage() {
                 <p className="text-[11px] text-gray-500 mt-0.5">Nama Ayah</p>
                 <input
                   type="text"
-                  defaultValue="rizki septian"
+                  value={fatherName}
+                  onChange={(e) => setFatherName(e.target.value)}
+                  placeholder="Nama ayah"
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
               </div>
@@ -196,7 +251,11 @@ export default function ParentsPage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pekerjaan Ayah</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={fatherJob}
+                    onChange={(e) => setFatherJob(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>PNS</option>
                     <option>TNI</option>
                     <option>Pensiunan</option>
@@ -215,9 +274,13 @@ export default function ParentsPage() {
                 <label className="block text-sm font-medium text-gray-800">
                   Father Education <span className="text-rose-500">*</span>
                 </label>
-                <p className="text-[11px] text-gray-500 mt-0.5">Pendidikan Father</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">Pendidikan Ayah</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={fatherEducation}
+                    onChange={(e) => setFatherEducation(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>SD</option>
                     <option>SMP</option>
                     <option>SMA</option>
@@ -234,14 +297,18 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Income Per Month */}
+              {/* Father Income Per Month */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
                   Income Per Month <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pendapatan Per Bulan</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={fatherIncome}
+                    onChange={(e) => setFatherIncome(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>Rp. 0 - Rp. 1.000.000</option>
                     <option>Rp. 1.000.000 - Rp. 2.000.000</option>
                     <option>Rp. 2.000.000 - Rp. 3.000.000</option>
@@ -259,14 +326,18 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Father Status * */}
+              {/* Father Status */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
                   Father Status <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Status Ayah</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={fatherStatus}
+                    onChange={(e) => setFatherStatus(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>Living</option>
                     <option>Deceased</option>
                   </select>
@@ -278,15 +349,18 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* mother */}
-
-              {/* Section title */}
+              {/* Mother Section */}
               <div className="mb-6">
-                {/* <p className="text-sm text-rose-500">* Indicates required question</p> */}
-                <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Mother Info</h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Mother Info</h2>
+                  {guardianRelationship === "Mother/Ibu" && (
+                    <span className="mt-2 px-2 py-1 bg-pink-100 text-pink-800 text-xs rounded-md font-medium">
+                      Auto-filled from Guardian
+                    </span>
+                  )}
+                </div>
                 <div className="mt-2 h-[2px] w-full bg-gray-200" />
               </div>
-              {/* <form className="space-y-5"></form> */}
 
               {/* Mother name */}
               <div>
@@ -296,7 +370,9 @@ export default function ParentsPage() {
                 <p className="text-[11px] text-gray-500 mt-0.5">Nama Ibu</p>
                 <input
                   type="text"
-                  defaultValue="rizki septian"
+                  value={motherName}
+                  onChange={(e) => setMotherName(e.target.value)}
+                  placeholder="Nama ibu"
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
               </div>
@@ -306,9 +382,13 @@ export default function ParentsPage() {
                 <label className="block text-sm font-medium text-gray-800">
                   Mother Job <span className="text-rose-500">*</span>
                 </label>
-                <p className="text-[11px] text-gray-500 mt-0.5">Pekerjaan Mother</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">Pekerjaan Ibu</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={motherJob}
+                    onChange={(e) => setMotherJob(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>PNS</option>
                     <option>TNI</option>
                     <option>Pensiunan</option>
@@ -327,9 +407,13 @@ export default function ParentsPage() {
                 <label className="block text-sm font-medium text-gray-800">
                   Mother Education <span className="text-rose-500">*</span>
                 </label>
-                <p className="text-[11px] text-gray-500 mt-0.5">Pendidikan Mother</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">Pendidikan Ibu</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={motherEducation}
+                    onChange={(e) => setMotherEducation(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>SD</option>
                     <option>SMP</option>
                     <option>SMA</option>
@@ -346,14 +430,18 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Income Per Month */}
+              {/* Mother Income Per Month */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
                   Income Per Month <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Pendapatan Per Bulan</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={motherIncome}
+                    onChange={(e) => setMotherIncome(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>Rp. 0 - Rp. 1.000.000</option>
                     <option>Rp. 1.000.000 - Rp. 2.000.000</option>
                     <option>Rp. 2.000.000 - Rp. 3.000.000</option>
@@ -371,14 +459,18 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Relationship to Mother * */}
+              {/* Mother Status */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
                   Mother Status <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Status Ibu</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
+                  <select 
+                    value={motherStatus}
+                    onChange={(e) => setMotherStatus(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
                     <option>Living</option>
                     <option>Deceased</option>
                   </select>
@@ -389,9 +481,6 @@ export default function ParentsPage() {
                   </span>
                 </div>
               </div>
-
-
-
 
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
