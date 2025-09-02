@@ -3,10 +3,17 @@
 import { useRouter } from "next/navigation";
 // import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useState } from "react";
 
 // const router = useRouter();
 export default function EmergencyPage() {
     const router = useRouter();
+    const [numeric, setNumeric] = useState('');
+    
+        const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+            const filteredValue = e.target.value.replace(/[^0-9]/g, '');
+            setNumeric(filteredValue);
+        };
 
     return (
         <div className="min-h-screen flex flex-col bg-white">
@@ -56,13 +63,15 @@ export default function EmergencyPage() {
                                 />
                             </div>
 
-                            {/* RW */}
+                            {/* Whatsapp */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-800">Whatsapp</label>
                                 <p className="text-[11px] text-gray-500 mt-0.5">Handphone with country code</p>
                                 <input
                                     type="tel"
-                                    placeholder="Your answer"
+                                    placeholder="0x"
+                                    value={numeric}
+                                    onChange={handleChange}
                                     className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                                 />
                             </div>

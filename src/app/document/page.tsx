@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState} from "react";
 
 export default function DocumentPage() {
   const router = useRouter();
@@ -10,10 +10,43 @@ export default function DocumentPage() {
   const familyCardInputRef = useRef<HTMLInputElement | null>(null);
   const otherDocInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [familyId, setFamilyId] = useState("");
-  const [nik, setNik] = useState("");
+  const [isAgreed, setIsAgreed] = useState(false);
+    const [showError, setShowError] = useState(false);
+  
+    const handleSaveAndNext = (e: React.MouseEvent) => {
+      e.preventDefault();
+      
+      if (!isAgreed) {
+        setShowError(true);
+        // Scroll to agreement section
+        const agreementElement = document.getElementById('agree');
+        if (agreementElement) {
+          agreementElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+  
+      // If agreed, proceed to next page
+      router.push("/emergency");
+    };
+  
+    // const handleSave = (e: React.MouseEvent) => {
+    //   e.preventDefault();
+    //   // Save without validation (draft save)
+    //   router.push("/candidate");
+    // };
+  
+    const handleAgreementChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      setIsAgreed(e.target.checked);
+      if (e.target.checked) {
+        setShowError(false);
+      }
+    };
 
-  const maxLen = 16;
+  // const [familyId, setFamilyId] = useState("");
+  // const [nik, setNik] = useState("");
+
+  // const maxLen = 16;
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -146,15 +179,31 @@ export default function DocumentPage() {
             </div>
 
             {/* Consent */}
-            <div className="mt-6 flex items-start gap-2">
-              <input id="consent" type="checkbox" className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-              <label htmlFor="consent" className="text-sm text-gray-700">
-                I agree for letter of consent
-                <span className="block text-[11px] text-gray-500">
-                  Izin untuk menampilkan aktifitas anak-anak di media sosial sekolah
-                </span>
-              </label>
-            </div>
+            <div>
+                <div className="flex items-start gap-2 pt-5">
+                  <input 
+                    id="agree" 
+                    type="checkbox" 
+                    checked={isAgreed}
+                    onChange={handleAgreementChange}
+                    className={`mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${showError && !isAgreed ? 'border-red-500' : ''}`}
+                  />
+                  <label htmlFor="agree" className="text-sm text-gray-700">
+                    I agree to Sekolah Juara
+                    <span className="block text-[11px] text-gray-500">
+                      Privacy Policy & Terms of Use
+                    </span>
+                  </label>
+                </div>
+                {showError && !isAgreed && (
+                  <div className="mt-2 flex items-center gap-2 text-red-600">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <p className="text-sm">Please agree to the Privacy Policy & Terms of Use to continue.</p>
+                  </div>
+                )}
+              </div>
 
             {/* Actions */}
             <div className="mt-6 flex items-center gap-3">
@@ -183,12 +232,17 @@ export default function DocumentPage() {
                 Save
               </button>
 
-              <Link
-                href="/emergency"
-                className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
-              >
-                Save & Next
-              </Link>
+              <button
+                  type="button"
+                  onClick={handleSaveAndNext}
+                  className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
+                    isAgreed 
+                      ? 'bg-blue-600 text-white hover:bg-blue-700' 
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  Save & Next
+                </button>
             </div>
           </div>
         </section>

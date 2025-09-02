@@ -1,13 +1,53 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+// import Link from "next/link";
+import { useState } from "react";
 
 export default function StudentPage() {
   const router = useRouter();
+  const [isAgreed, setIsAgreed] = useState(false);
+  const [showError, setShowError] = useState(false);
+  const [whatsapp, setWhatsapp] = useState('');
+
+  const handleSaveAndNext = (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    if (!isAgreed) {
+      setShowError(true);
+      // Scroll to agreement section
+      const agreementElement = document.getElementById('agree');
+      if (agreementElement) {
+        agreementElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
+
+    // If agreed, proceed to next page
+    router.push("/candidate");
+  };
+
+  const handleSave = (e: React.MouseEvent) => {
+    e.preventDefault();
+    // Save without validation (draft save)
+    router.push("/candidate");
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const filteredValue = e.target.value.replace(/[^0-9]/g, '');
+    setWhatsapp(filteredValue);
+  };
+
+  const handleAgreementChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setIsAgreed(e.target.checked);
+    if (e.target.checked) {
+      setShowError(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
+
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <button
@@ -28,7 +68,6 @@ export default function StudentPage() {
         </button>
         <h1 className="text-base font-medium text-gray-800">Student</h1>
       </header>
-
 
       {/* Main area with side gutters */}
       <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
@@ -72,8 +111,11 @@ export default function StudentPage() {
                 <input
                   type="tel"
                   placeholder="08xxxxxxxx"
+                  value={whatsapp}
+                  onChange={handleChange}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
+
               </div>
 
               {/* Select School */}
@@ -152,14 +194,30 @@ export default function StudentPage() {
               </div>
 
               {/* Agreement */}
-              <div className="flex items-start gap-2">
-                <input id="agree" type="checkbox" className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-                <label htmlFor="agree" className="text-sm text-gray-700">
-                  I agree to Sekolah Juara
-                  <span className="block text-[11px] text-gray-500">
-                    Privacy Policy & Terms of Use
-                  </span>
-                </label>
+              <div>
+                <div className="flex items-start gap-2">
+                  <input
+                    id="agree"
+                    type="checkbox"
+                    checked={isAgreed}
+                    onChange={handleAgreementChange}
+                    className={`mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${showError && !isAgreed ? 'border-red-500' : ''}`}
+                  />
+                  <label htmlFor="agree" className="text-sm text-gray-700">
+                    I agree to Sekolah Juara
+                    <span className="block text-[11px] text-gray-500">
+                      Privacy Policy & Terms of Use
+                    </span>
+                  </label>
+                </div>
+                {showError && !isAgreed && (
+                  <div className="mt-2 flex items-center gap-2 text-red-600">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <p className="text-sm">Please agree to the Privacy Policy & Terms of Use to continue.</p>
+                  </div>
+                )}
               </div>
 
               {/* Actions */}
@@ -182,19 +240,24 @@ export default function StudentPage() {
                   </svg>
                 </button>
 
-                <Link
-                  href="/candidate"
+                <button
+                  type="button"
+                  onClick={handleSave}
                   className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                 >
                   Save
-                </Link>
+                </button>
 
-                <Link
-                  href="/candidate"
-                  className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
+                <button
+                  type="button"
+                  onClick={handleSaveAndNext}
+                  className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${isAgreed
+                    ? 'bg-blue-600 text-white hover:bg-blue-700'
+                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    }`}
                 >
                   Save & Next
-                </Link>
+                </button>
               </div>
             </form>
           </div>

@@ -125,27 +125,14 @@ export default function RegistrationFeePage() {
                   </div>
                 </div>
               ) : (
-                // Show dropdown
+                // Show choose button
                 <div className="relative mt-2">
-                  <select
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                    value={selectedMethod}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      setSelectedMethod(value);
-                      if (value === "transfer" || value === "virtual") {
-                        router.push("/bank");
-                      } else if (value === "cash") {
-                        setSelectedBank("Cash Payment at School");
-                        setUploadedImage(null);
-                      }
-                    }}
+                  <button
+                    onClick={() => router.push("/bank")}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                   >
-                    <option value="">Choose</option>
-                    <option value="cash">Cash</option>
-                    <option value="transfer">Bank Transfer</option>
-                    <option value="virtual">Virtual Account</option>
-                  </select>
+                    Choose
+                  </button>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
                       <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
@@ -239,11 +226,29 @@ export default function RegistrationFeePage() {
               <p className="text-[12px] text-gray-600">
                 Jika mengalami kendala, hubungi wa
               </p>
-              <Link href="" className="text-[12px] text-blue-700 underline">085186689140</Link>
+             
+              <Link href="https://wa.me/6283879936397" className="font-medium text-blue-600 text-xs">083879936397</Link>.
             </div>
 
             {/* Actions */}
             <div className="flex items-center gap-3">
+            <button
+                type="button"
+                onClick={() => router.back()}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50"
+                aria-label="Back"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className="h-4 w-4 text-gray-700"
+                >
+                  <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
               <button
                 type="button"
                 onClick={() => router.back()}

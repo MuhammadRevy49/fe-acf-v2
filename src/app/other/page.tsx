@@ -28,7 +28,7 @@ export default function AddressPage() {
                         <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                 </button>
-                <h1 className="text-base font-medium text-gray-800">Basic Data</h1>
+                <h1 className="text-base font-medium text-gray-800">Other</h1>
             </header>
 
 
