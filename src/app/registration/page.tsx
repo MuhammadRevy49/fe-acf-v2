@@ -2,26 +2,111 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, Suspense } from "react";
 
-export default function RegistrationFeePage() {
+// Wrap the main component content in Suspense to handle useSearchParams
+function RegistrationFeeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [selectedMethod, setSelectedMethod] = useState("");
   const [selectedBank, setSelectedBank] = useState("");
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
+
+  // Ensure component is mounted before using browser APIs
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
+    if (!isMounted) return;
+    
     const payment = searchParams.get("payment");
     const method = searchParams.get("method");
     
     if (payment && method) {
-      setSelectedMethod(payment);
       setSelectedBank(method);
     }
-  }, [searchParams]);
+  }, [searchParams, isMounted]);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Check file size (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      alert("File size must be less than 5MB");
+      return;
+    }
+
+    // Check file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+    if (!allowedTypes.includes(file.type)) {
+      alert("Please upload only JPG, PNG, or PDF files");
+      return;
+    }
+
+    setUploadedImage(file);
+  };
+
+  const handleRemoveFile = () => {
+    setUploadedImage(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleChangePaymentMethod = () => {
+    setSelectedBank("");
+    setUploadedImage(null);
+    router.push("/bank");
+  };
+
+  const copyToClipboard = async (text: string) => {
+    if (!isMounted || typeof window === 'undefined') return;
+    
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+    } catch (error) {
+      console.error('Failed to copy to clipboard:', error);
+    }
+  };
+
+  const handleNext = () => {
+    // Add validation logic here if needed
+    if (selectedBank === "Cash Payment at School" && !uploadedImage) {
+      alert("Please upload payment proof before proceeding");
+      return;
+    }
+    
+    setIsLoading(true);
+    // Navigate to next page
+    router.push("/document");
+  };
+
+  // Don't render until mounted to avoid hydration issues
+  if (!isMounted) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -30,7 +115,7 @@ export default function RegistrationFeePage() {
         <button
           aria-label="Back"
           onClick={() => router.back()}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -63,20 +148,17 @@ export default function RegistrationFeePage() {
                   <span className="text-gray-900">Rp0</span>
                   <button
                     type="button"
-                    className="text-xs text-blue-600 hover:underline"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText("Rp0");
-                      } catch {
-                        /* noop */
-                      }
-                    }}
+                    className="text-xs text-blue-600 hover:underline transition-colors"
+                    onClick={() => copyToClipboard("Rp0")}
                   >
                     copy
                   </button>
                 </div>
               </div>
-              <SummaryLine label="Payment Status" valueNode={<span className="text-rose-500">Incomplete</span>} />
+              <SummaryLine 
+                label="Payment Status" 
+                valueNode={<span className="text-rose-500 font-medium">Incomplete</span>} 
+              />
             </div>
 
             {/* Important Information */}
@@ -94,7 +176,7 @@ export default function RegistrationFeePage() {
                   page.
                 </p>
                 <p className="mt-3 font-medium">
-                  Registration and psychological test fees Rp0
+                  Registration and psychological test fees: Rp0
                 </p>
               </div>
             </div>
@@ -110,15 +192,10 @@ export default function RegistrationFeePage() {
                 // Show selected bank
                 <div className="mt-2 p-3 border border-gray-300 rounded-md bg-gray-50">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-900">{selectedBank}</span>
+                    <span className="text-sm text-gray-900 font-medium">{selectedBank}</span>
                     <button
-                      onClick={() => {
-                        setSelectedMethod("");
-                        setSelectedBank("");
-                        setUploadedImage(null);
-                        router.push("/bank");
-                      }}
-                      className="text-sm text-blue-600 hover:underline"
+                      onClick={handleChangePaymentMethod}
+                      className="text-sm text-blue-600 hover:text-blue-700 hover:underline transition-colors"
                     >
                       Change
                     </button>
@@ -129,9 +206,9 @@ export default function RegistrationFeePage() {
                 <div className="relative mt-2">
                   <button
                     onClick={() => router.push("/bank")}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-500 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-colors"
                   >
-                    Choose
+                    Choose payment method
                   </button>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -148,25 +225,20 @@ export default function RegistrationFeePage() {
                 <label className="block text-sm font-medium text-gray-800 mb-2">
                   Upload Payment Proof
                 </label>
-                <p className="text-[11px] text-gray-500 mb-3">Upload bukti pembayaran cash ke sekolah (JPG, PNG, PDF max 5MB)</p>
+                <p className="text-[11px] text-gray-500 mb-3">
+                  Upload bukti pembayaran cash ke sekolah (JPG, PNG, PDF max 5MB)
+                </p>
                 
                 {!uploadedImage ? (
-                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                  <div 
+                    className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors cursor-pointer"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*,.pdf"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          // Check file size (5MB limit)
-                          if (file.size > 5 * 1024 * 1024) {
-                            alert("File size must be less than 5MB");
-                            return;
-                          }
-                          setUploadedImage(file);
-                        }
-                      }}
+                      accept="image/jpeg,image/jpg,image/png,application/pdf"
+                      onChange={handleFileUpload}
                       className="hidden"
                     />
                     <div className="flex flex-col items-center">
@@ -178,8 +250,11 @@ export default function RegistrationFeePage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="mt-3 px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        fileInputRef.current?.click();
+                      }}
+                      className="mt-3 px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 transition-colors"
                     >
                       Choose File
                     </button>
@@ -189,9 +264,15 @@ export default function RegistrationFeePage() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">
                         <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                          <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
-                          </svg>
+                          {uploadedImage.type.startsWith('image/') ? (
+                            <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                            </svg>
+                          ) : (
+                            <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
+                            </svg>
+                          )}
                         </div>
                         <div>
                           <p className="text-sm font-medium text-gray-900">{uploadedImage.name}</p>
@@ -199,15 +280,13 @@ export default function RegistrationFeePage() {
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Uploaded</span>
+                        <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full font-medium">
+                          Uploaded
+                        </span>
                         <button
-                          onClick={() => {
-                            setUploadedImage(null);
-                            if (fileInputRef.current) {
-                              fileInputRef.current.value = '';
-                            }
-                          }}
-                          className="text-red-600 hover:text-red-700"
+                          onClick={handleRemoveFile}
+                          className="text-red-600 hover:text-red-700 transition-colors p-1"
+                          title="Remove file"
                         >
                           <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -222,20 +301,26 @@ export default function RegistrationFeePage() {
 
             {/* Help box */}
             <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3">
-              <p className="text-[12px] text-gray-800 font-medium mb-1">Butuh Bantuan ?</p>
+              <p className="text-[12px] text-gray-800 font-medium mb-1">Butuh Bantuan?</p>
               <p className="text-[12px] text-gray-600">
-                Jika mengalami kendala, hubungi wa
+                Jika mengalami kendala, hubungi WhatsApp:{" "}
+                <Link 
+                  href="https://wa.me/6283879936397" 
+                  className="font-medium text-blue-600 hover:text-blue-700 hover:underline transition-colors"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  083879936397
+                </Link>
               </p>
-             
-              <Link href="https://wa.me/6283879936397" className="font-medium text-blue-600 text-xs">083879936397</Link>.
             </div>
 
             {/* Actions */}
             <div className="flex items-center gap-3">
-            <button
+              <button
                 type="button"
                 onClick={() => router.back()}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50 transition-colors"
                 aria-label="Back"
               >
                 <svg
@@ -252,16 +337,17 @@ export default function RegistrationFeePage() {
               <button
                 type="button"
                 onClick={() => router.back()}
-                className="inline-flex px-5 h-9 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-800 text-sm font-medium hover:bg-gray-50"
+                className="inline-flex px-5 h-9 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-800 text-sm font-medium hover:bg-gray-50 transition-colors"
               >
                 Back
               </button>
-              <Link
-                href="/document"
-                className="inline-flex px-5 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
+              <button
+                onClick={handleNext}
+                disabled={isLoading || (selectedBank === "Cash Payment at School" && !uploadedImage)}
+                className="inline-flex px-5 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                Next
-              </Link>
+                {isLoading ? "Loading..." : "Next"}
+              </button>
             </div>
           </div>
         </section>
@@ -269,6 +355,19 @@ export default function RegistrationFeePage() {
         <div className="hidden md:block bg-[#F4F6FA]" />
       </main>
     </div>
+  );
+}
+
+// Main component with Suspense wrapper
+export default function RegistrationFeePage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    }>
+      <RegistrationFeeContent />
+    </Suspense>
   );
 }
 
