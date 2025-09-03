@@ -1,0 +1,20 @@
+services:
+  fe-acf-admission-v2:
+    hostname: fe-acf-admission-v2
+    container_name: fe-acf-admission-v2
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/app
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    networks:
+      - fe_net
+
+networks:
+  fe_net:
+    name: fe_net
+    driver: bridge
