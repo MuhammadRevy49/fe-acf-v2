@@ -21,5 +21,6 @@ COPY --from=builder /app .
 
 EXPOSE 3000
 
-# Jalankan perintah start dari package.json
-CMD ["npm", "run", "start"]
+# START APP
+#CMD ["npm", "run", "start"]
+CMD ["node", "./main.js"]
