@@ -1,41 +1,133 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-// import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
+interface School {
+  id: number;
+  name: string;
+  location: string;
+  level: string;
+}
+
+interface AcademicYear {
+  id: number;
+  year: string;
+  status: 'active' | 'upcoming' | 'past';
+  startDate: string;
+  endDate: string;
+}
+
+interface InformationSource {
+  id: number;
+  name: string;
+  category: 'digital' | 'social' | 'referral' | 'traditional' | 'other';
+  description?: string;
+}
+
+interface FormData {
+  registeredBy: string;
+  email: string;
+  whatsapp: string;
+  schoolId: string;
+  academicYearId: string;
+  informationSourceId: string;
+  message: string;
+}
 
 export default function StudentPage() {
   const router = useRouter();
+  
+  // Form states
   const [isAgreed, setIsAgreed] = useState(false);
   const [showError, setShowError] = useState(false);
-  const [whatsapp, setWhatsapp] = useState('');
+  const [formData, setFormData] = useState<FormData>({
+    registeredBy: 'Rizky Septian',
+    email: 'rizky@cnt.id',
+    whatsapp: '',
+    schoolId: '',
+    academicYearId: '',
+    informationSourceId: '',
+    message: ''
+  });
 
-  const handleSaveAndNext = (e: React.MouseEvent) => {
-    e.preventDefault();
+  // Dropdown data states
+  const [schools, setSchools] = useState<School[]>([]);
+  const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
+  const [informationSources, setInformationSources] = useState<InformationSource[]>([]);
 
-    if (!isAgreed) {
-      setShowError(true);
-      // Scroll to agreement section
-      const agreementElement = document.getElementById('agree');
-      if (agreementElement) {
-        agreementElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Loading states
+  const [loading, setLoading] = useState({
+    schools: false,
+    academicYears: false,
+    informationSources: false
+  });
+
+  // Fetch data on component mount
+  useEffect(() => {
+    fetchAllData();
+  }, []);
+
+  const fetchAllData = async () => {
+    await Promise.all([
+      fetchSchools(),
+      fetchAcademicYears(),
+      fetchInformationSources()
+    ]);
+  };
+
+  const fetchSchools = async () => {
+    setLoading(prev => ({ ...prev, schools: true }));
+    try {
+      const response = await fetch('/api/schools');
+      const data = await response.json();
+      if (data.success) {
+        setSchools(data.data);
       }
-      return;
+    } catch (error) {
+      console.error('Error fetching schools:', error);
     }
-
-    // If agreed, proceed to next page
-    router.push("/candidate");
+    setLoading(prev => ({ ...prev, schools: false }));
   };
 
-  const handleSave = (e: React.MouseEvent) => {
-    e.preventDefault();
-    // Save without validation (draft save)
-    router.push("/candidate");
+  const fetchAcademicYears = async () => {
+    setLoading(prev => ({ ...prev, academicYears: true }));
+    try {
+      const response = await fetch('/api/academic-years');
+      const data = await response.json();
+      if (data.success) {
+        setAcademicYears(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching academic years:', error);
+    }
+    setLoading(prev => ({ ...prev, academicYears: false }));
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const fetchInformationSources = async () => {
+    setLoading(prev => ({ ...prev, informationSources: true }));
+    try {
+      const response = await fetch('/api/information-sources');
+      const data = await response.json();
+      if (data.success) {
+        setInformationSources(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching information sources:', error);
+    }
+    setLoading(prev => ({ ...prev, informationSources: false }));
+  };
+
+  const handleInputChange = (field: keyof FormData, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const handleWhatsappChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const filteredValue = e.target.value.replace(/[^0-9]/g, '');
-    setWhatsapp(filteredValue);
+    handleInputChange('whatsapp', filteredValue);
   };
 
   const handleAgreementChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -45,9 +137,48 @@ export default function StudentPage() {
     }
   };
 
+  const handleSaveAndNext = async (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    if (!isAgreed) {
+      setShowError(true);
+      const agreementElement = document.getElementById('agree');
+      if (agreementElement) {
+        agreementElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
+
+    try {
+      // Simulate API call for save
+      console.log('Saving form data:', formData);
+      // If successful, proceed to next page
+      router.push("/candidate");
+    } catch (error) {
+      console.error('Error saving data:', error);
+      alert('Terjadi kesalahan saat menyimpan data');
+    }
+  };
+
+  const handleSave = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    try {
+      // Save without validation (draft save)
+      console.log('Saving draft:', formData);
+      alert('Draft berhasil disimpan!');
+    } catch (error) {
+      console.error('Error saving draft:', error);
+      alert('Terjadi kesalahan saat menyimpan draft');
+    }
+  };
+
+  const isFormValid = () => {
+    return formData.registeredBy && formData.email && formData.schoolId && 
+           formData.academicYearId && formData.informationSourceId && isAgreed;
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
-
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <button
@@ -86,7 +217,8 @@ export default function StudentPage() {
                 <p className="text-[11px] text-gray-500 mt-0.5">Didaftarkan Oleh</p>
                 <input
                   type="text"
-                  defaultValue="Rizky Septian"
+                  value={formData.registeredBy}
+                  onChange={(e) => handleInputChange('registeredBy', e.target.value)}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
               </div>
@@ -99,7 +231,8 @@ export default function StudentPage() {
                 <p className="text-[11px] text-gray-500 mt-0.5">Surel</p>
                 <input
                   type="email"
-                  defaultValue="rizky@cnt.id"
+                  value={formData.email}
+                  onChange={(e) => handleInputChange('email', e.target.value)}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
               </div>
@@ -111,11 +244,10 @@ export default function StudentPage() {
                 <input
                   type="tel"
                   placeholder="08xxxxxxxx"
-                  value={whatsapp}
-                  onChange={handleChange}
+                  value={formData.whatsapp}
+                  onChange={handleWhatsappChange}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
-
               </div>
 
               {/* Select School */}
@@ -125,10 +257,20 @@ export default function StudentPage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Sekolah</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                    <option value="">Choose</option>
-                    <option>Sd Juara Bandung</option>
-                    <option>Sd Juara Jakarta</option>
+                  <select 
+                    value={formData.schoolId}
+                    onChange={(e) => handleInputChange('schoolId', e.target.value)}
+                    disabled={loading.schools}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                  >
+                    <option value="">
+                      {loading.schools ? 'Loading schools...' : 'Choose School'}
+                    </option>
+                    {schools.map((school) => (
+                      <option key={school.id} value={school.id}>
+                        {school.name}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -145,10 +287,20 @@ export default function StudentPage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Tahun Ajaran</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                    <option value="">Choose</option>
-                    <option>2024/2025</option>
-                    <option>2025/2026</option>
+                  <select 
+                    value={formData.academicYearId}
+                    onChange={(e) => handleInputChange('academicYearId', e.target.value)}
+                    disabled={loading.academicYears}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                  >
+                    <option value="">
+                      {loading.academicYears ? 'Loading academic years...' : 'Choose Academic Year'}
+                    </option>
+                    {academicYears.map((year) => (
+                      <option key={year.id} value={year.id}>
+                        {year.year} {year.status === 'active' && '(Current)'} {year.status === 'upcoming' && '(Upcoming)'}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -167,12 +319,20 @@ export default function StudentPage() {
                   Bagaimana Anda mengetahui informasi pendaftaran ini?
                 </p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                    <option value="">Choose</option>
-                    <option>Website</option>
-                    <option>Instagram</option>
-                    <option>Friend/Family</option>
-                    <option>Other</option>
+                  <select 
+                    value={formData.informationSourceId}
+                    onChange={(e) => handleInputChange('informationSourceId', e.target.value)}
+                    disabled={loading.informationSources}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                  >
+                    <option value="">
+                      {loading.informationSources ? 'Loading sources...' : 'Choose Information Source'}
+                    </option>
+                    {informationSources.map((source) => (
+                      <option key={source.id} value={source.id}>
+                        {source.name}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -189,6 +349,8 @@ export default function StudentPage() {
                 <textarea
                   rows={4}
                   placeholder="Your answer"
+                  value={formData.message}
+                  onChange={(e) => handleInputChange('message', e.target.value)}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
               </div>
@@ -251,10 +413,11 @@ export default function StudentPage() {
                 <button
                   type="button"
                   onClick={handleSaveAndNext}
-                  className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${isAgreed
-                    ? 'bg-blue-600 text-white hover:bg-blue-700'
-                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    }`}
+                  className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
+                    isFormValid()
+                      ? 'bg-blue-600 text-white hover:bg-blue-700'
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
                 >
                   Save & Next
                 </button>
