@@ -1,9 +1,10 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { signIn } from "next-auth/react";
 
-
-
-export default function Home() {
+export default function LoginPage() {
   return (
     <div className="relative min-h-screen">
       {/* Split background */}
@@ -32,7 +33,16 @@ export default function Home() {
       </div>
       <div className="absolute right-1 top-6 z-50">
         <Link
-          href="https://sharinghappiness.org/profile/898367"
+          href="https://sharinghap- /Users/macbookpro/Documents/cnt/fe-acf-admission-v2/node_modules/next/dist/server/next.js
+- /Users/macbookpro/Documents/cnt/fe-acf-admission-v2/node_modules/next/dist/server/lib/start-server.js
+    at <unknown> (.next/server/app/favicon.ico/route.js:1:41284)
+    at Object.<anonymous> (.next/server/app/favicon.ico/route.js:1:41334) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [Array],
+  page: '/favicon.ico'
+}
+ GET /favicon.ico 500 in 42ms
+piness.org/profile/898367"
           target="_blank"
           rel="noopener noreferrer"
           className="block hover:opacity-80 transition-opacity"
@@ -55,14 +65,13 @@ export default function Home() {
           <h1 className="mt-1 text-3xl font-semibold text-gray-900">Sign in</h1>
           <p className="mt-3 text-sm text-gray-400">Enter your email address</p>
 
-          <Link
-            href="/home"
+          <button
+            onClick={() => signIn("google", { callbackUrl: "/home" })}
             className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-700 shadow-sm transition hover:border-gray-300 hover:bg-gray-50 active:bg-gray-100"
           >
-
             <Image src="/google.svg" alt="Google" width={40} height={40} />
             <span className="font-medium">Login with Google</span>
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -73,6 +82,7 @@ export default function Home() {
           <Image src="/ij.png" alt="IJ logo" width={40} height={40} />
         </div>
       </div>
+
     </div>
   );
 }

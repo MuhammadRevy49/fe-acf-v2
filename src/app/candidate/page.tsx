@@ -1,13 +1,22 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useRef } from "react";
+import FlowBackButton from "@/components/FlowBackButton";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import ImageUpload from "@/components/ImageUpload";
 
 
 export default function CandidatePage() {
   const router = useRouter();
-  const achievementUploadRef = useRef<HTMLInputElement | null>(null);
+  // Define UploadedImage interface locally to match ImageUpload expectations
+  interface UploadedImage {
+    file: File;
+    preview: string;
+    name: string;
+    size: number;
+    formattedSize: string;
+  }
 
   const todayString = useMemo(() => {
     const d = new Date();
@@ -18,27 +27,13 @@ export default function CandidatePage() {
   const [hasAttendedSchool, setHasAttendedSchool] = useState<"yes" | "no">("no");
   const [hasSpecialNeeds, setHasSpecialNeeds] = useState<"yes" | "no">("no");
   const [hasAchievements, setHasAchievements] = useState<"yes" | "no">("no");
+  const [achievementFiles, setAchievementFiles] = useState<UploadedImage[]>([]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <button
-          aria-label="Back"
-          onClick={() => router.back()}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="h-5 w-5 text-gray-700"
-          >
-            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <FlowBackButton />
         <h1 className="text-base font-medium text-gray-800">Student Candidate</h1>
       </header>
 
@@ -301,39 +296,20 @@ export default function CandidatePage() {
                 )}
 
                 {hasAchievements === "yes" && (
-                  <div className="mt-8 flex flex-col items-center">
-                    <UploadPlaceholder onClick={() => achievementUploadRef.current?.click()} />
-                    <button
-                      type="button"
-                      onClick={() => achievementUploadRef.current?.click()}
-                      className="mt-3 inline-flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-200 px-5 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50"
-                    >
-                      Upload
-                    </button>
-                    <input ref={achievementUploadRef} type="file" accept="image/*,.pdf" className="hidden" />
+                  <div className="mt-3">
+                    <ImageUpload
+                      title="Achievement Documents"
+                      subtitle="Dokumen Prestasi"
+                      onImageChange={setAchievementFiles}
+                      maxImages={3}
+                    />
                   </div>
                 )}
               </div>
 
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.back()}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50"
-                  aria-label="Back"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    className="h-4 w-4 text-gray-700"
-                  >
-                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
+                <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" ariaLabel="Back" />
 
                 <Link
                   href="/address"
@@ -356,29 +332,5 @@ export default function CandidatePage() {
         <div className="hidden md:block bg-[#F4F6FA]" />
       </main>
     </div>
-  );
-}
-
-function UploadPlaceholder({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full max-w-[360px] h-32 md:h-36 rounded-xl border border-gray-300 bg-gray-100 flex items-center justify-center"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        className="h-12 w-12 text-gray-400"
-      >
-        <rect x="3" y="5" width="18" height="14" rx="3" ry="3" />
-        <circle cx="16" cy="11" r="2.5" />
-        <path d="M3 15l4-3 3 2 4-3 7 5" />
-        <path d="M12 4v6M9 7h6" />
-      </svg>
-    </button>
   );
 }

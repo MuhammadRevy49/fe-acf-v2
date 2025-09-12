@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import FlowBackButton from "@/components/FlowBackButton";
 // import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
@@ -19,22 +20,7 @@ export default function EmergencyPage() {
         <div className="min-h-screen flex flex-col bg-white">
             {/* Top bar */}
             <header className="flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <button
-                    aria-label="Back"
-                    onClick={() => router.back()}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200"
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        className="h-5 w-5 text-gray-700"
-                    >
-                        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                </button>
+                <FlowBackButton />
                 <h1 className="text-base font-medium text-gray-800">Emergency Contact</h1>
             </header>
 
@@ -100,23 +86,7 @@ export default function EmergencyPage() {
 
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => router.back()}
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50"
-                                    aria-label="Back"
-                                >
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2"
-                                        className="h-4 w-4 text-gray-700"
-                                    >
-                                        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                                    </svg>
-                                </button>
+                                <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" ariaLabel="Back" />
 
                                 <button
                                     type="button"

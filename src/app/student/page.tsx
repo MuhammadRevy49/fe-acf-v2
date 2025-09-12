@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import FlowBackButton from "@/components/FlowBackButton";
 import { useState, useEffect } from "react";
 
 interface School {
@@ -131,20 +132,26 @@ export default function StudentPage() {
   };
 
   const handleAgreementChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setIsAgreed(e.target.checked);
-    if (e.target.checked) {
-      setShowError(false);
+    if (!areRequiredFieldsFilledExcludingAgreement()) {
+      setShowError(true);
+      const firstInvalid = document.querySelector('[data-invalid="true"]');
+      if (firstInvalid) {
+        (firstInvalid as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
     }
+    setIsAgreed(e.target.checked);
+    if (e.target.checked) setShowError(false);
   };
 
   const handleSaveAndNext = async (e: React.MouseEvent) => {
     e.preventDefault();
 
-    if (!isAgreed) {
+    if (!isFormValid()) {
       setShowError(true);
-      const agreementElement = document.getElementById('agree');
-      if (agreementElement) {
-        agreementElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const firstInvalid = document.querySelector('[data-invalid="true"]') || document.getElementById('agree');
+      if (firstInvalid) {
+        (firstInvalid as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       return;
     }
@@ -177,26 +184,21 @@ export default function StudentPage() {
            formData.academicYearId && formData.informationSourceId && isAgreed;
   };
 
+  const areRequiredFieldsFilledExcludingAgreement = () => {
+    return Boolean(
+      formData.registeredBy &&
+      formData.email &&
+      formData.schoolId &&
+      formData.academicYearId &&
+      formData.informationSourceId
+    );
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <button
-          aria-label="Back"
-          onClick={() => router.back()}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="h-5 w-5 text-gray-700"
-          >
-            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <FlowBackButton />
         <h1 className="text-base font-medium text-gray-800">Student</h1>
       </header>
 
@@ -219,7 +221,8 @@ export default function StudentPage() {
                   type="text"
                   value={formData.registeredBy}
                   onChange={(e) => handleInputChange('registeredBy', e.target.value)}
-                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  data-invalid={showError && !formData.registeredBy ? 'true' : 'false'}
+                  className={`mt-2 w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${showError && !formData.registeredBy ? 'border-red-500 border' : 'border border-gray-300'}`}
                 />
               </div>
 
@@ -233,7 +236,8 @@ export default function StudentPage() {
                   type="email"
                   value={formData.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
-                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  data-invalid={showError && !formData.email ? 'true' : 'false'}
+                  className={`mt-2 w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${showError && !formData.email ? 'border-red-500 border' : 'border border-gray-300'}`}
                 />
               </div>
 
@@ -261,7 +265,8 @@ export default function StudentPage() {
                     value={formData.schoolId}
                     onChange={(e) => handleInputChange('schoolId', e.target.value)}
                     disabled={loading.schools}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    data-invalid={showError && !formData.schoolId ? 'true' : 'false'}
+                    className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${showError && !formData.schoolId ? 'border-red-500 border' : 'border border-gray-300'}`}
                   >
                     <option value="">
                       {loading.schools ? 'Loading schools...' : 'Choose School'}
@@ -271,6 +276,29 @@ export default function StudentPage() {
                         {school.name}
                       </option>
                     ))}
+                  </select>
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+
+              <div>
+                <label className="block text-sm font-medium text-gray-800">
+                  Interested Grade Level <span className="text-rose-500">*</span>
+                </label>
+                <p className="text-[11px] text-gray-500 mt-0.5">Kelas yang Dituju</p>
+                <div className="relative mt-2">
+                  <select 
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
+                    <option>Choose</option>
+                    <option>level 1</option>
+                    <option>level 2</option>
+                    <option>level 3</option>
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -291,7 +319,8 @@ export default function StudentPage() {
                     value={formData.academicYearId}
                     onChange={(e) => handleInputChange('academicYearId', e.target.value)}
                     disabled={loading.academicYears}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    data-invalid={showError && !formData.academicYearId ? 'true' : 'false'}
+                    className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${showError && !formData.academicYearId ? 'border-red-500 border' : 'border border-gray-300'}`}
                   >
                     <option value="">
                       {loading.academicYears ? 'Loading academic years...' : 'Choose Academic Year'}
@@ -323,7 +352,8 @@ export default function StudentPage() {
                     value={formData.informationSourceId}
                     onChange={(e) => handleInputChange('informationSourceId', e.target.value)}
                     disabled={loading.informationSources}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    data-invalid={showError && !formData.informationSourceId ? 'true' : 'false'}
+                    className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${showError && !formData.informationSourceId ? 'border-red-500 border' : 'border border-gray-300'}`}
                   >
                     <option value="">
                       {loading.informationSources ? 'Loading sources...' : 'Choose Information Source'}
@@ -363,7 +393,8 @@ export default function StudentPage() {
                     type="checkbox"
                     checked={isAgreed}
                     onChange={handleAgreementChange}
-                    className={`mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${showError && !isAgreed ? 'border-red-500' : ''}`}
+                    disabled={!areRequiredFieldsFilledExcludingAgreement()}
+                    className={`mt-1 h-4 w-4 rounded text-blue-600 focus:ring-blue-500 ${showError && !isAgreed ? 'border-red-500' : 'border border-gray-300'} ${!areRequiredFieldsFilledExcludingAgreement() ? 'cursor-not-allowed opacity-60' : ''}`}
                   />
                   <label htmlFor="agree" className="text-sm text-gray-700">
                     I agree to Sekolah Juara
@@ -384,23 +415,7 @@ export default function StudentPage() {
 
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.back()}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50"
-                  aria-label="Back"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    className="h-4 w-4 text-gray-700"
-                  >
-                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
+                <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" ariaLabel="Back" />
 
                 <button
                   type="button"
@@ -413,6 +428,7 @@ export default function StudentPage() {
                 <button
                   type="button"
                   onClick={handleSaveAndNext}
+                  disabled={!isFormValid()}
                   className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
                     isFormValid()
                       ? 'bg-blue-600 text-white hover:bg-blue-700'

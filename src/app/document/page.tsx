@@ -1,17 +1,34 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import FlowBackButton from "@/components/FlowBackButton";
 import Link from "next/link";
 import { useRef, useState} from "react";
+import ImageUpload from "@/components/ImageUpload";
+// Define UploadedImage interface locally
+interface UploadedImage {
+  file: File;
+  preview: string;
+  name: string;
+  size: number;
+  formattedSize: string;
+}
 
 export default function DocumentPage() {
   const router = useRouter();
 
-  const familyCardInputRef = useRef<HTMLInputElement | null>(null);
-  const otherDocInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isAgreed, setIsAgreed] = useState(false);
     const [showError, setShowError] = useState(false);
+  
+  // State for uploaded images
+  const [studentPicture, setStudentPicture] = useState<UploadedImage[]>([]);
+  const [birthCertificate, setBirthCertificate] = useState<UploadedImage[]>([]);
+  const [schoolReport, setSchoolReport] = useState<UploadedImage[]>([]);
+  const [familyCard, setFamilyCard] = useState<UploadedImage[]>([]);
+
+  const [familyId, setFamilyId] = useState("");
+  const [nik, setNik] = useState("");
   
     const handleSaveAndNext = (e: React.MouseEvent) => {
       e.preventDefault();
@@ -52,22 +69,7 @@ export default function DocumentPage() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <button
-          aria-label="Back"
-          onClick={() => router.back()}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="h-5 w-5 text-gray-700"
-          >
-            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <FlowBackButton />
         <h1 className="text-base font-medium text-gray-800">Document</h1>
       </header>
 
@@ -77,80 +79,41 @@ export default function DocumentPage() {
 
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
+            {/* Upload Student Picture */}
+            <ImageUpload
+              title="Student Picture"
+              subtitle="Foto Siswa"
+              onImageChange={setStudentPicture}
+              maxImages={1}
+            />
+
+            {/* Upload Birth Certificate */}
+            <ImageUpload
+              title="Birth Certificate"
+              subtitle="Akta Lahir"
+              onImageChange={setBirthCertificate}
+              maxImages={1}
+              className="mt-8"
+            />
+
+            {/* Upload Previous School Report */}
+            <ImageUpload
+              title="Previous School Report"
+              subtitle="Ijazah Sekolah Sebelumnya"
+              onImageChange={setSchoolReport}
+              maxImages={1}
+              className="mt-8"
+            />
+
+
             {/* Upload Family Card */}
-            <div className="flex flex-col items-center">
-              <div className="mt-3 w-full">
-                <p className="text-sm font-medium text-gray-900">Student Picture</p>
-                <p className="text-[11px] text-gray-500">Foto Siswa</p>
-                <p className="text-[11px] text-rose-500 mt-1">* Maximum upload file size: 1 MB.</p>
-              </div>
-              <UploadPlaceholder onClick={() => familyCardInputRef.current?.click()} />
-              <button
-                type="button"
-                onClick={() => familyCardInputRef.current?.click()}
-                className="mt-3 inline-flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-200 px-5 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50"
-              >
-                Upload
-              </button>
-              <input ref={familyCardInputRef} type="file" accept="image/*,.pdf" className="hidden" />
-
-
-            </div>
-
-            {/* Second upload (e.g., other supporting document) */}
-            <div className="mt-8 flex flex-col items-center">
-              <div className="mt-3 w-full">
-                <p className="text-sm font-medium text-gray-900">Birth Certificate</p>
-                <p className="text-[11px] text-gray-500">Akta Lahir</p>
-                <p className="text-[11px] text-rose-500 mt-1">* Maximum upload file size: 1 MB.</p>
-              </div>
-              <UploadPlaceholder onClick={() => otherDocInputRef.current?.click()} />
-              <button
-                type="button"
-                onClick={() => otherDocInputRef.current?.click()}
-                className="mt-3 inline-flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-200 px-5 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50"
-              >
-                Upload
-              </button>
-              <input ref={otherDocInputRef} type="file" accept="image/*,.pdf" className="hidden" />
-            </div>
-
-            {/* Second upload (e.g., other supporting document) */}
-            <div className="mt-8 flex flex-col items-center">
-              <div className="mt-3 w-full">
-                <p className="text-sm font-medium text-gray-900">Previous School Report</p>
-                <p className="text-[11px] text-gray-500">Ijazah Sekolah Sebelumnya</p>
-                <p className="text-[11px] text-rose-500 mt-1">* Maximum upload file size: 1 MB.</p>
-              </div>
-              <UploadPlaceholder onClick={() => otherDocInputRef.current?.click()} />
-              <button
-                type="button"
-                onClick={() => otherDocInputRef.current?.click()}
-                className="mt-3 inline-flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-200 px-5 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50"
-              >
-                Upload
-              </button>
-              <input ref={otherDocInputRef} type="file" accept="image/*,.pdf" className="hidden" />
-            </div>
-
-
-            {/* Second upload (e.g., other supporting document) */}
-            <div className="mt-8 flex flex-col items-center">
-              <div className="mt-3 w-full">
-                <p className="text-sm font-medium text-gray-900">Family Card</p>
-                <p className="text-[11px] text-gray-500">Kartu Keluarga</p>
-                <p className="text-[11px] text-rose-500 mt-1">* Maximum upload file size: 1 MB.</p>
-              </div>
-              <UploadPlaceholder onClick={() => otherDocInputRef.current?.click()} />
-              <button
-                type="button"
-                onClick={() => otherDocInputRef.current?.click()}
-                className="mt-3 inline-flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-200 px-5 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50"
-              >
-                Upload
-              </button>
-              <input ref={otherDocInputRef} type="file" accept="image/*,.pdf" className="hidden" />
-            </div>
+            <ImageUpload
+              title="Family Card"
+              subtitle="Kartu Keluarga"
+              onImageChange={setFamilyCard}
+              maxImages={1}
+              className="mt-8"
+            />
 
             {/* Family ID */}
             <div>
@@ -160,23 +123,28 @@ export default function DocumentPage() {
               <p className="text-[11px] text-gray-500 mt-0.5">Nomor Induk Keluarga</p>
               <input
                 type="text"
-                defaultValue="rizki septian"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={familyId}
+                onChange={(e) => setFamilyId(e.target.value.replace(/[^0-9]/g, ''))}
                 className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
               />
             </div>
 
             {/* NIK */}
             <div>
-              <label className="block text-sm font-medium text-gray-800 pt-4">
-                NIK <span className="text-rose-500">*</span>
-              </label>
-              <p className="text-[11px] text-gray-500 mt-0.5">Nomor Induk Kependudukan</p>
-              <input
-                type="text"
-                defaultValue="rizki septian"
-                className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-              />
-            </div>
+                <label className="block text-sm font-medium text-gray-800">NIK</label>
+                <p className="text-[11px] text-gray-500 mt-0.5">NIK</p>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  placeholder="Masukkan NIK"
+                  value={nik}
+                  onChange={(e) => setNik(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                />
+              </div>
 
             {/* Consent */}
             <div>
@@ -207,23 +175,7 @@ export default function DocumentPage() {
 
             {/* Actions */}
             <div className="mt-6 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50"
-                aria-label="Back"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  className="h-4 w-4 text-gray-700"
-                >
-                  <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
+              <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" ariaLabel="Back" />
 
               <button
                 type="button"
@@ -253,26 +205,3 @@ export default function DocumentPage() {
   );
 }
 
-function UploadPlaceholder({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full max-w-[360px] h-32 md:h-36 rounded-xl border border-gray-300 bg-gray-100 flex items-center justify-center"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        className="h-12 w-12 text-gray-400"
-      >
-        <rect x="3" y="5" width="18" height="14" rx="3" ry="3" />
-        <circle cx="16" cy="11" r="2.5" />
-        <path d="M3 15l4-3 3 2 4-3 7 5" />
-        <path d="M12 4v6M9 7h6" />
-      </svg>
-    </button>
-  );
-}

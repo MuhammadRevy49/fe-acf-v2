@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
+import FlowBackButton from "@/components/FlowBackButton";
 
 export default function SummaryPage() {
   const router = useRouter();
@@ -10,22 +12,7 @@ export default function SummaryPage() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <button
-          aria-label="Back"
-          onClick={() => router.back()}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="h-5 w-5 text-gray-700"
-          >
-            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
+        <FlowBackButton />
         <h1 className="text-base font-medium text-gray-800">Summary</h1>
       </header>
 
@@ -99,10 +86,64 @@ export default function SummaryPage() {
             </SummarySection>
 
             <SummarySection title="Document" actionLabel="Edit">
-              <SummaryRow label="Student Picture:" value="Complete" valueClass="text-emerald-600" />
-              <SummaryRow label="Birth Certificate:" value="Incomplete" valueClass="text-rose-500" />
-              <SummaryRow label="Family Card:" value="On Progress" valueClass="text-amber-600" />
-              <SummaryRow label="Letter of Consent:" value="Permit" valueClass="text-amber-600" />
+              <div className="grid grid-cols-3 gap-3 px-4 py-2 text-sm">
+                <div className="col-span-1 text-gray-500">Student Picture :</div>
+                <div className="col-span-2 flex items-center justify-end">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
+                    <Image
+                      src="/acfff.webp"
+                      alt="Student Picture"
+                      width={48}
+                      height={48}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3 px-4 py-2 text-sm">
+                <div className="col-span-1 text-gray-500">Birth Certificate :</div>
+                <div className="col-span-2 flex items-center justify-end">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
+                    <Image
+                      src="/acfff.webp"
+                      alt="Birth Certificate"
+                      width={48}
+                      height={48}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-3 gap-3 px-4 py-2 text-sm">
+                <div className="col-span-1 text-gray-500">Family Card :</div>
+                <div className="col-span-2 flex items-center justify-end">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
+                    <Image
+                      src="/acfff.webp"
+                      alt="Family Card"
+                      width={48}
+                      height={48}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 px-4 py-2 text-sm">
+                <div className="col-span-1 text-gray-500">Letter of Consent :</div>
+                <div className="col-span-2 flex items-center justify-end">
+                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
+                    <Image
+                      src="/acfff.webp"
+                      alt="Letter of Consent"
+                      width={48}
+                      height={48}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
             </SummarySection>
 
             <SummarySection title="Emergency Contact" actionLabel="Edit">
@@ -120,23 +161,7 @@ export default function SummaryPage() {
 
             {/* Footer actions */}
             <div className="pt-2 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50"
-                aria-label="Back"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  className="h-4 w-4 text-gray-700"
-                >
-                  <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
+              <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" ariaLabel="Back" />
 
               <Link
                 href="/home"

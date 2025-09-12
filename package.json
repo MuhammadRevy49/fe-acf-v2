@@ -2,16 +2,15 @@
   "name": "admission_acf_fe",
   "version": "0.1.0",
   "private": true,
-"scripts": {
+  "scripts": {
     "dev": "next dev",
-    "build": "next build && npm run copy-static && npm run create-main",
-    "copy-static": "cp -r .next/static .next/standalone/.next/static 2>/dev/null || true && cp -r public .next/standalone/public 2>/dev/null || true",
-    "create-main": "echo 'require(\"./.next/standalone/server.js\")' > main.js",
-    "start": "node main.js"
+    "build": "next build",
+    "start": "next start"
   },
   
   "dependencies": {
     "next": "^15.5.2",
+    "next-auth": "^4.24.10",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },
