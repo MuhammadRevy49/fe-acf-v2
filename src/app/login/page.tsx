@@ -32,30 +32,15 @@ export default function LoginPage() {
         </Link>
       </div>
       <div className="absolute right-1 top-6 z-50">
-        <Link
-          href="https://sharinghap- /Users/macbookpro/Documents/cnt/fe-acf-admission-v2/node_modules/next/dist/server/next.js
-- /Users/macbookpro/Documents/cnt/fe-acf-admission-v2/node_modules/next/dist/server/lib/start-server.js
-    at <unknown> (.next/server/app/favicon.ico/route.js:1:41284)
-    at Object.<anonymous> (.next/server/app/favicon.ico/route.js:1:41334) {
-  code: 'MODULE_NOT_FOUND',
-  requireStack: [Array],
-  page: '/favicon.ico'
-}
- GET /favicon.ico 500 in 42ms
-piness.org/profile/898367"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block hover:opacity-80 transition-opacity"
-        >
-          <Image
-            src="/acf1.png"
-            alt="Right logo"
-            width={100}
-            height={100}
-            priority
-            className="cursor-pointer"
-          />
-        </Link>
+        <Image
+          src="/acf1.png"
+          alt="Right logo"
+          width={100}
+          height={100}
+          priority
+          className="cursor-pointer"
+          unoptimized
+        />
       </div>
 
       {/* Centered card */}
