@@ -46,12 +46,6 @@ export default function DocumentPage() {
     router.push("/emergency");
   };
 
-  // const handleSave = (e: React.MouseEvent) => {
-  //   e.preventDefault();
-  //   // Save without validation (draft save)
-  //   router.push("/candidate");
-  // };
-
   const handleAgreementChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setIsAgreed(e.target.checked);
     if (e.target.checked) {
@@ -59,10 +53,6 @@ export default function DocumentPage() {
     }
   };
 
-  // const [familyId, setFamilyId] = useState("");
-  // const [nik, setNik] = useState("");
-
-  // const maxLen = 16;
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
