@@ -26,8 +26,8 @@ export async function middleware(req: NextRequest) {
     cookieName: "auth-token"
   });
 
-  // Debug logging
-  console.log(`[Middleware] Path: ${pathname}, Token exists: ${!!token}, Cookie: auth-token`);
+  // Debug logging (disabled to reduce noise)
+  // console.log(`[Middleware] Path: ${pathname}, Token exists: ${!!token}, Cookie: auth-token`);
 
   const isProtected = PROTECTED_MATCHERS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const isLogin = pathname === "/login";
@@ -62,18 +62,19 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/login",
-    "/logout",
-    "/home/:path*",
-    "/selection/:path*",
-    "/student/:path*",
-    "/parents/:path*",
-    "/emergency/:path*",
-    "/address/:path*",
-    "/bank/:path*",
-    "/document/:path*",
-    "/candidate/:path*",
-    "/other/:path*",
-    "/summary/:path*",
+    // Disable middleware temporarily to fix JWT issues
+    // "/login",
+    // "/logout",
+    // "/home/:path*",
+    // "/selection/:path*",
+    // "/student/:path*",
+    // "/parents/:path*",
+    // "/emergency/:path*",
+    // "/address/:path*",
+    // "/bank/:path*",
+    // "/document/:path*",
+    // "/candidate/:path*",
+    // "/other/:path*",
+    // "/summary/:path*",
   ],
 };

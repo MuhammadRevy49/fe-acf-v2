@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import FlowBackButton from "@/components/FlowBackButton";
 
 export default function SelectionPage() {
   const router = useRouter();
@@ -30,7 +29,11 @@ export default function SelectionPage() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-200 bg-white">
-        <FlowBackButton />
+                <Link href="/home" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
         <h1 className="text-sm sm:text-base font-medium text-gray-800">Selection Student</h1>
       </header>
 

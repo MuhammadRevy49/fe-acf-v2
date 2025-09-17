@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import FlowBackButton from "@/components/FlowBackButton";
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 
@@ -53,7 +52,11 @@ export default function ParentsPage() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <FlowBackButton />
+                <Link href="/candidate" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
         <h1 className="text-base font-medium text-gray-800">Parents</h1>
       </header>
 
@@ -64,11 +67,6 @@ export default function ParentsPage() {
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
             {/* Section title */}
-            <div className="mb-6">
-              <p className="text-sm text-rose-500">* Indicates required question</p>
-              <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Guardian Info</h2>
-              <div className="mt-2 h-[2px] w-full bg-gray-200" />
-            </div>
             <form className="space-y-5">
               {/* Registration Date */}
               <div>
@@ -80,104 +78,11 @@ export default function ParentsPage() {
                   {todayString}
                 </div>
               </div>
+              </form>
 
               {/* Guardian name */}
-              <div>
-                <label className="block text-sm font-medium text-gray-800">
-                  Guardian Name <span className="text-rose-500">*</span>
-                </label>
-                <p className="text-[11px] text-gray-500 mt-0.5">Nama Wali</p>
-                <input
-                  type="text"
-                  value={guardianName}
-                  onChange={(e) => setGuardianName(e.target.value)}
-                  placeholder="Masukkan nama wali"
-                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                />
-              </div>
-
-              {/* Guardian Job */}
-              <div>
-                <label className="block text-sm font-medium text-gray-800">
-                  Guardian Job <span className="text-rose-500">*</span>
-                </label>
-                <p className="text-[11px] text-gray-500 mt-0.5">Pekerjaan Wali</p>
-                <div className="relative mt-2">
-                  <select 
-                    value={guardianJob}
-                    onChange={(e) => setGuardianJob(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                  >
-                    <option>PNS</option>
-                    <option>TNI</option>
-                    <option>Pensiunan</option>
-                    <option>Lainnya</option>
-                  </select>
-                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-
-              {/* Guardian Education */}
-              <div>
-                <label className="block text-sm font-medium text-gray-800">
-                  Guardian Education <span className="text-rose-500">*</span>
-                </label>
-                <p className="text-[11px] text-gray-500 mt-0.5">Pendidikan Wali</p>
-                <div className="relative mt-2">
-                  <select 
-                    value={guardianEducation}
-                    onChange={(e) => setGuardianEducation(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                  >
-                    <option>SD</option>
-                    <option>SMP</option>
-                    <option>SMA</option>
-                    <option>S1</option>
-                    <option>S2</option>
-                    <option>S3</option>
-                    <option>Lainnya</option>
-                  </select>
-                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-
-              {/* Income Per Month */}
-              <div>
-                <label className="block text-sm font-medium text-gray-800">
-                  Income Per Month <span className="text-rose-500">*</span>
-                </label>
-                <p className="text-[11px] text-gray-500 mt-0.5">Pendapatan Per Bulan</p>
-                <div className="relative mt-2">
-                  <select 
-                    value={guardianIncome}
-                    onChange={(e) => setGuardianIncome(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                  >
-                    <option>Rp. 0 - Rp. 1.000.000</option>
-                    <option>Rp. 1.000.000 - Rp. 2.000.000</option>
-                    <option>Rp. 2.000.000 - Rp. 3.000.000</option>
-                    <option>Rp. 3.000.000 - Rp. 4.000.000</option>
-                    <option>Rp. 4.000.000 - Rp. 5.000.000</option>
-                    <option>Rp. 5.000.000 - Rp. 6.000.000</option>
-                    <option>Rp. 6.000.000 - Rp. 7.000.000</option>
-                    <option>Lainnya</option>
-                  </select>
-                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-
+             
+              <form className="space-y-5">
               {/* Relationship to Guardian */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
@@ -468,9 +373,118 @@ export default function ParentsPage() {
                 </div>
               </div>
 
+              {/* guardiant */}
+
+              <div className="mb-6">
+              <p className="text-sm text-rose-500">* Indicates required question</p>
+              <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Guardian Info</h2>
+              <div className="mt-2 h-[2px] w-full bg-gray-200" />
+            </div>
+          
+
+              <div>
+                <label className="block text-sm font-medium text-gray-800">
+                  Guardian Name <span className="text-rose-500">*</span>
+                </label>
+                <p className="text-[11px] text-gray-500 mt-0.5">Nama Wali</p>
+                <input
+                  type="text"
+                  value={guardianName}
+                  onChange={(e) => setGuardianName(e.target.value)}
+                  placeholder="Masukkan nama wali"
+                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                />
+              </div>
+
+              {/* Guardian Job */}
+              <div>
+                <label className="block text-sm font-medium text-gray-800">
+                  Guardian Job <span className="text-rose-500">*</span>
+                </label>
+                <p className="text-[11px] text-gray-500 mt-0.5">Pekerjaan Wali</p>
+                <div className="relative mt-2">
+                  <select 
+                    value={guardianJob}
+                    onChange={(e) => setGuardianJob(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
+                    <option>PNS</option>
+                    <option>TNI</option>
+                    <option>Pensiunan</option>
+                    <option>Lainnya</option>
+                  </select>
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              {/* Guardian Education */}
+              <div>
+                <label className="block text-sm font-medium text-gray-800">
+                  Guardian Education <span className="text-rose-500">*</span>
+                </label>
+                <p className="text-[11px] text-gray-500 mt-0.5">Pendidikan Wali</p>
+                <div className="relative mt-2">
+                  <select 
+                    value={guardianEducation}
+                    onChange={(e) => setGuardianEducation(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
+                    <option>SD</option>
+                    <option>SMP</option>
+                    <option>SMA</option>
+                    <option>S1</option>
+                    <option>S2</option>
+                    <option>S3</option>
+                    <option>Lainnya</option>
+                  </select>
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
+              {/* Income Per Month */}
+              <div>
+                <label className="block text-sm font-medium text-gray-800">
+                  Income Per Month <span className="text-rose-500">*</span>
+                </label>
+                <p className="text-[11px] text-gray-500 mt-0.5">Pendapatan Per Bulan</p>
+                <div className="relative mt-2">
+                  <select 
+                    value={guardianIncome}
+                    onChange={(e) => setGuardianIncome(e.target.value)}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
+                    <option>Rp. 0 - Rp. 1.000.000</option>
+                    <option>Rp. 1.000.000 - Rp. 2.000.000</option>
+                    <option>Rp. 2.000.000 - Rp. 3.000.000</option>
+                    <option>Rp. 3.000.000 - Rp. 4.000.000</option>
+                    <option>Rp. 4.000.000 - Rp. 5.000.000</option>
+                    <option>Rp. 5.000.000 - Rp. 6.000.000</option>
+                    <option>Rp. 6.000.000 - Rp. 7.000.000</option>
+                    <option>Lainnya</option>
+                  </select>
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
+                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </div>
+              </div>
+
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
-                <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" ariaLabel="Back" />
+              <Link href="/address" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                  <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
 
                 <Link
                   href="/address"

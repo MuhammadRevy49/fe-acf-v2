@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import FlowBackButton from "@/components/FlowBackButton";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 
@@ -23,7 +22,7 @@ interface FormData {
 
 export default function AddressPage() {
     const router = useRouter();
-    
+
     // Form data state
     const [formData, setFormData] = useState<FormData>({
         completeAddress: '',
@@ -180,15 +179,19 @@ export default function AddressPage() {
     };
 
     const isFormValid = () => {
-        return formData.rt && formData.provinceId && formData.cityId && 
-               formData.districtId && formData.subdistrictId;
+        return formData.rt && formData.provinceId && formData.cityId &&
+            formData.districtId && formData.subdistrictId;
     };
 
     return (
         <div className="min-h-screen flex flex-col bg-white">
             {/* Top bar */}
             <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <FlowBackButton />
+                <Link href="/candidate" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
                 <h1 className="text-base font-medium text-gray-800">Address</h1>
             </header>
 
@@ -262,7 +265,7 @@ export default function AddressPage() {
                                 </label>
                                 <p className="text-[11px] text-gray-500 mt-0.5">Provinsi</p>
                                 <div className="relative mt-2">
-                                    <select 
+                                    <select
                                         value={formData.provinceId}
                                         onChange={(e) => handleInputChange('provinceId', e.target.value)}
                                         disabled={loading.provinces}
@@ -292,7 +295,7 @@ export default function AddressPage() {
                                 </label>
                                 <p className="text-[11px] text-gray-500 mt-0.5">Kota</p>
                                 <div className="relative mt-2">
-                                    <select 
+                                    <select
                                         value={formData.cityId}
                                         onChange={(e) => handleInputChange('cityId', e.target.value)}
                                         disabled={!formData.provinceId || loading.cities}
@@ -322,7 +325,7 @@ export default function AddressPage() {
                                 </label>
                                 <p className="text-[11px] text-gray-500 mt-0.5">Kecamatan</p>
                                 <div className="relative mt-2">
-                                    <select 
+                                    <select
                                         value={formData.districtId}
                                         onChange={(e) => handleInputChange('districtId', e.target.value)}
                                         disabled={!formData.cityId || loading.districts}
@@ -352,7 +355,7 @@ export default function AddressPage() {
                                 </label>
                                 <p className="text-[11px] text-gray-500 mt-0.5">Desa</p>
                                 <div className="relative mt-2">
-                                    <select 
+                                    <select
                                         value={formData.subdistrictId}
                                         onChange={(e) => handleInputChange('subdistrictId', e.target.value)}
                                         disabled={!formData.districtId || loading.subdistricts}
@@ -377,7 +380,11 @@ export default function AddressPage() {
 
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
-                                <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" ariaLabel="Back" />
+                                <Link href="/candidate" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                                        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                </Link>
 
                                 <button
                                     type="button"
@@ -389,11 +396,10 @@ export default function AddressPage() {
 
                                 <Link
                                     href="/parents"
-                                    className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-white text-sm font-medium ${
-                                        isFormValid() 
-                                            ? 'bg-blue-600 hover:bg-blue-700' 
+                                    className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-white text-sm font-medium ${isFormValid()
+                                            ? 'bg-blue-600 hover:bg-blue-700'
                                             : 'bg-gray-400 cursor-not-allowed'
-                                    }`}
+                                        }`}
                                     onClick={(e) => {
                                         if (!isFormValid()) {
                                             e.preventDefault();

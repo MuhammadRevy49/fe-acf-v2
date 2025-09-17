@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import FlowBackButton from "@/components/FlowBackButton";
 import { useState, useEffect } from "react";
+import Link from 'next/link';
 
 interface School {
   id: number;
@@ -38,7 +38,7 @@ interface FormData {
 
 export default function StudentPage() {
   const router = useRouter();
-  
+
   // Form states
   const [isAgreed, setIsAgreed] = useState(false);
   const [showError, setShowError] = useState(false);
@@ -180,8 +180,8 @@ export default function StudentPage() {
   };
 
   const isFormValid = () => {
-    return formData.registeredBy && formData.email && formData.schoolId && 
-           formData.academicYearId && formData.informationSourceId && isAgreed;
+    return formData.registeredBy && formData.email && formData.schoolId &&
+      formData.academicYearId && formData.informationSourceId && isAgreed;
   };
 
   const areRequiredFieldsFilledExcludingAgreement = () => {
@@ -198,7 +198,11 @@ export default function StudentPage() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <FlowBackButton />
+        <Link href="/selection" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </Link>
         <h1 className="text-base font-medium text-gray-800">Student</h1>
       </header>
 
@@ -261,7 +265,7 @@ export default function StudentPage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Sekolah</p>
                 <div className="relative mt-2">
-                  <select 
+                  <select
                     value={formData.schoolId}
                     onChange={(e) => handleInputChange('schoolId', e.target.value)}
                     disabled={loading.schools}
@@ -292,7 +296,7 @@ export default function StudentPage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Kelas yang Dituju</p>
                 <div className="relative mt-2">
-                  <select 
+                  <select
                     className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                   >
                     <option>Choose</option>
@@ -315,7 +319,7 @@ export default function StudentPage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Tahun Ajaran</p>
                 <div className="relative mt-2">
-                  <select 
+                  <select
                     value={formData.academicYearId}
                     onChange={(e) => handleInputChange('academicYearId', e.target.value)}
                     disabled={loading.academicYears}
@@ -348,7 +352,7 @@ export default function StudentPage() {
                   Bagaimana Anda mengetahui informasi pendaftaran ini?
                 </p>
                 <div className="relative mt-2">
-                  <select 
+                  <select
                     value={formData.informationSourceId}
                     onChange={(e) => handleInputChange('informationSourceId', e.target.value)}
                     disabled={loading.informationSources}
@@ -415,8 +419,11 @@ export default function StudentPage() {
 
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
-                <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" ariaLabel="Back" />
-
+                <Link href="/selection" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
                 <button
                   type="button"
                   onClick={handleSave}
@@ -429,11 +436,10 @@ export default function StudentPage() {
                   type="button"
                   onClick={handleSaveAndNext}
                   disabled={!isFormValid()}
-                  className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                    isFormValid()
+                  className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${isFormValid()
                       ? 'bg-blue-600 text-white hover:bg-blue-700'
                       : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  }`}
+                    }`}
                 >
                   Save & Next
                 </button>
