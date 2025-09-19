@@ -98,7 +98,6 @@ export default function DocumentPage() {
               className="mt-8"
             />
 
-
             {/* Upload Family Card */}
             <ImageUpload
               title="Family Card"
@@ -109,7 +108,7 @@ export default function DocumentPage() {
             />
 
             {/* Family ID */}
-            <div>
+            <div className="mt-8">
               <label className="block text-sm font-medium text-gray-800">
                 Family Id <span className="text-rose-500">*</span>
               </label>
@@ -126,7 +125,7 @@ export default function DocumentPage() {
             </div>
 
             {/* NIK */}
-            <div>
+            <div className="mt-6">
               <label className="block text-sm font-medium text-gray-800">NIK</label>
               <p className="text-[11px] text-gray-500 mt-0.5">NIK</p>
               <input
@@ -141,7 +140,7 @@ export default function DocumentPage() {
             </div>
 
             {/* Consent */}
-            <div>
+            <div className="mt-8">
               <div className="flex items-start gap-2 pt-5">
                 <input
                   id="agree"
@@ -168,7 +167,7 @@ export default function DocumentPage() {
             </div>
 
             {/* Actions */}
-            <div className="mt-6 flex items-center gap-3">
+            <div className="mt-8 flex items-center gap-3">
               <Link href="/registration" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
                   <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />

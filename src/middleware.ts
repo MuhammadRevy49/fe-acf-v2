@@ -31,6 +31,7 @@ export async function middleware(req: NextRequest) {
   const isLogin = pathname === "/login";
   const isLogout = pathname === "/logout";
   const isAuthApi = pathname.startsWith("/api/auth/");
+  const isRoot = pathname === "/";
 
   // Allow auth API routes to pass through
   if (isAuthApi) {
@@ -40,6 +41,17 @@ export async function middleware(req: NextRequest) {
   // Allow logout page to pass through
   if (isLogout) {
     return NextResponse.next();
+  }
+
+  // Handle root path - redirect to home if authenticated, login if not
+  if (isRoot) {
+    if (token) {
+      const url = new URL("/home", origin);
+      return NextResponse.redirect(url);
+    } else {
+      const url = new URL("/login", origin);
+      return NextResponse.redirect(url);
+    }
   }
 
   // If accessing login while already authenticated, go to /home
@@ -60,6 +72,7 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-   
+
+    '/((?!api|_next/static|_next/image|favicon.ico).*)',
   ],
 };
