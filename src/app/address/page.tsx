@@ -5,8 +5,32 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 
 interface DropdownOption {
-    id: number;
+    id: string;
     name: string;
+}
+
+interface City {
+    id: string;
+    province_id: number;
+    city: string;
+}
+
+interface District {
+    id: string;
+    city_id: number;
+    district: string;
+}
+
+interface Subdistrict {
+    id: string;
+    district_id: number;
+    subdistrict: string;
+}
+
+interface Province {
+    id: string;
+    province: string;
+    description: string;
 }
 
 interface FormData {
@@ -36,10 +60,10 @@ export default function AddressPage() {
     });
 
     // Dropdown options state
-    const [provinces, setProvinces] = useState<DropdownOption[]>([]);
-    const [cities, setCities] = useState<DropdownOption[]>([]);
-    const [districts, setDistricts] = useState<DropdownOption[]>([]);
-    const [subdistricts, setSubdistricts] = useState<DropdownOption[]>([]);
+    const [provinces, setProvinces] = useState<Province[]>([]);
+    const [cities, setCities] = useState<City[]>([]);
+    const [districts, setDistricts] = useState<District[]>([]);
+    const [subdistricts, setSubdistricts] = useState<Subdistrict[]>([]);
 
     // Loading states
     const [loading, setLoading] = useState({
@@ -102,9 +126,9 @@ export default function AddressPage() {
     const fetchProvinces = async () => {
         setLoading(prev => ({ ...prev, provinces: true }));
         try {
-            const response = await fetch('/api/provinces');
+            const response = await fetch('/api/eduhub/v1/province');
             const data = await response.json();
-            if (data.success) {
+            if (data.statusCode === 200) {
                 setProvinces(data.data);
             }
         } catch (error) {
@@ -116,9 +140,9 @@ export default function AddressPage() {
     const fetchCities = async (provinceId: string) => {
         setLoading(prev => ({ ...prev, cities: true }));
         try {
-            const response = await fetch(`/api/cities?province_id=${provinceId}`);
+            const response = await fetch(`/api/eduhub/v1/city?province_id=${provinceId}`);
             const data = await response.json();
-            if (data.success) {
+            if (data.statusCode === 200) {
                 setCities(data.data);
             }
         } catch (error) {
@@ -130,9 +154,9 @@ export default function AddressPage() {
     const fetchDistricts = async (cityId: string) => {
         setLoading(prev => ({ ...prev, districts: true }));
         try {
-            const response = await fetch(`/api/districts?city_id=${cityId}`);
+            const response = await fetch(`/api/eduhub/v1/district?city_id=${cityId}`);
             const data = await response.json();
-            if (data.success) {
+            if (data.statusCode === 200) {
                 setDistricts(data.data);
             }
         } catch (error) {
@@ -144,9 +168,9 @@ export default function AddressPage() {
     const fetchSubdistricts = async (districtId: string) => {
         setLoading(prev => ({ ...prev, subdistricts: true }));
         try {
-            const response = await fetch(`/api/subdistricts?district_id=${districtId}`);
+            const response = await fetch(`/api/eduhub/v1/subdistrict?district_id=${districtId}`);
             const data = await response.json();
-            if (data.success) {
+            if (data.statusCode === 200) {
                 setSubdistricts(data.data);
             }
         } catch (error) {
@@ -276,7 +300,7 @@ export default function AddressPage() {
                                         </option>
                                         {provinces.map((province) => (
                                             <option key={province.id} value={province.id}>
-                                                {province.name}
+                                                {province.province}
                                             </option>
                                         ))}
                                     </select>
@@ -306,7 +330,7 @@ export default function AddressPage() {
                                         </option>
                                         {cities.map((city) => (
                                             <option key={city.id} value={city.id}>
-                                                {city.name}
+                                                {city.city}
                                             </option>
                                         ))}
                                     </select>
@@ -336,7 +360,7 @@ export default function AddressPage() {
                                         </option>
                                         {districts.map((district) => (
                                             <option key={district.id} value={district.id}>
-                                                {district.name}
+                                                {district.district}
                                             </option>
                                         ))}
                                     </select>
@@ -366,7 +390,7 @@ export default function AddressPage() {
                                         </option>
                                         {subdistricts.map((subdistrict) => (
                                             <option key={subdistrict.id} value={subdistrict.id}>
-                                                {subdistrict.name}
+                                                {subdistrict.subdistrict}
                                             </option>
                                         ))}
                                     </select>

@@ -4,34 +4,106 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 
+interface Job {
+  id: string;
+  job: string;
+}
+
+interface Income {
+  id: string;
+  income: string;
+}
+
+interface Education {
+  id: string;
+  education: string;
+}
+
 export default function ParentsPage() {
   const router = useRouter();
 
   // State untuk data guardian
   const [guardianName, setGuardianName] = useState("");
-  const [guardianJob, setGuardianJob] = useState("PNS");
-  const [guardianEducation, setGuardianEducation] = useState("SD");
-  const [guardianIncome, setGuardianIncome] = useState("Rp. 0 - Rp. 1.000.000");
+  const [guardianJob, setGuardianJob] = useState("");
+  const [guardianEducation, setGuardianEducation] = useState("");
+  const [guardianIncome, setGuardianIncome] = useState("");
   const [guardianRelationship, setGuardianRelationship] = useState("Father/Ayah");
 
   // State untuk data father
   const [fatherName, setFatherName] = useState("");
-  const [fatherJob, setFatherJob] = useState("PNS");
-  const [fatherEducation, setFatherEducation] = useState("SD");
-  const [fatherIncome, setFatherIncome] = useState("Rp. 0 - Rp. 1.000.000");
+  const [fatherJob, setFatherJob] = useState("");
+  const [fatherEducation, setFatherEducation] = useState("");
+  const [fatherIncome, setFatherIncome] = useState("");
   const [fatherStatus, setFatherStatus] = useState("Living");
 
   // State untuk data mother
   const [motherName, setMotherName] = useState("");
-  const [motherJob, setMotherJob] = useState("PNS");
-  const [motherEducation, setMotherEducation] = useState("SD");
-  const [motherIncome, setMotherIncome] = useState("Rp. 0 - Rp. 1.000.000");
+  const [motherJob, setMotherJob] = useState("");
+  const [motherEducation, setMotherEducation] = useState("");
+  const [motherIncome, setMotherIncome] = useState("");
   const [motherStatus, setMotherStatus] = useState("Living");
+
+  // State untuk data job, income, dan education
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [incomes, setIncomes] = useState<Income[]>([]);
+  const [educations, setEducations] = useState<Education[]>([]);
+  const [loadingJobs, setLoadingJobs] = useState(false);
+  const [loadingIncomes, setLoadingIncomes] = useState(false);
+  const [loadingEducations, setLoadingEducations] = useState(false);
 
   const todayString = useMemo(() => {
     const d = new Date();
     return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
   }, []);
+
+  // Fetch jobs, incomes, and educations on component mount
+  useEffect(() => {
+    fetchJobs();
+    fetchIncomes();
+    fetchEducations();
+  }, []);
+
+  const fetchJobs = async () => {
+    setLoadingJobs(true);
+    try {
+      const response = await fetch('/api/eduhub/v1/job');
+      const data = await response.json();
+      if (data.statusCode === 200) {
+        setJobs(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching jobs:', error);
+    }
+    setLoadingJobs(false);
+  };
+
+  const fetchIncomes = async () => {
+    setLoadingIncomes(true);
+    try {
+      const response = await fetch('/api/eduhub/v1/income');
+      const data = await response.json();
+      if (data.statusCode === 200) {
+        setIncomes(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching incomes:', error);
+    }
+    setLoadingIncomes(false);
+  };
+
+  const fetchEducations = async () => {
+    setLoadingEducations(true);
+    try {
+      const response = await fetch('/api/eduhub/v1/education');
+      const data = await response.json();
+      if (data.statusCode === 200) {
+        setEducations(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching educations:', error);
+    }
+    setLoadingEducations(false);
+  };
 
   // Effect untuk auto-fill data berdasarkan relationship guardian
   useEffect(() => {
@@ -52,11 +124,11 @@ export default function ParentsPage() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <Link href="/candidate" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </Link>
+        <Link href="/candidate" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </Link>
         <h1 className="text-base font-medium text-gray-800">Parents</h1>
       </header>
 
@@ -66,7 +138,6 @@ export default function ParentsPage() {
 
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
-            {/* Section title */}
             <form className="space-y-5">
               {/* Registration Date */}
               <div>
@@ -78,11 +149,7 @@ export default function ParentsPage() {
                   {todayString}
                 </div>
               </div>
-              </form>
 
-              {/* Guardian name */}
-             
-              <form className="space-y-5">
               {/* Relationship to Guardian */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
@@ -145,12 +212,17 @@ export default function ParentsPage() {
                   <select 
                     value={fatherJob}
                     onChange={(e) => setFatherJob(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    disabled={loadingJobs}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
                   >
-                    <option>PNS</option>
-                    <option>TNI</option>
-                    <option>Pensiunan</option>
-                    <option>Lainnya</option>
+                    <option value="">
+                      {loadingJobs ? 'Loading jobs...' : 'Choose Job'}
+                    </option>
+                    {jobs.map((job) => (
+                      <option key={job.id} value={job.job}>
+                        {job.job}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -170,15 +242,17 @@ export default function ParentsPage() {
                   <select 
                     value={fatherEducation}
                     onChange={(e) => setFatherEducation(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    disabled={loadingEducations}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
                   >
-                    <option>SD</option>
-                    <option>SMP</option>
-                    <option>SMA</option>
-                    <option>S1</option>
-                    <option>S2</option>
-                    <option>S3</option>
-                    <option>Lainnya</option>
+                    <option value="">
+                      {loadingEducations ? 'Loading educations...' : 'Choose Education'}
+                    </option>
+                    {educations.map((education) => (
+                      <option key={education.id} value={education.education}>
+                        {education.education}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -198,16 +272,17 @@ export default function ParentsPage() {
                   <select 
                     value={fatherIncome}
                     onChange={(e) => setFatherIncome(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    disabled={loadingIncomes}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
                   >
-                    <option>Rp. 0 - Rp. 1.000.000</option>
-                    <option>Rp. 1.000.000 - Rp. 2.000.000</option>
-                    <option>Rp. 2.000.000 - Rp. 3.000.000</option>
-                    <option>Rp. 3.000.000 - Rp. 4.000.000</option>
-                    <option>Rp. 4.000.000 - Rp. 5.000.000</option>
-                    <option>Rp. 5.000.000 - Rp. 6.000.000</option>
-                    <option>Rp. 6.000.000 - Rp. 7.000.000</option>
-                    <option>Lainnya</option>
+                    <option value="">
+                      {loadingIncomes ? 'Loading incomes...' : 'Choose Income'}
+                    </option>
+                    {incomes.map((income) => (
+                      <option key={income.id} value={income.income}>
+                        {income.income}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -278,12 +353,17 @@ export default function ParentsPage() {
                   <select 
                     value={motherJob}
                     onChange={(e) => setMotherJob(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    disabled={loadingJobs}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
                   >
-                    <option>PNS</option>
-                    <option>TNI</option>
-                    <option>Pensiunan</option>
-                    <option>Lainnya</option>
+                    <option value="">
+                      {loadingJobs ? 'Loading jobs...' : 'Choose Job'}
+                    </option>
+                    {jobs.map((job) => (
+                      <option key={job.id} value={job.job}>
+                        {job.job}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -303,15 +383,17 @@ export default function ParentsPage() {
                   <select 
                     value={motherEducation}
                     onChange={(e) => setMotherEducation(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    disabled={loadingEducations}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
                   >
-                    <option>SD</option>
-                    <option>SMP</option>
-                    <option>SMA</option>
-                    <option>S1</option>
-                    <option>S2</option>
-                    <option>S3</option>
-                    <option>Lainnya</option>
+                    <option value="">
+                      {loadingEducations ? 'Loading educations...' : 'Choose Education'}
+                    </option>
+                    {educations.map((education) => (
+                      <option key={education.id} value={education.education}>
+                        {education.education}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -331,16 +413,17 @@ export default function ParentsPage() {
                   <select 
                     value={motherIncome}
                     onChange={(e) => setMotherIncome(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    disabled={loadingIncomes}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
                   >
-                    <option>Rp. 0 - Rp. 1.000.000</option>
-                    <option>Rp. 1.000.000 - Rp. 2.000.000</option>
-                    <option>Rp. 2.000.000 - Rp. 3.000.000</option>
-                    <option>Rp. 3.000.000 - Rp. 4.000.000</option>
-                    <option>Rp. 4.000.000 - Rp. 5.000.000</option>
-                    <option>Rp. 5.000.000 - Rp. 6.000.000</option>
-                    <option>Rp. 6.000.000 - Rp. 7.000.000</option>
-                    <option>Lainnya</option>
+                    <option value="">
+                      {loadingIncomes ? 'Loading incomes...' : 'Choose Income'}
+                    </option>
+                    {incomes.map((income) => (
+                      <option key={income.id} value={income.income}>
+                        {income.income}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -373,15 +456,14 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* guardiant */}
-
+              {/* Guardian Section */}
               <div className="mb-6">
-              <p className="text-sm text-rose-500">* Indicates required question</p>
-              <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Guardian Info</h2>
-              <div className="mt-2 h-[2px] w-full bg-gray-200" />
-            </div>
-          
+                <p className="text-sm text-rose-500">* Indicates required question</p>
+                <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Guardian Info</h2>
+                <div className="mt-2 h-[2px] w-full bg-gray-200" />
+              </div>
 
+              {/* Guardian name */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
                   Guardian Name <span className="text-rose-500">*</span>
@@ -406,12 +488,17 @@ export default function ParentsPage() {
                   <select 
                     value={guardianJob}
                     onChange={(e) => setGuardianJob(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    disabled={loadingJobs}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
                   >
-                    <option>PNS</option>
-                    <option>TNI</option>
-                    <option>Pensiunan</option>
-                    <option>Lainnya</option>
+                    <option value="">
+                      {loadingJobs ? 'Loading jobs...' : 'Choose Job'}
+                    </option>
+                    {jobs.map((job) => (
+                      <option key={job.id} value={job.job}>
+                        {job.job}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -431,15 +518,17 @@ export default function ParentsPage() {
                   <select 
                     value={guardianEducation}
                     onChange={(e) => setGuardianEducation(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    disabled={loadingEducations}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
                   >
-                    <option>SD</option>
-                    <option>SMP</option>
-                    <option>SMA</option>
-                    <option>S1</option>
-                    <option>S2</option>
-                    <option>S3</option>
-                    <option>Lainnya</option>
+                    <option value="">
+                      {loadingEducations ? 'Loading educations...' : 'Choose Education'}
+                    </option>
+                    {educations.map((education) => (
+                      <option key={education.id} value={education.education}>
+                        {education.education}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -449,7 +538,7 @@ export default function ParentsPage() {
                 </div>
               </div>
 
-              {/* Income Per Month */}
+              {/* Guardian Income Per Month */}
               <div>
                 <label className="block text-sm font-medium text-gray-800">
                   Income Per Month <span className="text-rose-500">*</span>
@@ -459,16 +548,17 @@ export default function ParentsPage() {
                   <select 
                     value={guardianIncome}
                     onChange={(e) => setGuardianIncome(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    disabled={loadingIncomes}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
                   >
-                    <option>Rp. 0 - Rp. 1.000.000</option>
-                    <option>Rp. 1.000.000 - Rp. 2.000.000</option>
-                    <option>Rp. 2.000.000 - Rp. 3.000.000</option>
-                    <option>Rp. 3.000.000 - Rp. 4.000.000</option>
-                    <option>Rp. 4.000.000 - Rp. 5.000.000</option>
-                    <option>Rp. 5.000.000 - Rp. 6.000.000</option>
-                    <option>Rp. 6.000.000 - Rp. 7.000.000</option>
-                    <option>Lainnya</option>
+                    <option value="">
+                      {loadingIncomes ? 'Loading incomes...' : 'Choose Income'}
+                    </option>
+                    {incomes.map((income) => (
+                      <option key={income.id} value={income.income}>
+                        {income.income}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -480,11 +570,11 @@ export default function ParentsPage() {
 
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
-              <Link href="/address" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                  <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </Link>
+                <Link href="/address" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
 
                 <Link
                   href="/address"

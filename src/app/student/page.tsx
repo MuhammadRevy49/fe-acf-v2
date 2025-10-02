@@ -5,25 +5,28 @@ import { useState, useEffect } from "react";
 import Link from 'next/link';
 
 interface School {
+  id: string;
+  school: string;
+  admission_fee: number;
+  company_id: number;
+}
+
+interface Level {
   id: number;
-  name: string;
-  location: string;
   level: string;
+  active: boolean;
+  school_id: number;
+  school: string;
 }
 
 interface AcademicYear {
-  id: number;
-  year: string;
-  status: 'active' | 'upcoming' | 'past';
-  startDate: string;
-  endDate: string;
+  id: string;
+  academic_year: string;
 }
 
 interface InformationSource {
-  id: number;
-  name: string;
-  category: 'digital' | 'social' | 'referral' | 'traditional' | 'other';
-  description?: string;
+  id: string;
+  info: string;
 }
 
 interface FormData {
@@ -31,6 +34,7 @@ interface FormData {
   email: string;
   whatsapp: string;
   schoolId: string;
+  levelId: string;
   academicYearId: string;
   informationSourceId: string;
   message: string;
@@ -47,6 +51,7 @@ export default function StudentPage() {
     email: 'rizky@cnt.id',
     whatsapp: '',
     schoolId: '',
+    levelId: '',
     academicYearId: '',
     informationSourceId: '',
     message: ''
@@ -54,14 +59,17 @@ export default function StudentPage() {
 
   // Dropdown data states
   const [schools, setSchools] = useState<School[]>([]);
+  const [levels, setLevels] = useState<Level[]>([]);
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
   const [informationSources, setInformationSources] = useState<InformationSource[]>([]);
 
   // Loading states
   const [loading, setLoading] = useState({
     schools: false,
+    levels: false,
     academicYears: false,
-    informationSources: false
+    informationSources: false,
+    submitting: false
   });
 
   // Fetch data on component mount
@@ -80,9 +88,9 @@ export default function StudentPage() {
   const fetchSchools = async () => {
     setLoading(prev => ({ ...prev, schools: true }));
     try {
-      const response = await fetch('/api/schools');
+      const response = await fetch('/api/eduhub/v1/school');
       const data = await response.json();
-      if (data.success) {
+      if (data.statusCode === 200) {
         setSchools(data.data);
       }
     } catch (error) {
@@ -91,12 +99,31 @@ export default function StudentPage() {
     setLoading(prev => ({ ...prev, schools: false }));
   };
 
+  const fetchLevels = async (schoolId: string) => {
+    if (!schoolId) {
+      setLevels([]);
+      return;
+    }
+    
+    setLoading(prev => ({ ...prev, levels: true }));
+    try {
+      const response = await fetch(`/api/eduhub/v1/level?school_id=${schoolId}`);
+      const data = await response.json();
+      if (data.statusCode === 200) {
+        setLevels(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching levels:', error);
+    }
+    setLoading(prev => ({ ...prev, levels: false }));
+  };
+
   const fetchAcademicYears = async () => {
     setLoading(prev => ({ ...prev, academicYears: true }));
     try {
-      const response = await fetch('/api/academic-years');
+      const response = await fetch('/api/eduhub/v1/academic_year');
       const data = await response.json();
-      if (data.success) {
+      if (data.statusCode === 200) {
         setAcademicYears(data.data);
       }
     } catch (error) {
@@ -108,10 +135,12 @@ export default function StudentPage() {
   const fetchInformationSources = async () => {
     setLoading(prev => ({ ...prev, informationSources: true }));
     try {
-      const response = await fetch('/api/information-sources');
+      const response = await fetch('/api/eduhub/v1/info');
       const data = await response.json();
-      if (data.success) {
+      console.log('Information sources response:', data);
+      if (data.statusCode === 200) {
         setInformationSources(data.data);
+        console.log('Information sources set:', data.data);
       }
     } catch (error) {
       console.error('Error fetching information sources:', error);
@@ -124,6 +153,16 @@ export default function StudentPage() {
       ...prev,
       [field]: value
     }));
+
+    // If school is changed, fetch levels for that school
+    if (field === 'schoolId') {
+      fetchLevels(value);
+      // Reset level selection when school changes
+      setFormData(prev => ({
+        ...prev,
+        levelId: ''
+      }));
+    }
   };
 
   const handleWhatsappChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -156,14 +195,97 @@ export default function StudentPage() {
       return;
     }
 
+    setLoading(prev => ({ ...prev, submitting: true }));
+
     try {
-      // Simulate API call for save
-      console.log('Saving form data:', formData);
-      // If successful, proceed to next page
-      router.push("/candidate");
+      // Find the selected school to get its company_id
+      const selectedSchool = schools.find(school => school.id === formData.schoolId);
+      const companyId = selectedSchool?.company_id || formData.schoolId;
+
+      // Prepare the data according to API requirements
+      const submitData = {
+        fullname: formData.registeredBy,
+        email: formData.email,
+        phone: formData.whatsapp || '',
+        info_id: formData.informationSourceId,
+        message: formData.message,
+        agree: isAgreed ? 't' : 'f', // Send 't' if agreed, 'f' otherwise
+        grade_id: formData.levelId,
+        school_id: String(companyId) // Send company_id as school_id
+      };
+
+      console.log('Current form data:', formData);
+      console.log('Submitting form data:', submitData);
+      
+      // Validate that all required fields have values before submitting
+      const missingFields = [];
+      if (!submitData.fullname) missingFields.push('fullname');
+      if (!submitData.email) missingFields.push('email');
+      if (!submitData.info_id) missingFields.push('info_id');
+      if (!submitData.grade_id) missingFields.push('grade_id');
+      if (!submitData.school_id) missingFields.push('school_id');
+      
+      if (missingFields.length > 0) {
+        console.error('Missing required fields:', missingFields);
+        alert(`Missing required fields: ${missingFields.join(', ')}`);
+        return;
+      }
+
+      const response = await fetch('/api/eduhub/v1/form', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(submitData)
+      });
+
+      console.log('API Response Status:', response.status);
+      console.log('API Response OK:', response.ok);
+
+      const result = await response.json();
+      console.log('API Response Data:', result);
+
+      if (result.statusCode === 200) {
+        // Success - show registration details
+        alert(`Registration successful!\nRegistration Number: ${result.data.registration_number}\nAdmission ID: ${result.data.id_admission}\nFee: Rp ${result.data.fee.toLocaleString()}`);
+        
+        // Store registration data in localStorage for next page
+        localStorage.setItem('registrationData', JSON.stringify(result.data));
+        
+        // Proceed to next page
+        router.push("/candidate");
+      } else {
+        // Log the full error response for debugging
+        console.error('API Error Response:', {
+          statusCode: result.statusCode,
+          message: result.message,
+          data: result.data,
+          httpStatus: response.status
+        });
+        throw new Error(result.message || 'Failed to submit form');
+      }
     } catch (error) {
       console.error('Error saving data:', error);
-      alert('Terjadi kesalahan saat menyimpan data');
+      
+      // Show user-friendly error message
+      if (error instanceof Error) {
+        if (error.message.includes('Unauthorized')) {
+          alert('Please login with Google first to submit the form.');
+        } else if (error.message.includes('temporarily unavailable')) {
+          alert('Service is temporarily unavailable. Please try again in a few moments.');
+        } else if (error.message.includes('Failed to fetch')) {
+          alert('Network error. Please check your internet connection and try again.');
+        } else {
+          // Show both user message and technical details for debugging
+          const userMessage = `Error: ${error.message}`;
+          const debugInfo = `\n\nDebug info: Check browser console for more details.`;
+          alert(userMessage + debugInfo);
+        }
+      } else {
+        alert('Terjadi kesalahan saat menyimpan data. Silakan coba lagi.');
+      }
+    } finally {
+      setLoading(prev => ({ ...prev, submitting: false }));
     }
   };
 
@@ -181,7 +303,7 @@ export default function StudentPage() {
 
   const isFormValid = () => {
     return formData.registeredBy && formData.email && formData.schoolId &&
-      formData.academicYearId && formData.informationSourceId && isAgreed;
+      formData.levelId && formData.academicYearId && formData.informationSourceId && isAgreed;
   };
 
   const areRequiredFieldsFilledExcludingAgreement = () => {
@@ -189,6 +311,7 @@ export default function StudentPage() {
       formData.registeredBy &&
       formData.email &&
       formData.schoolId &&
+      formData.levelId &&
       formData.academicYearId &&
       formData.informationSourceId
     );
@@ -277,7 +400,7 @@ export default function StudentPage() {
                     </option>
                     {schools.map((school) => (
                       <option key={school.id} value={school.id}>
-                        {school.name}
+                        {school.school} - Rp {school.admission_fee.toLocaleString()}
                       </option>
                     ))}
                   </select>
@@ -297,12 +420,25 @@ export default function StudentPage() {
                 <p className="text-[11px] text-gray-500 mt-0.5">Kelas yang Dituju</p>
                 <div className="relative mt-2">
                   <select
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    value={formData.levelId}
+                    onChange={(e) => handleInputChange('levelId', e.target.value)}
+                    disabled={loading.levels || !formData.schoolId}
+                    data-invalid={showError && !formData.levelId ? 'true' : 'false'}
+                    className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${showError && !formData.levelId ? 'border-red-500 border' : 'border border-gray-300'}`}
                   >
-                    <option>Choose</option>
-                    <option>level 1</option>
-                    <option>level 2</option>
-                    <option>level 3</option>
+                    <option value="">
+                      {!formData.schoolId 
+                        ? 'Please select a school first' 
+                        : loading.levels 
+                          ? 'Loading levels...' 
+                          : 'Choose Grade Level'
+                      }
+                    </option>
+                    {levels.map((level) => (
+                      <option key={level.id} value={level.id}>
+                        Grade {level.level}
+                      </option>
+                    ))}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -331,7 +467,7 @@ export default function StudentPage() {
                     </option>
                     {academicYears.map((year) => (
                       <option key={year.id} value={year.id}>
-                        {year.year} {year.status === 'active' && '(Current)'} {year.status === 'upcoming' && '(Upcoming)'}
+                        {year.academic_year}
                       </option>
                     ))}
                   </select>
@@ -364,7 +500,7 @@ export default function StudentPage() {
                     </option>
                     {informationSources.map((source) => (
                       <option key={source.id} value={source.id}>
-                        {source.name}
+                        {source.info}
                       </option>
                     ))}
                   </select>
@@ -435,13 +571,23 @@ export default function StudentPage() {
                 <button
                   type="button"
                   onClick={handleSaveAndNext}
-                  disabled={!isFormValid()}
-                  className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${isFormValid()
+                  disabled={!isFormValid() || loading.submitting}
+                  className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${isFormValid() && !loading.submitting
                       ? 'bg-blue-600 text-white hover:bg-blue-700'
                       : 'bg-gray-300 text-gray-500 cursor-not-allowed'
                     }`}
                 >
-                  Save & Next
+                  {loading.submitting ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Submitting...
+                    </>
+                  ) : (
+                    'Save & Next'
+                  )}
                 </button>
               </div>
             </form>
