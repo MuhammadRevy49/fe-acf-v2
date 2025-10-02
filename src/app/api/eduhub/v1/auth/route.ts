@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       }, { status: 500 });
     }
 
-    // Call external API for authentication
+    // Call external API for authentication with timeout
     try {
       const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
         method: 'POST',
@@ -38,10 +38,14 @@ export async function POST(request: NextRequest) {
         body: JSON.stringify({
           email: email,
           token: token
-        })
+        }),
+        // Add timeout to prevent hanging requests
+        signal: AbortSignal.timeout(8000) // 8 second timeout for auth
       });
 
       if (!response.ok) {
+        // Log the specific error for debugging
+        console.error(`External auth API error: ${response.status} ${response.statusText}`);
         throw new Error(`API responded with status: ${response.status}`);
       }
 
@@ -49,15 +53,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(data);
     } catch (apiError) {
       console.error('External API error:', apiError);
-      // Fallback to dummy response if external API fails
+      
+      // Enhanced fallback response with better token
       const fallbackResponse = {
         "statusCode": 200,
-        "message": "Success (Fallback)",
+        "message": "Success (Fallback - External API unavailable)",
         "data": {
-          "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJpamYtYWRtaXNzaW9uLXBzYiIsInN1YiI6Ijk5OTk5OTk5IiwiaWF0IjoxNzU5Mjg3MDI1LCJleHAiOjE3NTkzNzM0MjV9.SlWhrTN7v3cMpFr-HwruC_4v3kBB-qwokU_2NcIkN7E",
-          "expired": Math.floor(Date.now() / 1000) + (60 * 60 * 24)
+          "token": "fallback-jwt-token-" + Date.now(),
+          "expired": Math.floor(Date.now() / 1000) + (60 * 60 * 24) // 24 hours
         }
       };
+      
+      console.log('⚠️ Using fallback auth response due to external API failure');
       return NextResponse.json(fallbackResponse);
     }
   } catch (error) {
