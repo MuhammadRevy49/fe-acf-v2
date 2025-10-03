@@ -5,6 +5,40 @@ const nextConfig: NextConfig = {
   // Enable standalone output for production
   output: 'standalone',
   
+  // Proxy external API calls to avoid CORS
+  async rewrites() {
+    return [
+      {
+        source: '/api/external/:path*',
+        destination: 'https://api-acf-admission-v1.cinte.id/api/eduhub/v1/:path*'
+      }
+    ];
+  },
+  
+  // Add headers for CORS
+  async headers() {
+    return [
+      {
+        // Apply to all API routes
+        source: '/api/:path*',
+        headers: [
+          {
+            key: 'Access-Control-Allow-Origin',
+            value: '*',
+          },
+          {
+            key: 'Access-Control-Allow-Methods',
+            value: 'GET, POST, PUT, DELETE, OPTIONS',
+          },
+          {
+            key: 'Access-Control-Allow-Headers',
+            value: 'Content-Type, Authorization, X-Requested-With, access-token',
+          },
+        ],
+      },
+    ];
+  },
+  
   // Image configuration
   images: {
     // Allow external images from specific domains
@@ -25,12 +59,7 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
   
-  // API configuration for file uploads
-  api: {
-    bodyParser: {
-      sizeLimit: '2mb', // Maximum file size for uploads
-    },
-  },
+  // Note: API bodyParser config moved to individual API routes in Next.js 13+
 }
 
 export default nextConfig

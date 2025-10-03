@@ -3,6 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import Link from 'next/link';
+import { 
+  fetchSchoolsDirect, 
+  fetchLevelsDirect, 
+  fetchAcademicYearsDirect, 
+  fetchInformationSourcesDirect,
+  submitFormDirectSimple,
+  getCurrentStudentsFromSSO 
+} from '@/utils/api-config';
 
 interface School {
   id: string;
@@ -46,9 +54,10 @@ export default function StudentPage() {
   // Form states
   const [isAgreed, setIsAgreed] = useState(false);
   const [showError, setShowError] = useState(false);
+  const [ssoUser, setSsoUser] = useState<{email: string, fullname: string} | null>(null);
   const [formData, setFormData] = useState<FormData>({
-    registeredBy: 'Rizky Septian',
-    email: 'rizky@cnt.id',
+    registeredBy: '',
+    email: '',
     whatsapp: '',
     schoolId: '',
     levelId: '',
@@ -72,10 +81,72 @@ export default function StudentPage() {
     submitting: false
   });
 
+  // Debug schools changes
+  useEffect(() => {
+    console.log('🎯🎯🎯 Schools state changed in useEffect:', schools);
+    console.log('🎯🎯🎯 Schools length:', schools.length);
+    
+    if (schools.length > 0) {
+      console.log('🎯🎯🎯 🎉 SCHOOLS ARE READY! 🎉');
+      console.log('🎯🎯🎯 Available schools:', schools.map(s => s.school));
+    } else {
+      console.log('🚨🚨🚨 Schools masih kosong!');
+    }
+  }, [schools]);
+
+  // Debug information sources changes
+  useEffect(() => {
+    console.log('🎯🎯🎯 Information sources state changed in useEffect:', informationSources);
+    console.log('🎯🎯🎯 Information sources length:', informationSources.length);
+    
+    if (informationSources.length > 0) {
+      console.log('🎯🎯🎯 🎉 INFORMATION SOURCES ARE READY! 🎉');
+      console.log('🎯🎯🎯 Available sources:', informationSources.map(s => s.info));
+    } else {
+      console.log('🚨🚨🚨 Information sources masih kosong!');
+    }
+  }, [informationSources]);
+
   // Fetch data on component mount
   useEffect(() => {
+    loadSSOUserData();
     fetchAllData();
   }, []);
+
+  // Load SSO user data
+  const loadSSOUserData = async () => {
+    try {
+      const studentsData = await getCurrentStudentsFromSSO();
+      
+      if (studentsData.success && studentsData.ssoEmail) {
+        // Extract fullname from student data or use email
+        const fullname = studentsData.students?.[0]?.student_name || 
+                        studentsData.ssoEmail.split('@')[0] || 
+                        'SSO User';
+        
+        setSsoUser({
+          email: studentsData.ssoEmail,
+          fullname: fullname
+        });
+        
+        // Update form data with SSO information
+        setFormData(prev => ({
+          ...prev,
+          registeredBy: fullname,
+          email: studentsData.ssoEmail
+        }));
+        
+        console.log('SSO data loaded:', { email: studentsData.ssoEmail, fullname });
+      } else {
+        console.warn('No SSO data found, using fallback');
+        console.log('No SSO session found, cannot proceed without login');
+        // Don't set any fallback data - let user see they need to login
+        setSsoUser(null);
+      }
+    } catch (error) {
+      console.error('Error loading SSO data:', error);
+    }
+  };
 
   const fetchAllData = async () => {
     await Promise.all([
@@ -88,13 +159,28 @@ export default function StudentPage() {
   const fetchSchools = async () => {
     setLoading(prev => ({ ...prev, schools: true }));
     try {
-      const response = await fetch('/api/eduhub/v1/school');
-      const data = await response.json();
+      console.log('🔥🔥🔥 DIRECT API CALL - Fetching schools');
+      const data = await fetchSchoolsDirect();
+      
+      console.log('🔥 Direct schools response:', data);
+      console.log('🔥 Schools data.data:', data.data);
+      console.log('🔥 Schools data.data length:', data.data?.length);
+      
       if (data.statusCode === 200) {
-        setSchools(data.data);
+        const schoolsData = data.data || [];
+        console.log('🔥 Setting schools:', schoolsData);
+        console.log('🎯🎯🎯 BEFORE SETSTATE SCHOOLS - schools:', schoolsData);
+        console.log('🎯🎯🎯 BEFORE SETSTATE SCHOOLS - length:', schoolsData.length);
+        setSchools(schoolsData);
+        console.log('🎯🎯🎯 AFTER SETSTATE SCHOOLS - schools should be updated');
+      } else {
+        console.warn('Direct schools API returned non-200 status, using empty array');
+        setSchools([]);
       }
     } catch (error) {
-      console.error('Error fetching schools:', error);
+      console.error('Error fetching schools directly:', error);
+      // Provide empty array as fallback
+      setSchools([]);
     }
     setLoading(prev => ({ ...prev, schools: false }));
   };
@@ -107,13 +193,21 @@ export default function StudentPage() {
     
     setLoading(prev => ({ ...prev, levels: true }));
     try {
-      const response = await fetch(`/api/eduhub/v1/level?school_id=${schoolId}`);
-      const data = await response.json();
+      console.log('🔥🔥🔥 DIRECT API CALL - Fetching levels for school:', schoolId);
+      const data = await fetchLevelsDirect(schoolId);
+      
+      console.log('🔥 Direct levels response:', data);
+      
       if (data.statusCode === 200) {
-        setLevels(data.data);
+        setLevels(data.data || []);
+      } else {
+        console.warn('Direct levels API returned non-200 status, using empty array');
+        setLevels([]);
       }
     } catch (error) {
-      console.error('Error fetching levels:', error);
+      console.error('Error fetching levels directly:', error);
+      // Provide empty array as fallback
+      setLevels([]);
     }
     setLoading(prev => ({ ...prev, levels: false }));
   };
@@ -121,13 +215,28 @@ export default function StudentPage() {
   const fetchAcademicYears = async () => {
     setLoading(prev => ({ ...prev, academicYears: true }));
     try {
-      const response = await fetch('/api/eduhub/v1/academic_year');
-      const data = await response.json();
+      console.log('🔥🔥🔥 DIRECT API CALL - Fetching academic years');
+      const data = await fetchAcademicYearsDirect();
+      
+      console.log('🔥 Direct academic years response:', data);
+      console.log('🔥 Academic years data.data:', data.data);
+      console.log('🔥 Academic years data.data length:', data.data?.length);
+      
       if (data.statusCode === 200) {
-        setAcademicYears(data.data);
+        const yearsData = data.data || [];
+        console.log('🔥 Setting academic years:', yearsData);
+        console.log('🎯🎯🎯 BEFORE SETSTATE ACADEMIC YEARS - years:', yearsData);
+        console.log('🎯🎯🎯 BEFORE SETSTATE ACADEMIC YEARS - length:', yearsData.length);
+        setAcademicYears(yearsData);
+        console.log('🎯🎯🎯 AFTER SETSTATE ACADEMIC YEARS - years should be updated');
+      } else {
+        console.warn('Direct academic years API returned non-200 status, using empty array');
+        setAcademicYears([]);
       }
     } catch (error) {
-      console.error('Error fetching academic years:', error);
+      console.error('Error fetching academic years directly:', error);
+      // Provide empty array as fallback
+      setAcademicYears([]);
     }
     setLoading(prev => ({ ...prev, academicYears: false }));
   };
@@ -135,15 +244,29 @@ export default function StudentPage() {
   const fetchInformationSources = async () => {
     setLoading(prev => ({ ...prev, informationSources: true }));
     try {
-      const response = await fetch('/api/eduhub/v1/info');
-      const data = await response.json();
-      console.log('Information sources response:', data);
+      console.log('🔥🔥🔥 DIRECT API CALL - Fetching information sources');
+      const data = await fetchInformationSourcesDirect();
+      
+      console.log('🔥 Direct information sources response:', data);
+      console.log('🔥 Data.data:', data.data);
+      console.log('🔥 data.data length:', data.data?.length);
+      
       if (data.statusCode === 200) {
-        setInformationSources(data.data);
-        console.log('Information sources set:', data.data);
+        const sources = data.data || [];
+        console.log('🔥 Setting information sources:', sources);
+        console.log('🎯🎯🎯 BEFORE SETSTATE - sources:', sources);
+        console.log('🎯🎯🎯 BEFORE SETSTATE - sources.length:', sources.length);
+        setInformationSources(sources);
+        console.log('🎯🎯🎯 AFTER SETSTATE - informationSources should be updated');
+        console.log('Information sources set successfully:', sources);
+      } else {
+        console.warn('Direct information sources API returned non-200 status, using empty array');
+        setInformationSources([]);
       }
     } catch (error) {
-      console.error('Error fetching information sources:', error);
+      console.error('Error fetching information sources directly:', error);
+      // Provide empty array as fallback
+      setInformationSources([]);
     }
     setLoading(prev => ({ ...prev, informationSources: false }));
   };
@@ -209,7 +332,7 @@ export default function StudentPage() {
         phone: formData.whatsapp || '',
         info_id: formData.informationSourceId,
         message: formData.message,
-        agree: isAgreed ? 't' : 'f', // Send 't' if agreed, 'f' otherwise
+        agree: isAgreed ? true : false, // Send boolean true/false instead of 't'/'f'
         grade_id: formData.levelId,
         school_id: String(companyId) // Send company_id as school_id
       };
@@ -231,38 +354,23 @@ export default function StudentPage() {
         return;
       }
 
-      const response = await fetch('/api/eduhub/v1/form', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(submitData)
-      });
+      // 🔥🔥🔥 DIRECT API FORM SUBMISSION 🔥🔥🔥
+      console.log('🔥🔥🔥 DIRECT FORM SUBMISSION - Bypassing server handlers');
+      const result = await submitFormDirectSimple(submitData);
+      console.log('🔥 Direct form submission result:', result);
 
-      console.log('API Response Status:', response.status);
-      console.log('API Response OK:', response.ok);
-
-      const result = await response.json();
-      console.log('API Response Data:', result);
-
-      if (result.statusCode === 200) {
+      if (result.statusCode === 200 && result.data) {
         // Success - show registration details
         alert(`Registration successful!\nRegistration Number: ${result.data.registration_number}\nAdmission ID: ${result.data.id_admission}\nFee: Rp ${result.data.fee.toLocaleString()}`);
         
-        // Store registration data in localStorage for next page
-        localStorage.setItem('registrationData', JSON.stringify(result.data));
+        console.log('🔥 Form submission successful - data saved to external API');
         
         // Proceed to next page
         router.push("/candidate");
       } else {
-        // Log the full error response for debugging
-        console.error('API Error Response:', {
-          statusCode: result.statusCode,
-          message: result.message,
-          data: result.data,
-          httpStatus: response.status
-        });
-        throw new Error(result.message || 'Failed to submit form');
+        // Log the error for debugging
+        console.error('Form submission failed:', result.error);
+        throw new Error(result.error || 'Failed to submit form');
       }
     } catch (error) {
       console.error('Error saving data:', error);
@@ -337,6 +445,29 @@ export default function StudentPage() {
           <div className="w-full max-w-[560px] px-5 py-6">
             <p className="text-[13px] text-rose-500 mb-4">* Indicates required question</p>
 
+            {/* SSO User Info */}
+            {ssoUser ? (
+              <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <h2 className="text-sm font-semibold text-blue-900 mb-2">Current Login</h2>
+                <div className="text-xs space-y-1">
+                  <p><span className="font-medium">Email:</span> {ssoUser.email}</p>
+                  <p><span className="font-medium">Name:</span> {ssoUser.fullname}</p>
+                  {/* SSO Debug Info */}
+                  <p className="text-yellow-600">🔄 All API calls using SSO email</p>
+                  <p className="text-green-600">✅ Form akan disubmit dengan akun SSO ini</p>
+                </div>
+              </div>
+            ) : (
+              <div className="mb-6 p-4 bg-red-50 rounded-lg border border-red-200">
+                <h2 className="text-sm font-semibold text-red-900 mb-2">⚠️ Tidak Login</h2>
+                <div className="text-xs space-y-1">
+                  <p>• Silakan login dengan Google terlebih dahulu</p>
+                  <p>• Form memerlukan session SSO untuk auto-fill</p>
+                  <Link href="/login" className="text-blue-600 underline">Klik untuk Login →</Link>
+                </div>
+              </div>
+            )}
+
             <form className="space-y-5">
               {/* Registered By */}
               <div>
@@ -400,7 +531,7 @@ export default function StudentPage() {
                     </option>
                     {schools.map((school) => (
                       <option key={school.id} value={school.id}>
-                        {school.school} - Rp {school.admission_fee.toLocaleString()}
+                        {school.school} - Rp {school.admission_fee ? school.admission_fee.toLocaleString() : '0'}
                       </option>
                     ))}
                   </select>
@@ -498,11 +629,15 @@ export default function StudentPage() {
                     <option value="">
                       {loading.informationSources ? 'Loading sources...' : 'Choose Information Source'}
                     </option>
-                    {informationSources.map((source) => (
-                      <option key={source.id} value={source.id}>
-                        {source.info}
-                      </option>
-                    ))}
+                    {informationSources.length > 0 ? (
+                      informationSources.map((source) => (
+                        <option key={source.id} value={source.id}>
+                          {source.info}
+                        </option>
+                      ))
+                    ) : (
+                      <option disabled>No information sources available</option>
+                    )}
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">

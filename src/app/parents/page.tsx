@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
+import { makeAuthenticatedRequest } from '@/utils/api-config';
 
 interface Job {
   id: string;
@@ -65,43 +66,136 @@ export default function ParentsPage() {
 
   const fetchJobs = async () => {
     setLoadingJobs(true);
-    try {
-      const response = await fetch('/api/eduhub/v1/job');
-      const data = await response.json();
-      if (data.statusCode === 200) {
-        setJobs(data.data);
-      }
-    } catch (error) {
-      console.error('Error fetching jobs:', error);
+    console.log('🔥🔥🔥 JOBS - DIRECT API CALL');
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
+    
+    // Get auth token first
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': 'system-token'
+      },
+      body: JSON.stringify({
+        email: 'system@cnt.id',
+        token: 'system-token'
+      }),
+      mode: 'cors'
+    });
+    
+    let authToken = 'system-token';
+    if (authResponse.ok) {
+      const authData = await authResponse.json();
+      authToken = authData.data?.token || 'system-token';
     }
+    
+    // Call jobs API
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/job`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': authToken
+      },
+      mode: 'cors'
+    });
+    
+    const data = await response.json();
+    console.log('Jobs API response:', response.status, data);
+    
+    setJobs(data.data || []);
     setLoadingJobs(false);
   };
 
   const fetchIncomes = async () => {
     setLoadingIncomes(true);
-    try {
-      const response = await fetch('/api/eduhub/v1/income');
-      const data = await response.json();
-      if (data.statusCode === 200) {
-        setIncomes(data.data);
-      }
-    } catch (error) {
-      console.error('Error fetching incomes:', error);
+    console.log('🔥🔥🔥 INCOMES - DIRECT API CALL');
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
+    
+    // Get auth token first
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': 'system-token'
+      },
+      body: JSON.stringify({
+        email: 'system@cnt.id',
+        token: 'system-token'
+      }),
+      mode: 'cors'
+    });
+    
+    let authToken = 'system-token';
+    if (authResponse.ok) {
+      const authData = await authResponse.json();
+      authToken = authData.data?.token || 'system-token';
     }
+    
+    // Call incomes API
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/income`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': authToken
+      },
+      mode: 'cors'
+    });
+    
+    const data = await response.json();
+    console.log('Incomes API response:', response.status, data);
+    
+    setIncomes(data.data || []);
     setLoadingIncomes(false);
   };
 
   const fetchEducations = async () => {
     setLoadingEducations(true);
-    try {
-      const response = await fetch('/api/eduhub/v1/education');
-      const data = await response.json();
-      if (data.statusCode === 200) {
-        setEducations(data.data);
-      }
-    } catch (error) {
-      console.error('Error fetching educations:', error);
+    console.log('🔥🔥🔥 EDUCATIONS - DIRECT API CALL');
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
+    
+    // Get auth token first
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': 'system-token'
+      },
+      body: JSON.stringify({
+        email: 'system@cnt.id',
+        token: 'system-token'
+      }),
+      mode: 'cors'
+    });
+    
+    let authToken = 'system-token';
+    if (authResponse.ok) {
+      const authData = await authResponse.json();
+      authToken = authData.data?.token || 'system-token';
     }
+    
+    // Call educations API
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/education`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': authToken
+      },
+      mode: 'cors'
+    });
+    
+    const data = await response.json();
+    console.log('Educations API response:', response.status, data);
+    
+    setEducations(data.data || []);
     setLoadingEducations(false);
   };
 

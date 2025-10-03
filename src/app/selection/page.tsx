@@ -2,26 +2,71 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { getCurrentStudentsFromSSO } from "@/utils/api-config";
+
+interface Student {
+  id: string;
+  school_id: number;
+  school: string;
+  level_id: number;
+  level: string;
+  student_name: string;
+  base64_student_picture: string;
+}
+
+interface StudentData {
+  students: Student[];
+  ssoEmail?: string;
+}
 
 export default function SelectionPage() {
   const router = useRouter();
+  const [studentData, setStudentData] = useState<StudentData | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const students = [
+  // Fetch student data on component mount
+  useEffect(() => {
+    const fetchStudentData = async () => {
+      try {
+        setLoading(true);
+        
+        // Get student data from API using SSO email
+        console.log('🔥 Using API to get student data...');
+        const result = await getCurrentStudentsFromSSO();
+        
+        if (result.success && result.students) {
+          setStudentData(result as StudentData);
+          console.log('Student data loaded from SSO:', result.students);
+          console.log('SSO email used:', result.ssoEmail);
+        } else {
+          console.error('Failed to load student data from SSO:', result.error);
+          console.log('SSO email attempted:', result.ssoEmail);
+        }
+      } catch (error) {
+        console.error('Error fetching student data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStudentData();
+  }, []);
+
+  // Generate students data from API
+  const students = studentData?.students.map(student => ({
+    name: student.student_name,
+    school: `${student.school} | ${student.level}`,
+    hasAvatar: !!student.base64_student_picture,
+    email: studentData.ssoEmail || "",
+    studentId: student.id
+  })) || [
     {
-      name: "Lengkapi data terlebih dahulu",
-      school: "Kreativa Global Secondary | Grade 7",
-      hasAvatar: false
-    },
-    {
-      name: "rizki septian",
-      school: "Kreativa Global Kindergarten | Kindergarten 1",
-      hasAvatar: true,
-      logo: "🛡️" // Shield logo placeholder
-    },
-    {
-      name: "rizki testing",
-      school: "Kreativa Global Junior College | Grade 10",
-      hasAvatar: false
+      name: "Loading...",
+      school: "Loading...",
+      hasAvatar: false,
+      email: "",
+      studentId: ""
     }
   ];
 
@@ -45,8 +90,48 @@ export default function SelectionPage() {
         {/* Center column */}
         <section className="flex flex-col items-center">
           <div className="w-full max-w-[560px] px-6 sm:px-8 md:px-6 mt-6 sm:mt-8 md:mt-10">
+            {/* Student Info Card */}
+            {studentData && (
+              <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+
+                {/* Debug Info */}
+                <div className="mb-4 p-3 bg-yellow-50 border border-yellow-300 rounded">
+                  <h3 className="text-sm font-semibold text-yellow-900 mb-2">Debug Info</h3>
+                  <div className="text-xs space-y-1">
+                    <p><span className="font-medium">Students Count:</span> {studentData.students.length}</p>
+                    <p><span className="font-medium">Data Source:</span> 🌐 SSO Database API</p>
+                    <p><span className="font-medium">SSO Email:</span> {studentData.ssoEmail || 'Not found'}</p>
+                    <p><span className="font-medium">Student Name:</span> {studentData.students[0]?.student_name || 'Not found'}</p>
+                    <p><span className="font-medium">School:</span> {studentData.students[0]?.school || 'Not found'}</p>
+                  </div>
+                </div>
+
+                <h2 className="text-lg font-semibold text-blue-900 mb-2">Students Information</h2>
+                <div className="space-y-1 text-sm">
+                  <p><span className="font-medium">Email:</span> {studentData.ssoEmail || 'Not found'}</p>
+                  <p><span className="font-medium">Students Found:</span> {studentData.students.length}</p>
+                  {studentData.students.map((student, index) => (
+                    <div key={student.id} className="mt-2 p-2 bg-white rounded border text-xs">
+                      <p><span className="font-medium">Student {index + 1}:</span> {student.student_name}</p>
+                      <p><span className="font-medium">School:</span> {student.school}</p>
+                      <p><span className="font-medium">Level:</span> {student.level}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Loading State */}
+            {loading && (
+              <div className="text-center py-8">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <p className="mt-2 text-gray-600">Loading student data...</p>
+              </div>
+            )}
+
             {/* Student cards */}
-            <div className="space-y-3 sm:space-y-4">
+            {!loading && (
+              <div className="space-y-3 sm:space-y-4">
               {students.map((student, index) => (
                 <div 
                   key={index}
@@ -55,7 +140,7 @@ export default function SelectionPage() {
                   <div className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5">
                     {/* Avatar or Logo */}
                     <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-full flex items-center justify-center flex-shrink-0">
-                      {student.hasAvatar && student.logo ? (
+                      {student.hasAvatar && (student as any).logo ? (
                         <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-full bg-blue-100 flex items-center justify-center">
                           <div className="w-7 h-7 sm:w-8 sm:h-8 bg-blue-600 rounded-full flex items-center justify-center">
                             <svg
@@ -95,11 +180,17 @@ export default function SelectionPage() {
                       <p className="text-xs text-gray-500 truncate mt-1.5 leading-relaxed">
                         {student.school}
                       </p>
+                      {student.email && (
+                        <p className="text-xs text-blue-600 truncate mt-1">
+                          {student.email}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
               ))}
-            </div>
+              </div>
+            )}
 
             {/* New Student button */}
             <div className="flex justify-center mt-8 sm:mt-10">

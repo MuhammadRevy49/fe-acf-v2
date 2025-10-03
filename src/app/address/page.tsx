@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import { makeAuthenticatedRequest } from '@/utils/api-config';
 
 interface DropdownOption {
     id: string;
@@ -125,59 +126,225 @@ export default function AddressPage() {
 
     const fetchProvinces = async () => {
         setLoading(prev => ({ ...prev, provinces: true }));
-        try {
-            const response = await fetch('/api/eduhub/v1/province');
-            const data = await response.json();
-            if (data.statusCode === 200) {
-                setProvinces(data.data);
-            }
-        } catch (error) {
-            console.error('Error fetching provinces:', error);
+        console.log('🔥🔥🔥 PROVINCES - DIRECT API CALL');
+        
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
+        
+        // Get auth token first
+        const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': 'system-token'
+            },
+            body: JSON.stringify({
+                email: 'system@cnt.id',
+                token: 'system-token'
+            }),
+            mode: 'cors'
+        });
+        
+        let authToken = 'system-token';
+        if (authResponse.ok) {
+            const authData = await authResponse.json();
+            authToken = authData.data?.token || 'system-token';
         }
+        
+        // Call provinces API
+        const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/province`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': authToken
+            },
+            mode: 'cors'
+        });
+        
+        const data = await response.json();
+        console.log('Provinces API response:', response.status, data);
+        
+        setProvinces(data.data || []);
         setLoading(prev => ({ ...prev, provinces: false }));
     };
 
     const fetchCities = async (provinceId: string) => {
         setLoading(prev => ({ ...prev, cities: true }));
-        try {
-            const response = await fetch(`/api/eduhub/v1/city?province_id=${provinceId}`);
-            const data = await response.json();
-            if (data.statusCode === 200) {
-                setCities(data.data);
-            }
-        } catch (error) {
-            console.error('Error fetching cities:', error);
+        console.log('🔥🔥🔥 CITIES - DIRECT API CALL for province:', provinceId);
+        
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
+        
+        // Get auth token first
+        const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': 'system-token'
+            },
+            body: JSON.stringify({
+                email: 'system@cnt.id',
+                token: 'system-token'
+            }),
+            mode: 'cors'
+        });
+        
+        let authToken = 'system-token';
+        if (authResponse.ok) {
+            const authData = await authResponse.json();
+            authToken = authData.data?.token || 'system-token';
         }
+        
+        // Call cities API
+        const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/city?province_id=${provinceId}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': authToken
+            },
+            mode: 'cors'
+        });
+        
+        const data = await response.json();
+        console.log('Cities API response:', response.status, data);
+        
+        setCities(data.data || []);
         setLoading(prev => ({ ...prev, cities: false }));
     };
 
     const fetchDistricts = async (cityId: string) => {
         setLoading(prev => ({ ...prev, districts: true }));
-        try {
-            const response = await fetch(`/api/eduhub/v1/district?city_id=${cityId}`);
-            const data = await response.json();
-            if (data.statusCode === 200) {
-                setDistricts(data.data);
-            }
-        } catch (error) {
-            console.error('Error fetching districts:', error);
+        console.log('🔥🔥🔥 DISTRICTS - DIRECT API CALL for city:', cityId);
+        
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
+        
+        // Get auth token first
+        const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': 'system-token'
+            },
+            body: JSON.stringify({
+                email: 'system@cnt.id',
+                token: 'system-token'
+            }),
+            mode: 'cors'
+        });
+        
+        let authToken = 'system-token';
+        if (authResponse.ok) {
+            const authData = await authResponse.json();
+            authToken = authData.data?.token || 'system-token';
         }
+        
+        // Call districts API
+        const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/district?city_id=${cityId}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': authToken
+            },
+            mode: 'cors'
+        });
+        
+        const data = await response.json();
+        console.log('Districts API response:', response.status, data);
+        
+        setDistricts(data.data || []);
         setLoading(prev => ({ ...prev, districts: false }));
     };
 
     const fetchSubdistricts = async (districtId: string) => {
         setLoading(prev => ({ ...prev, subdistricts: true }));
+        console.log('🔥🔥🔥 SUBDISTRICTS - DIRECT API CALL for district:', districtId);
+        console.log('🔥🔥🔥 District ID type:', typeof districtId, 'Value:', districtId);
+        
+        const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
+        
+        // Get auth token first
+        const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': 'system-token'
+            },
+            body: JSON.stringify({
+                email: 'system@cnt.id',
+                token: 'system-token'
+            }),
+            mode: 'cors'
+        });
+        
+        let authToken = 'system-token';
+        if (authResponse.ok) {
+            const authData = await authResponse.json();
+            authToken = authData.data?.token || 'system-token';
+        }
+        
+        // Try using the existing API endpoint that works
         try {
-            const response = await fetch(`/api/eduhub/v1/subdistrict?district_id=${districtId}`);
+            const response = await fetch(`${API_BASE_URL}/api/subdistricts?district_id=${districtId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'access-token': authToken
+                },
+                mode: 'cors'
+            });
+            
             const data = await response.json();
-            if (data.statusCode === 200) {
-                setSubdistricts(data.data);
+            console.log('🔥🔥🔥 Subdistricts API response (existing endpoint):', response.status, data);
+            
+            if (response.ok && data && (data.data || Array.isArray(data))) {
+                const subdistrictData = data.data || data;
+                console.log('🔥🔥🔥 Subdistrict data received:', subdistrictData);
+                setSubdistricts(Array.isArray(subdistrictData) ? subdistrictData : []);
+                setLoading(prev => ({ ...prev, subdistricts: false }));
+                return;
             }
         } catch (error) {
-            console.error('Error fetching subdistricts:', error);
+            console.log('🔥🔥🔥 Existing subdistricts endpoint failed:', error);
         }
+        
+        // Try /api/eduhub/v1/subdistrict
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/subdistrict?district_id=${districtId}`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'access-token': authToken
+                },
+                mode: 'cors'
+            });
+            
+            const data = await response.json();
+            console.log('Subdistricts API response (eduhub v1):', response.status, data);
+            
+            if (response.ok && (data.data || data)) {
+                const subdistrictData = data.data || data;
+                console.log('Subdistrict data received:', subdistrictData);
+                setSubdistricts(Array.isArray(subdistrictData) ? subdistrictData : []);
+                setLoading(prev => ({ ...prev, subdistricts: false }));
+                return;
+            }
+        } catch (error) {
+            console.log('Eduhub v1 subdistrict endpoint failed...', error);
+        }
+        
+        // If all endpoints fail, set empty array
+        console.log('All subdistrict endpoints failed, setting empty array');
+        setSubdistricts([]);
         setLoading(prev => ({ ...prev, subdistricts: false }));
     };
+
 
     const handleInputChange = (field: keyof FormData, value: string) => {
         setFormData(prev => ({
