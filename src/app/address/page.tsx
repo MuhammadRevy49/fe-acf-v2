@@ -287,9 +287,12 @@ export default function AddressPage() {
             authToken = authData.data?.token || 'system-token';
         }
         
-        // Try using the existing API endpoint that works
+        // Call external API directly with correct endpoint
+        console.log('🔥🔥🔥 Calling external subdistrict API directly...');
+        console.log('🔥🔥🔥 Using correct endpoint: /api/eduhub/v1/sub_district');
+        
         try {
-            const response = await fetch(`${API_BASE_URL}/api/subdistricts?district_id=${districtId}`, {
+            const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/sub_district?district_id=${districtId}`, {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -299,48 +302,28 @@ export default function AddressPage() {
                 mode: 'cors'
             });
             
-            const data = await response.json();
-            console.log('🔥🔥🔥 Subdistricts API response (existing endpoint):', response.status, data);
+            console.log('🔥🔥🔥 External subdistrict API response status:', response.status);
             
-            if (response.ok && data && (data.data || Array.isArray(data))) {
-                const subdistrictData = data.data || data;
-                console.log('🔥🔥🔥 Subdistrict data received:', subdistrictData);
-                setSubdistricts(Array.isArray(subdistrictData) ? subdistrictData : []);
-                setLoading(prev => ({ ...prev, subdistricts: false }));
-                return;
+            if (response.ok) {
+                const data = await response.json();
+                console.log('🔥🔥🔥 External subdistrict API data:', data);
+                
+                if (data && (data.data || Array.isArray(data))) {
+                    const subdistrictData = data.data || data;
+                    console.log('✅ Subdistrict data from external API:', subdistrictData);
+                    setSubdistricts(Array.isArray(subdistrictData) ? subdistrictData : []);
+                    setLoading(prev => ({ ...prev, subdistricts: false }));
+                    return;
+                }
+            } else {
+                console.log('❌ External subdistrict API failed with status:', response.status);
             }
         } catch (error) {
-            console.log('🔥🔥🔥 Existing subdistricts endpoint failed:', error);
+            console.log('❌ External subdistrict API error:', error);
         }
         
-        // Try /api/eduhub/v1/subdistrict
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/subdistrict?district_id=${districtId}`, {
-                method: 'GET',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'access-token': authToken
-                },
-                mode: 'cors'
-            });
-            
-            const data = await response.json();
-            console.log('Subdistricts API response (eduhub v1):', response.status, data);
-            
-            if (response.ok && (data.data || data)) {
-                const subdistrictData = data.data || data;
-                console.log('Subdistrict data received:', subdistrictData);
-                setSubdistricts(Array.isArray(subdistrictData) ? subdistrictData : []);
-                setLoading(prev => ({ ...prev, subdistricts: false }));
-                return;
-            }
-        } catch (error) {
-            console.log('Eduhub v1 subdistrict endpoint failed...', error);
-        }
-        
-        // If all endpoints fail, set empty array
-        console.log('All subdistrict endpoints failed, setting empty array');
+        // If API fails, set empty array
+        console.log('❌ Subdistrict API failed, setting empty array');
         setSubdistricts([]);
         setLoading(prev => ({ ...prev, subdistricts: false }));
     };

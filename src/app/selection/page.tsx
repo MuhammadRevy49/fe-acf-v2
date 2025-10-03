@@ -25,6 +25,12 @@ export default function SelectionPage() {
   const [studentData, setStudentData] = useState<StudentData | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Handle student card click to navigate to student page
+  const handleStudentClick = (studentId: string) => {
+    console.log('🔥 Student card clicked, navigating to student page for student ID:', studentId);
+    router.push(`/student?id=${studentId}`);
+  };
+
   // Fetch student data on component mount
   useEffect(() => {
     const fetchStudentData = async () => {
@@ -92,32 +98,8 @@ export default function SelectionPage() {
           <div className="w-full max-w-[560px] px-6 sm:px-8 md:px-6 mt-6 sm:mt-8 md:mt-10">
             {/* Student Info Card */}
             {studentData && (
-              <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div>
 
-                {/* Debug Info */}
-                <div className="mb-4 p-3 bg-yellow-50 border border-yellow-300 rounded">
-                  <h3 className="text-sm font-semibold text-yellow-900 mb-2">Debug Info</h3>
-                  <div className="text-xs space-y-1">
-                    <p><span className="font-medium">Students Count:</span> {studentData.students.length}</p>
-                    <p><span className="font-medium">Data Source:</span> 🌐 SSO Database API</p>
-                    <p><span className="font-medium">SSO Email:</span> {studentData.ssoEmail || 'Not found'}</p>
-                    <p><span className="font-medium">Student Name:</span> {studentData.students[0]?.student_name || 'Not found'}</p>
-                    <p><span className="font-medium">School:</span> {studentData.students[0]?.school || 'Not found'}</p>
-                  </div>
-                </div>
-
-                <h2 className="text-lg font-semibold text-blue-900 mb-2">Students Information</h2>
-                <div className="space-y-1 text-sm">
-                  <p><span className="font-medium">Email:</span> {studentData.ssoEmail || 'Not found'}</p>
-                  <p><span className="font-medium">Students Found:</span> {studentData.students.length}</p>
-                  {studentData.students.map((student, index) => (
-                    <div key={student.id} className="mt-2 p-2 bg-white rounded border text-xs">
-                      <p><span className="font-medium">Student {index + 1}:</span> {student.student_name}</p>
-                      <p><span className="font-medium">School:</span> {student.school}</p>
-                      <p><span className="font-medium">Level:</span> {student.level}</p>
-                    </div>
-                  ))}
-                </div>
               </div>
             )}
 
@@ -135,7 +117,8 @@ export default function SelectionPage() {
               {students.map((student, index) => (
                 <div 
                   key={index}
-                  className="w-full rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors shadow-sm hover:shadow-md"
+                  onClick={() => handleStudentClick(student.studentId)}
+                  className="w-full rounded-lg border border-gray-200 hover:bg-gray-50 cursor-pointer transition-colors shadow-sm hover:shadow-md active:bg-gray-100"
                 >
                   <div className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5">
                     {/* Avatar or Logo */}

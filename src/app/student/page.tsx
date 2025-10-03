@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import Link from 'next/link';
 import { 
@@ -50,11 +50,14 @@ interface FormData {
 
 export default function StudentPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const studentId = searchParams.get('id');
 
   // Form states
   const [isAgreed, setIsAgreed] = useState(false);
   const [showError, setShowError] = useState(false);
   const [ssoUser, setSsoUser] = useState<{email: string, fullname: string} | null>(null);
+  const [existingStudent, setExistingStudent] = useState<any>(null);
   const [formData, setFormData] = useState<FormData>({
     registeredBy: '',
     email: '',
@@ -81,7 +84,85 @@ export default function StudentPage() {
     submitting: false
   });
 
-  // Debug schools changes
+  // Load existing student data if studentId is provided
+  useEffect(() => {
+    const loadExistingStudent = async () => {
+      if (studentId) {
+        console.log('🔥 Loading existing student data for ID:', studentId);
+        try {
+          const result = await getCurrentStudentsFromSSO();
+          if (result.success && result.students) {
+            const foundStudent = result.students.find(s => s.id === studentId);
+            if (foundStudent) {
+              setExistingStudent(foundStudent);
+              console.log('✅ Found existing student:', foundStudent);
+              console.log('🔥 Student data structure:', {
+                id: foundStudent.id,
+                student_name: foundStudent.student_name,
+                school_id: foundStudent.school_id,
+                level_id: foundStudent.level_id,
+                email: foundStudent.email,
+                whatsapp: foundStudent.whatsapp,
+                academic_year_id: foundStudent.academic_year_id,
+                information_source_id: foundStudent.information_source_id,
+                message: foundStudent.message
+              });
+              
+              // Pre-fill form with existing student data
+              const newFormData = {
+                registeredBy: foundStudent.student_name || '',
+                email: foundStudent.email || ssoUser?.email || '',
+                whatsapp: foundStudent.whatsapp || '',
+                schoolId: foundStudent.school_id.toString(),
+                levelId: foundStudent.level_id.toString(),
+                academicYearId: foundStudent.academic_year_id || '',
+                informationSourceId: foundStudent.information_source_id || '',
+                message: foundStudent.message || '',
+              };
+              
+              console.log('🔥 Setting form data:', newFormData);
+              setFormData(prev => ({
+                ...prev,
+                ...newFormData
+              }));
+              
+              // Fetch levels for the student's school
+              if (foundStudent.school_id) {
+                console.log('🔥 Fetching levels for existing student school:', foundStudent.school_id);
+                fetchLevels(foundStudent.school_id.toString());
+              }
+              
+              console.log('✅ Form pre-filled with student data:', newFormData);
+            } else {
+              console.log('❌ Student not found for ID:', studentId);
+            }
+          }
+        } catch (error) {
+          console.error('Error loading existing student:', error);
+        }
+      }
+    };
+
+    loadExistingStudent();
+  }, [studentId, ssoUser]);
+
+  // Debug formData changes
+  useEffect(() => {
+    console.log('🔥 Form data changed:', formData);
+  }, [formData]);
+
+  // Update form data when ssoUser becomes available and we have existing student
+  useEffect(() => {
+    if (existingStudent && ssoUser && !formData.email) {
+      console.log('🔥 Updating form email with SSO user data:', ssoUser.email);
+      setFormData(prev => ({
+        ...prev,
+        email: existingStudent.email || ssoUser.email || '',
+      }));
+    }
+  }, [ssoUser, existingStudent]);
+
+  // Debug schools changes and ensure form data is preserved
   useEffect(() => {
     console.log('🎯🎯🎯 Schools state changed in useEffect:', schools);
     console.log('🎯🎯🎯 Schools length:', schools.length);
@@ -89,10 +170,47 @@ export default function StudentPage() {
     if (schools.length > 0) {
       console.log('🎯🎯🎯 🎉 SCHOOLS ARE READY! 🎉');
       console.log('🎯🎯🎯 Available schools:', schools.map(s => s.school));
+      
+      // If we have an existing student and schools are loaded, ensure school is still selected
+      if (existingStudent && formData.schoolId) {
+        const schoolExists = schools.find(s => s.id === formData.schoolId);
+        if (!schoolExists) {
+          console.log('⚠️ Previously selected school not found, updating to existing student school');
+          setFormData(prev => ({
+            ...prev,
+            schoolId: existingStudent.school_id.toString()
+          }));
+        }
+      }
     } else {
       console.log('🚨🚨🚨 Schools masih kosong!');
     }
-  }, [schools]);
+  }, [schools, existingStudent]);
+
+  // Debug levels changes and ensure form data is preserved
+  useEffect(() => {
+    console.log('🎯🎯🎯 Levels state changed in useEffect:', levels);
+    console.log('🎯🎯🎯 Levels length:', levels.length);
+    
+    if (levels.length > 0) {
+      console.log('🎯🎯🎯 🎉 LEVELS ARE READY! 🎉');
+      console.log('🎯🎯🎯 Available levels:', levels.map(l => l.level));
+      
+      // If we have an existing student and levels are loaded, ensure level is still selected
+      if (existingStudent && formData.levelId) {
+        const levelExists = levels.find(l => l.id.toString() === formData.levelId);
+        if (!levelExists) {
+          console.log('⚠️ Previously selected level not found, updating to existing student level');
+          setFormData(prev => ({
+            ...prev,
+            levelId: existingStudent.level_id.toString()
+          }));
+        }
+      }
+    } else {
+      console.log('🚨🚨🚨 Levels masih kosong!');
+    }
+  }, [levels, existingStudent]);
 
   // Debug information sources changes
   useEffect(() => {
@@ -280,11 +398,15 @@ export default function StudentPage() {
     // If school is changed, fetch levels for that school
     if (field === 'schoolId') {
       fetchLevels(value);
-      // Reset level selection when school changes
-      setFormData(prev => ({
-        ...prev,
-        levelId: ''
-      }));
+      
+      // Only reset level selection if we're not editing an existing student
+      // or if the school is different from the existing student's school
+      if (!existingStudent || existingStudent.school_id.toString() !== value) {
+        setFormData(prev => ({
+          ...prev,
+          levelId: ''
+        }));
+      }
     }
   };
 
@@ -434,7 +556,9 @@ export default function StudentPage() {
             <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </Link>
-        <h1 className="text-base font-medium text-gray-800">Student</h1>
+        <h1 className="text-base font-medium text-gray-800">
+          {existingStudent ? `Edit Student - ${existingStudent.student_name}` : 'Student Registration'}
+        </h1>
       </header>
 
       {/* Main area with side gutters */}
@@ -448,23 +572,26 @@ export default function StudentPage() {
             {/* SSO User Info */}
             {ssoUser ? (
               <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                <h2 className="text-sm font-semibold text-blue-900 mb-2">Current Login</h2>
-                <div className="text-xs space-y-1">
-                  <p><span className="font-medium">Email:</span> {ssoUser.email}</p>
-                  <p><span className="font-medium">Name:</span> {ssoUser.fullname}</p>
+              
+                
                   {/* SSO Debug Info */}
-                  <p className="text-yellow-600">🔄 All API calls using SSO email</p>
-                  <p className="text-green-600">✅ Form akan disubmit dengan akun SSO ini</p>
-                </div>
+                  
               </div>
             ) : (
-              <div className="mb-6 p-4 bg-red-50 rounded-lg border border-red-200">
-                <h2 className="text-sm font-semibold text-red-900 mb-2">⚠️ Tidak Login</h2>
+              <div >
+                {/* <h2 className="text-sm font-semibold text-red-900 mb-2">⚠️ Tidak Login</h2>
                 <div className="text-xs space-y-1">
                   <p>• Silakan login dengan Google terlebih dahulu</p>
                   <p>• Form memerlukan session SSO untuk auto-fill</p>
                   <Link href="/login" className="text-blue-600 underline">Klik untuk Login →</Link>
-                </div>
+                </div> */}
+              </div>
+            )}
+
+            {/* Existing Student Info */}
+            {existingStudent && (
+              <div >
+              
               </div>
             )}
 
@@ -553,12 +680,12 @@ export default function StudentPage() {
                   <select
                     value={formData.levelId}
                     onChange={(e) => handleInputChange('levelId', e.target.value)}
-                    disabled={loading.levels || !formData.schoolId}
+                    disabled={loading.levels || (!formData.schoolId && !existingStudent)}
                     data-invalid={showError && !formData.levelId ? 'true' : 'false'}
                     className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${showError && !formData.levelId ? 'border-red-500 border' : 'border border-gray-300'}`}
                   >
                     <option value="">
-                      {!formData.schoolId 
+                      {!formData.schoolId && !existingStudent
                         ? 'Please select a school first' 
                         : loading.levels 
                           ? 'Loading levels...' 
