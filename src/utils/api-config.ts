@@ -158,7 +158,12 @@ export const fetchInformationSourcesDirect = async () => {
       data: data.data,
       dataType: typeof data.data,
       dataIsArray: Array.isArray(data.data),
-      dataLength: data.data?.length
+      dataLength: data.data?.length,
+      success: data.success,
+      hasInfo: data.data?.info,
+      infoType: typeof data.data?.info,
+      infoIsArray: Array.isArray(data.data?.info),
+      infoLength: data.data?.info?.length
     });
 
     // Handle different response formats
@@ -169,21 +174,50 @@ export const fetchInformationSourcesDirect = async () => {
     if (data.success && Array.isArray(data.data)) {
       informationSources = data.data;
       isSuccess = true;
+      console.log('✅ Using Format 1: success + data array');
     }
     // Format 2: { statusCode: 200, data: [...] }
     else if (data.statusCode === 200 && Array.isArray(data.data)) {
       informationSources = data.data;
       isSuccess = true;
+      console.log('✅ Using Format 2: statusCode + data array');
     }
     // Format 3: { data: { info: [...] } }
     else if (data.data && Array.isArray(data.data.info)) {
       informationSources = data.data.info;
       isSuccess = true;
+      console.log('✅ Using Format 3: data.info array');
     }
     // Format 4: Direct array response
     else if (Array.isArray(data)) {
       informationSources = data;
       isSuccess = true;
+      console.log('✅ Using Format 4: direct array');
+    }
+    // Format 5: { data: [...] } (without success field)
+    else if (data.data && Array.isArray(data.data) && !data.success) {
+      informationSources = data.data;
+      isSuccess = true;
+      console.log('✅ Using Format 5: data array without success');
+    }
+    // Format 6: Check if data exists but not in expected format
+    else if (data.data) {
+      console.log('⚠️ Data exists but not in expected format:', data.data);
+      // Try to extract any array from the data
+      if (typeof data.data === 'object') {
+        const keys = Object.keys(data.data);
+        console.log('🔍 Available keys in data:', keys);
+        
+        // Look for any array property
+        for (const key of keys) {
+          if (Array.isArray(data.data[key])) {
+            informationSources = data.data[key];
+            isSuccess = true;
+            console.log(`✅ Using Format 6: data.${key} array`);
+            break;
+          }
+        }
+      }
     }
 
     if (isSuccess) {
@@ -382,7 +416,12 @@ export const fetchLevelsDirect = async (schoolId?: string) => {
       data: data.data,
       dataType: typeof data.data,
       dataIsArray: Array.isArray(data.data),
-      dataLength: data.data?.length
+      dataLength: data.data?.length,
+      success: data.success,
+      hasLevels: data.data?.levels,
+      levelsType: typeof data.data?.levels,
+      levelsIsArray: Array.isArray(data.data?.levels),
+      levelsLength: data.data?.levels?.length
     });
 
     // Handle different response formats
@@ -393,21 +432,50 @@ export const fetchLevelsDirect = async (schoolId?: string) => {
     if (data.success && Array.isArray(data.data)) {
       levels = data.data;
       isSuccess = true;
+      console.log('✅ Using Format 1: success + data array');
     }
     // Format 2: { statusCode: 200, data: [...] }
     else if (data.statusCode === 200 && Array.isArray(data.data)) {
       levels = data.data;
       isSuccess = true;
+      console.log('✅ Using Format 2: statusCode + data array');
     }
     // Format 3: { data: { levels: [...] } }
     else if (data.data && Array.isArray(data.data.levels)) {
       levels = data.data.levels;
       isSuccess = true;
+      console.log('✅ Using Format 3: data.levels array');
     }
     // Format 4: Direct array response
     else if (Array.isArray(data)) {
       levels = data;
       isSuccess = true;
+      console.log('✅ Using Format 4: direct array');
+    }
+    // Format 5: { data: [...] } (without success field)
+    else if (data.data && Array.isArray(data.data) && !data.success) {
+      levels = data.data;
+      isSuccess = true;
+      console.log('✅ Using Format 5: data array without success');
+    }
+    // Format 6: Check if data exists but not in expected format
+    else if (data.data) {
+      console.log('⚠️ Data exists but not in expected format:', data.data);
+      // Try to extract any array from the data
+      if (typeof data.data === 'object') {
+        const keys = Object.keys(data.data);
+        console.log('🔍 Available keys in data:', keys);
+        
+        // Look for any array property
+        for (const key of keys) {
+          if (Array.isArray(data.data[key])) {
+            levels = data.data[key];
+            isSuccess = true;
+            console.log(`✅ Using Format 6: data.${key} array`);
+            break;
+          }
+        }
+      }
     }
 
     if (isSuccess) {
@@ -1184,6 +1252,115 @@ export const fetchEducationsDirect = async () => {
       statusCode: 500,
       message: 'Failed to fetch educations',
       data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+};
+
+// Edit form data using external API
+export const editFormDataDirect = async (formId: string, updateData: any) => {
+  console.log('🔥🔥🔥 EDIT FORM DATA - DIRECT API CALL WITH SSO');
+  console.log('🔥 Form ID:', formId);
+  console.log('🔥 Update Data:', updateData);
+
+  try {
+    // Get SSO session first to get user email
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    console.log('✅ Got user email from SSO:', userEmail);
+
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    console.log('🔥 EDIT FORM - API_BASE_URL:', API_BASE_URL);
+
+    // Get auth token using SSO email
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token via SSO');
+    
+    // Call edit form API
+    console.log('🔥 Calling edit form API...');
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/form`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      body: JSON.stringify({
+        id: formId,
+        ...updateData
+      }),
+      mode: 'cors'
+    });
+
+    console.log('🔥 Edit form API response status:', response.status);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Edit form API failed: ${response.status}`, errorText);
+      throw new Error(`Edit form API failed: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+    console.log('✅ Edit form API response:', data);
+
+    if (data.statusCode === 200 || data.success) {
+      console.log('✅ Form data updated successfully');
+      return {
+        statusCode: 200,
+        message: 'Form updated successfully',
+        data: data.data || data,
+        success: true
+      };
+    } else {
+      console.log('❌ Invalid edit form API response format:', data);
+      return {
+        statusCode: 500,
+        message: 'Invalid response format',
+        data: null,
+        success: false,
+        error: data.error || data.message || 'Invalid response format'
+      };
+    }
+  } catch (error) {
+    console.error('❌ Failed to edit form data:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to edit form data',
+      data: null,
+      success: false,
       error: error instanceof Error ? error.message : 'Unknown error'
     };
   }
