@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { getApiUrl, getSsoToken } from '@/utils/api-config';
 
 export default function DebugInfoApiPage() {
   const [result, setResult] = useState<any>(null);
@@ -26,10 +27,8 @@ export default function DebugInfoApiPage() {
       
       console.log('✅ Got user email from SSO:', userEmail);
       
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
-      
       // Get auth token using SSO email
-      const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      const authResponse = await fetch(`${API_CONFIG.BASE_URL}/api/eduhub/v1/auth`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -37,7 +36,7 @@ export default function DebugInfoApiPage() {
         },
         body: JSON.stringify({
           email: userEmail,
-          token: 'sso-token'
+          token: API_CONFIG.SSO_TOKEN
         }),
         mode: 'cors'
       });
@@ -62,7 +61,7 @@ export default function DebugInfoApiPage() {
       console.log('✅ Got access token via SSO');
       
       // Call information sources API
-      const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/info`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/api/eduhub/v1/info`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',

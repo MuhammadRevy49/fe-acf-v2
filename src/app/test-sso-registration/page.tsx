@@ -2,6 +2,7 @@
 
 import { useSession, signIn } from "next-auth/react";
 import { useState, useEffect } from "react";
+import { getApiUrl, getSsoToken } from '@/utils/api-config';
 
 export default function TestSSORegistrationPage() {
   const { data: session, status } = useSession();
@@ -23,10 +24,8 @@ export default function TestSSORegistrationPage() {
         throw new Error('No email found in session');
       }
       
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
-      
       // Get auth token using SSO email
-      const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      const authResponse = await fetch(`${API_CONFIG.BASE_URL}/api/eduhub/v1/auth`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -34,7 +33,7 @@ export default function TestSSORegistrationPage() {
         },
         body: JSON.stringify({
           email: session.user.email,
-          token: 'sso-token'
+          token: API_CONFIG.SSO_TOKEN
         }),
         mode: 'cors'
       });

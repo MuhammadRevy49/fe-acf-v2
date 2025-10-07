@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { getApiUrl, getSsoToken } from '@/utils/api-config';
 
 export default function DebugInfoDetailedPage() {
   const [results, setResults] = useState<any[]>([]);
@@ -31,7 +32,7 @@ export default function DebugInfoDetailedPage() {
   const testAuthEndpoint = async (userEmail: string) => {
     try {
       console.log('🔥 Testing Auth Endpoint...');
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+import { API_CONFIG } from '@/utils/env-config';
       
       const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
         method: 'POST',
@@ -41,7 +42,7 @@ export default function DebugInfoDetailedPage() {
         },
         body: JSON.stringify({
           email: userEmail,
-          token: 'sso-token'
+          token: API_CONFIG.SSO_TOKEN
         }),
         mode: 'cors'
       });
@@ -64,9 +65,9 @@ export default function DebugInfoDetailedPage() {
   const testInfoEndpoint = async (accessToken: string) => {
     try {
       console.log('🔥 Testing Info Endpoint...');
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+import { API_CONFIG } from '@/utils/env-config';
       
-      const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/info`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/api/eduhub/v1/info`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -95,7 +96,7 @@ export default function DebugInfoDetailedPage() {
   const testSystemToken = async () => {
     try {
       console.log('🔥 Testing with System Token...');
-      const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+import { API_CONFIG } from '@/utils/env-config';
       
       // Test with system token
       const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
@@ -124,7 +125,7 @@ export default function DebugInfoDetailedPage() {
         const accessToken = authData.data?.token || authData.token || 'system-token';
         
         // Test info endpoint with system token
-        const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/info`, {
+        const response = await fetch(`${API_CONFIG.BASE_URL}/api/eduhub/v1/info`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',

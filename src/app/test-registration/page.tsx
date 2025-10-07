@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { getApiUrl, getSsoToken } from '@/utils/api-config';
 
 export default function TestRegistrationPage() {
   const [loading, setLoading] = useState(false);
@@ -33,7 +34,7 @@ export default function TestRegistrationPage() {
 
       // Step 1: Get fresh access token
       console.log('🔥 Step 1: Getting fresh access token...');
-      const authResponse = await fetch('https://api-acf-admission-v1.cinte.id/api/eduhub/v1/auth', {
+      const authResponse = await fetch(`${API_CONFIG.BASE_URL}/api/eduhub/v1/auth`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -69,7 +70,7 @@ export default function TestRegistrationPage() {
 
       // Step 2: Register user
       console.log('🔥 Step 2: Registering user...');
-      const userResponse = await fetch('https://api-acf-admission-v1.cinte.id/api/eduhub/v1/user', {
+      const userResponse = await fetch(`${API_CONFIG.BASE_URL}/api/eduhub/v1/user`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { getApiUrl, getSsoToken } from '@/utils/api-config';
 
 export default function SimpleInfoTestPage() {
   const [result, setResult] = useState<any>(null);
@@ -11,7 +12,7 @@ export default function SimpleInfoTestPage() {
     try {
       console.log('🔥 Testing Info API with System Token');
       
-      const API_BASE_URL = 'https://api-acf-admission-v1.cinte.id';
+      const API_BASE_URL = getApiUrl();
       
       // Step 1: Get auth token with system credentials
       console.log('Step 1: Getting auth token...');
@@ -24,7 +25,7 @@ export default function SimpleInfoTestPage() {
         },
         body: JSON.stringify({
           email: 'system@cnt.id',
-          token: 'system-token'
+          token: getSsoToken()
         }),
         mode: 'cors'
       });
@@ -88,9 +89,9 @@ export default function SimpleInfoTestPage() {
     try {
       console.log('🔥 Testing Info API with Direct Call (no auth)');
       
-      const API_BASE_URL = 'https://api-acf-admission-v1.cinte.id';
+import { API_CONFIG } from '@/utils/env-config';
       
-      const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/info`, {
+      const response = await fetch(`${API_CONFIG.BASE_URL}/api/eduhub/v1/info`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',

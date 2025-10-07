@@ -2,6 +2,10 @@
 
 import { NextRequest } from 'next/server';
 
+// Helper functions untuk environment variables - bisa di-export untuk digunakan di page lain
+export const getApiUrl = () => process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
+export const getSsoToken = () => process.env.NEXT_PUBLIC_SSO_TOKEN || 'sso-token';
+
 // Direct API calls without fallback data
 export const fetchAcademicYearsDirect = async () => {
   console.log('🔥🔥🔥 ACADEMIC YEARS - DIRECT API CALL WITH SSO');
@@ -22,10 +26,8 @@ export const fetchAcademicYearsDirect = async () => {
     
     console.log('✅ Got user email from SSO:', userEmail);
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
-    
     // Get auth token using SSO email
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -33,7 +35,7 @@ export const fetchAcademicYearsDirect = async () => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -50,9 +52,20 @@ export const fetchAcademicYearsDirect = async () => {
     }
     
     console.log('✅ Got access token via SSO');
+    console.log('🔑 ACCESS TOKEN:', accessToken);
+    console.log('🔑 ACCESS TOKEN (first 20 chars):', accessToken.substring(0, 20) + '...');
+    console.log('🔑 ACCESS TOKEN (last 20 chars):', '...' + accessToken.substring(accessToken.length - 20));
+    console.log('🔑 ACCESS TOKEN (length):', accessToken.length);
+    
+    // Store access token in localStorage for debugging
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('debug_access_token', accessToken);
+      localStorage.setItem('debug_access_token_timestamp', new Date().toISOString());
+      console.log('🔑 ACCESS TOKEN stored in localStorage for debugging');
+    }
     
     // Call academic years API
-    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/academic_year`, {
+    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/academic_year`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -102,7 +115,7 @@ export const fetchInformationSourcesDirect = async () => {
     
     console.log('✅ Got user email from SSO:', userEmail);
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     console.log('🔥 INFORMATION SOURCES - API_BASE_URL:', API_BASE_URL);
     
@@ -115,7 +128,7 @@ export const fetchInformationSourcesDirect = async () => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -132,6 +145,10 @@ export const fetchInformationSourcesDirect = async () => {
     }
     
     console.log('✅ Got access token via SSO');
+    console.log('🔑 INFO ACCESS TOKEN:', accessToken);
+    console.log('🔑 INFO ACCESS TOKEN (first 20 chars):', accessToken.substring(0, 20) + '...');
+    console.log('🔑 INFO ACCESS TOKEN (last 20 chars):', '...' + accessToken.substring(accessToken.length - 20));
+    console.log('🔑 INFO ACCESS TOKEN (length):', accessToken.length);
     
     // Call information sources API directly
     const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/info`, {
@@ -267,7 +284,7 @@ export const fetchSchoolsDirect = async () => {
     
     console.log('✅ Got user email from SSO:', userEmail);
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     // Get auth token using SSO email
     const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
@@ -278,7 +295,7 @@ export const fetchSchoolsDirect = async () => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -356,7 +373,7 @@ export const fetchLevelsDirect = async (schoolId?: string) => {
     
     console.log('✅ Got user email from SSO:', userEmail);
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     console.log('🔥 LEVELS API - API_BASE_URL:', API_BASE_URL);
     
@@ -369,7 +386,7 @@ export const fetchLevelsDirect = async (schoolId?: string) => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -540,7 +557,7 @@ export async function getCurrentStudentsFromSSO() {
 
     console.log('✅ SSO email found:', userEmail);
 
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     console.log('🔥 STUDENT API - API_BASE_URL:', API_BASE_URL);
     
@@ -553,7 +570,7 @@ export async function getCurrentStudentsFromSSO() {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -570,6 +587,18 @@ export async function getCurrentStudentsFromSSO() {
     }
     
     console.log('✅ Got access token via SSO');
+    console.log('🔑 STUDENT ACCESS TOKEN:', accessToken);
+    console.log('🔑 STUDENT ACCESS TOKEN (first 20 chars):', accessToken.substring(0, 20) + '...');
+    console.log('🔑 STUDENT ACCESS TOKEN (last 20 chars):', '...' + accessToken.substring(accessToken.length - 20));
+    console.log('🔑 STUDENT ACCESS TOKEN (length):', accessToken.length);
+    console.log('🔑 STUDENT ACCESS TOKEN (full):', accessToken);
+    
+    // Store access token in localStorage for debugging
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('debug_student_access_token', accessToken);
+      localStorage.setItem('debug_student_access_token_timestamp', new Date().toISOString());
+      console.log('🔑 STUDENT ACCESS TOKEN stored in localStorage for debugging');
+    }
 
     // Call student API directly with email parameter
     console.log('🔥 Calling external student API directly...');
@@ -631,9 +660,19 @@ export async function getCurrentStudentsFromSSO() {
 
     if (isSuccess) {
       console.log(`✅ Found ${students.length} students for email: ${userEmail}`);
+      
+      // Ensure email from SSO session is used for each student if not present
+      const studentsWithEmail = students.map((student: any) => {
+        if (!student.email && userEmail) {
+          student.email = userEmail;
+          console.log('✅ Using SSO email for student:', userEmail);
+        }
+        return student;
+      });
+      
       return {
         success: true,
-        students: students,
+        students: studentsWithEmail,
         ssoEmail: userEmail
       };
     } else {
@@ -685,7 +724,7 @@ export const submitFormDirectSimple = async (formData: any) => {
     
     console.log('✅ Got user email from SSO:', userEmail);
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     // Get auth token using SSO email
     const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
@@ -696,7 +735,7 @@ export const submitFormDirectSimple = async (formData: any) => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -762,7 +801,7 @@ export const fetchProvincesDirect = async () => {
       throw new Error('No email found in SSO session');
     }
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
       method: 'POST',
@@ -772,7 +811,7 @@ export const fetchProvincesDirect = async () => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -835,7 +874,7 @@ export const fetchCitiesDirect = async (provinceId: string) => {
       throw new Error('No email found in SSO session');
     }
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
       method: 'POST',
@@ -845,7 +884,7 @@ export const fetchCitiesDirect = async (provinceId: string) => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -908,7 +947,7 @@ export const fetchDistrictsDirect = async (cityId: string) => {
       throw new Error('No email found in SSO session');
     }
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
       method: 'POST',
@@ -918,7 +957,7 @@ export const fetchDistrictsDirect = async (cityId: string) => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -981,7 +1020,7 @@ export const fetchSubdistrictsDirect = async (districtId: string) => {
       throw new Error('No email found in SSO session');
     }
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
       method: 'POST',
@@ -991,7 +1030,7 @@ export const fetchSubdistrictsDirect = async (districtId: string) => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -1054,7 +1093,7 @@ export const fetchJobsDirect = async () => {
       throw new Error('No email found in SSO session');
     }
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
       method: 'POST',
@@ -1064,7 +1103,7 @@ export const fetchJobsDirect = async () => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -1127,7 +1166,7 @@ export const fetchIncomesDirect = async () => {
       throw new Error('No email found in SSO session');
     }
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
       method: 'POST',
@@ -1137,7 +1176,7 @@ export const fetchIncomesDirect = async () => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -1200,7 +1239,7 @@ export const fetchEducationsDirect = async () => {
       throw new Error('No email found in SSO session');
     }
     
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     
     const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
       method: 'POST',
@@ -1210,7 +1249,7 @@ export const fetchEducationsDirect = async () => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -1279,7 +1318,7 @@ export const editFormDataDirect = async (formId: string, updateData: any) => {
     
     console.log('✅ Got user email from SSO:', userEmail);
 
-    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    const API_BASE_URL = getApiUrl();
     console.log('🔥 EDIT FORM - API_BASE_URL:', API_BASE_URL);
 
     // Get auth token using SSO email
@@ -1291,7 +1330,7 @@ export const editFormDataDirect = async (formId: string, updateData: any) => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
