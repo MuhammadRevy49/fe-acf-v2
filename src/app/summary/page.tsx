@@ -7,10 +7,10 @@ import { useState, useEffect, Suspense } from "react";
 // Direct API calls without internal routes
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
 
-// Use internal API route to get student data
+// Use external API directly to get student data
 const getStudentDataDirect = async () => {
   try {
-    console.log('🔥🔥🔥 INTERNAL API CALL - Getting student data via SSO');
+    console.log('🔥🔥🔥 EXTERNAL API CALL - Getting student data via SSO');
     
     // Get SSO session first to get user email
     const sessionResponse = await fetch('/api/auth/me');
@@ -27,49 +27,98 @@ const getStudentDataDirect = async () => {
     
     console.log('✅ Got user email from SSO:', userEmail);
     
-    // Call our internal API route that handles authentication properly
-    console.log('🔥 Calling internal student API route...');
-    const response = await fetch(`/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`, {
-      method: 'GET',
+    // Get auth token using SSO email
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
-      }
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token via SSO');
+    
+    // Call external student API directly
+    console.log('🔥 Calling external student API directly...');
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
     });
 
-    console.log('🔥 Internal API response status:', response.status);
+    console.log('🔥 External API response status:', response.status);
 
     if (!response.ok) {
-      console.error(`❌ Internal API error: ${response.status} ${response.statusText}`);
       const errorText = await response.text();
-      console.error('❌ Internal API error response:', errorText);
-
-      return {
-        success: false,
-        error: `Internal API error: ${response.status} - ${errorText}`,
-        students: []
-      };
+      console.error(`❌ External API error: ${response.status}`, errorText);
+      throw new Error(`External API error: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-    console.log('🔥 Internal API response:', data);
+    console.log('🔥 External API response:', data);
 
+    // Handle different response formats
+    let students = [];
+    let isSuccess = false;
+
+    // Format 1: { success: true, students: [...] }
     if (data.success && Array.isArray(data.students)) {
-      console.log(`✅ Found ${data.students.length} students for email: ${userEmail}`);
+      students = data.students;
+      isSuccess = true;
+    }
+    // Format 2: { statusCode: 200, data: [...] }
+    else if (data.statusCode === 200 && Array.isArray(data.data)) {
+      students = data.data;
+      isSuccess = true;
+    }
+    // Format 3: { data: { students: [...] } }
+    else if (data.data && Array.isArray(data.data.students)) {
+      students = data.data.students;
+      isSuccess = true;
+    }
+    // Format 4: Direct array response
+    else if (Array.isArray(data)) {
+      students = data;
+      isSuccess = true;
+    }
+
+    if (isSuccess) {
+      console.log(`✅ Found ${students.length} students for email: ${userEmail}`);
       return {
         success: true,
-        students: data.students
+        students: students,
+        ssoEmail: userEmail
       };
     } else {
-      console.log('❌ Invalid internal API response format:', data);
+      console.log('❌ Invalid external API response format:', data);
       return {
         success: false,
-        error: data.error || 'Invalid response format',
+        error: data.error || data.message || 'Invalid response format',
         students: []
       };
     }
   } catch (error) {
-    console.error('Error getting current students from SSO:', error);
+    console.error('Error getting student data:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error',
