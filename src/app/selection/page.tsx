@@ -25,10 +25,10 @@ export default function SelectionPage() {
   const [studentData, setStudentData] = useState<StudentData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Handle student card click to navigate to student page
+  // Handle student card click to navigate to summary page for editing
   const handleStudentClick = (studentId: string) => {
-    console.log('🔥 Student card clicked, navigating to student page for student ID:', studentId);
-    router.push(`/student?id=${studentId}`);
+    console.log('🔥 Student card clicked, navigating to summary page for student ID:', studentId);
+    router.push(`/summary?id=${studentId}`);
   };
 
   // Fetch student data on component mount
@@ -41,13 +41,22 @@ export default function SelectionPage() {
         console.log('🔥 Using API to get student data...');
         const result = await getCurrentStudentsFromSSO();
         
-        if (result.success && result.students) {
-          setStudentData(result as StudentData);
+        console.log('🔥 Selection page - Full result:', result);
+        console.log('🔥 Selection page - Result structure:', {
+          success: result.success,
+          students: result.students,
+          studentsType: typeof result.students,
+          isArray: Array.isArray(result.students),
+          error: result.error
+        });
+        
+        if (result.success && result.students && Array.isArray(result.students)) {
+          setStudentData({
+            students: result.students as Student[]
+          });
           console.log('Student data loaded from SSO:', result.students);
-          console.log('SSO email used:', result.ssoEmail);
         } else {
           console.error('Failed to load student data from SSO:', result.error);
-          console.log('SSO email attempted:', result.ssoEmail);
         }
       } catch (error) {
         console.error('Error fetching student data:', error);

@@ -2,135 +2,300 @@
 
 import { NextRequest } from 'next/server';
 
-// Mock data approach to avoid CORS issues
+// Direct API calls without fallback data
 export const fetchAcademicYearsDirect = async () => {
-  console.log('🔥🔥🔥 ACADEMIC YEARS - DIRECT API CALL');
+  console.log('🔥🔥🔥 ACADEMIC YEARS - DIRECT API CALL WITH SSO');
   
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
-  
-  // Get auth token first
-  const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'access-token': 'system-token'
-    },
-    body: JSON.stringify({
-      email: 'system@cnt.id',
-      token: 'system-token'
-    }),
-    mode: 'cors'
-  });
-  
-  let authToken = 'system-token';
-  if (authResponse.ok) {
+  try {
+    // Get SSO session first to get user email
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    console.log('✅ Got user email from SSO:', userEmail);
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    // Get auth token using SSO email
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
     const authData = await authResponse.json();
-    authToken = authData.data?.token || 'system-token';
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token via SSO');
+    
+    // Call academic years API
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/academic_year`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Academic Years API failed: ${response.status}`, errorText);
+      throw new Error(`Academic Years API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Academic Years API response:', data);
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch academic years:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch academic years',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
   }
-  
-  // Call academic years API
-  const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/academic_year`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'access-token': authToken
-    },
-    mode: 'cors'
-  });
-  
-  const data = await response.json();
-  console.log('✅ Academic Years API response:', data);
-  return data;
 };
 
 export const fetchInformationSourcesDirect = async () => {
-  console.log('🔥🔥🔥 INFORMATION SOURCES - DIRECT API CALL');
+  console.log('🔥🔥🔥 INFORMATION SOURCES - DIRECT API CALL WITH SSO');
   
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
-  
-  // Get auth token first
-  const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'access-token': 'system-token'
-    },
-    body: JSON.stringify({
-      email: 'system@cnt.id',
-      token: 'system-token'
-    }),
-    mode: 'cors'
-  });
-  
-  let authToken = 'system-token';
-  if (authResponse.ok) {
+  try {
+    // Get SSO session first to get user email
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    console.log('✅ Got user email from SSO:', userEmail);
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    console.log('🔥 INFORMATION SOURCES - API_BASE_URL:', API_BASE_URL);
+    
+    // Get auth token using SSO email
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
     const authData = await authResponse.json();
-    authToken = authData.data?.token || 'system-token';
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token via SSO');
+    
+    // Call information sources API directly
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/info`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Information Sources API failed: ${response.status}`, errorText);
+      throw new Error(`Information Sources API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Information Sources API response:', data);
+    console.log('🔥 Information Sources API response structure:', {
+      statusCode: data.statusCode,
+      message: data.message,
+      data: data.data,
+      dataType: typeof data.data,
+      dataIsArray: Array.isArray(data.data),
+      dataLength: data.data?.length
+    });
+
+    // Handle different response formats
+    let informationSources = [];
+    let isSuccess = false;
+
+    // Format 1: { success: true, data: [...] }
+    if (data.success && Array.isArray(data.data)) {
+      informationSources = data.data;
+      isSuccess = true;
+    }
+    // Format 2: { statusCode: 200, data: [...] }
+    else if (data.statusCode === 200 && Array.isArray(data.data)) {
+      informationSources = data.data;
+      isSuccess = true;
+    }
+    // Format 3: { data: { info: [...] } }
+    else if (data.data && Array.isArray(data.data.info)) {
+      informationSources = data.data.info;
+      isSuccess = true;
+    }
+    // Format 4: Direct array response
+    else if (Array.isArray(data)) {
+      informationSources = data;
+      isSuccess = true;
+    }
+
+    if (isSuccess) {
+      console.log(`✅ Found ${informationSources.length} information sources`);
+      return {
+        statusCode: 200,
+        message: 'Success',
+        data: informationSources
+      };
+    } else {
+      console.log('❌ Invalid information sources API response format:', data);
+      return {
+        statusCode: 500,
+        message: 'Invalid response format',
+        data: [],
+        error: data.error || data.message || 'Invalid response format'
+      };
+    }
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch information sources:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch information sources',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
   }
-  
-  // Call information sources API
-  const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/info`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'access-token': authToken
-    },
-    mode: 'cors'
-  });
-  
-  const data = await response.json();
-  console.log('✅ Information Sources API response:', data);
-  return data;
 };
 
 export const fetchSchoolsDirect = async () => {
-  console.log('🔥🔥🔥 SCHOOLS - DIRECT API CALL');
+  console.log('🔥🔥🔥 SCHOOLS - DIRECT API CALL WITH SSO');
   
-  const API_BASE_URL = process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
-  
-  // Get auth token first
-  const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'access-token': 'system-token'
-    },
-    body: JSON.stringify({
-      email: 'system@cnt.id',
-      token: 'system-token'
-    }),
-    mode: 'cors'
-  });
-  
-  let authToken = 'system-token';
-  if (authResponse.ok) {
+  try {
+    // Get SSO session first to get user email
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    console.log('✅ Got user email from SSO:', userEmail);
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    // Get auth token using SSO email
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
     const authData = await authResponse.json();
-    authToken = authData.data?.token || 'system-token';
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token via SSO');
+    
+    // Call schools API
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/school`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Schools API failed: ${response.status}`, errorText);
+      throw new Error(`Schools API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Schools API response:', data);
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch schools:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch schools',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
   }
-  
-  // Call schools API
-  const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/school`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'access-token': authToken
-    },
-    mode: 'cors'
-  });
-  
-  const data = await response.json();
-  console.log('✅ Schools API response:', data);
-  return data;
 };
 
 export const fetchLevelsDirect = async (schoolId?: string) => {
-  console.log('🔥🔥🔥 LEVELS - USING INTERNAL API ROUTE for school:', schoolId);
+  console.log('🔥🔥🔥 LEVELS - DIRECT API CALL WITH SSO for school:', schoolId);
   
   if (!schoolId) {
     console.log('❌ No school ID provided');
@@ -142,68 +307,140 @@ export const fetchLevelsDirect = async (schoolId?: string) => {
   }
   
   try {
-    console.log('🔥 Calling internal levels API route...');
-    const response = await fetch(`/api/eduhub/v1/level?schoolId=${schoolId}`, {
-      method: 'GET',
+    // Get SSO session first to get user email
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    console.log('✅ Got user email from SSO:', userEmail);
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    console.log('🔥 LEVELS API - API_BASE_URL:', API_BASE_URL);
+    
+    // Get auth token using SSO email
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
-      }
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
     });
     
-    console.log('🔥 Internal levels API response status:', response.status);
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token via SSO');
+    
+    console.log('🔥 LEVELS API - Calling with schoolId:', schoolId);
+    console.log('🔥 LEVELS API - URL:', `${API_BASE_URL}/api/eduhub/v1/level?school_id=${schoolId}`);
+    
+    // Call levels API directly with schoolId parameter
+    // Try different parameter names that the API might expect
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/level?school_id=${schoolId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
     
     if (!response.ok) {
-      console.error(`❌ Internal levels API error: ${response.status} ${response.statusText}`);
       const errorText = await response.text();
-      console.error('❌ Internal levels API error response:', errorText);
-      
-      return {
-        statusCode: 200,
-        message: "Success (Fallback Data)",
-        data: [
-          { id: 1, level: "Grade 1", active: true, school_id: parseInt(schoolId), school: "Default School" },
-          { id: 2, level: "Grade 2", active: true, school_id: parseInt(schoolId), school: "Default School" }
-        ]
-      };
+      console.error(`❌ Levels API failed: ${response.status}`, errorText);
+      throw new Error(`Levels API failed: ${response.status} - ${errorText}`);
     }
     
     const data = await response.json();
-    console.log('✅ Internal levels API response:', data);
-    
+    console.log('✅ Levels API response:', data);
+    console.log('🔥 Levels API response structure:', {
+      statusCode: data.statusCode,
+      message: data.message,
+      data: data.data,
+      dataType: typeof data.data,
+      dataIsArray: Array.isArray(data.data),
+      dataLength: data.data?.length
+    });
+
+    // Handle different response formats
+    let levels = [];
+    let isSuccess = false;
+
+    // Format 1: { success: true, data: [...] }
     if (data.success && Array.isArray(data.data)) {
+      levels = data.data;
+      isSuccess = true;
+    }
+    // Format 2: { statusCode: 200, data: [...] }
+    else if (data.statusCode === 200 && Array.isArray(data.data)) {
+      levels = data.data;
+      isSuccess = true;
+    }
+    // Format 3: { data: { levels: [...] } }
+    else if (data.data && Array.isArray(data.data.levels)) {
+      levels = data.data.levels;
+      isSuccess = true;
+    }
+    // Format 4: Direct array response
+    else if (Array.isArray(data)) {
+      levels = data;
+      isSuccess = true;
+    }
+
+    if (isSuccess) {
+      console.log(`✅ Found ${levels.length} levels for school: ${schoolId}`);
       return {
         statusCode: 200,
-        message: "Success",
-        data: data.data
+        message: 'Success',
+        data: levels
       };
     } else {
-      console.log('❌ Invalid internal levels API response format:', data);
+      console.log('❌ Invalid levels API response format:', data);
       return {
-        statusCode: 200,
-        message: "Success (Fallback Data)",
-        data: [
-          { id: 1, level: "Grade 1", active: true, school_id: parseInt(schoolId), school: "Default School" },
-          { id: 2, level: "Grade 2", active: true, school_id: parseInt(schoolId), school: "Default School" }
-        ]
+        statusCode: 500,
+        message: 'Invalid response format',
+        data: [],
+        error: data.error || data.message || 'Invalid response format'
       };
     }
+    
   } catch (error) {
-    console.error('❌ Internal levels API fetch error:', error);
+    console.error('❌ Failed to fetch levels:', error);
     return {
-      statusCode: 200,
-      message: "Success (Fallback Data)",
-      data: [
-        { id: 1, level: "Grade 1", active: true, school_id: parseInt(schoolId), school: "Default School" },
-        { id: 2, level: "Grade 2", active: true, school_id: parseInt(schoolId), school: "Default School" }
-      ]
+      statusCode: 500,
+      message: 'Failed to fetch levels',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
     };
   }
 };
 
 // Student data function (focus on this one)
 export async function getCurrentStudentsFromSSO() {
-  console.log('🔥🔥🔥 getCurrentStudentsFromSSO - USING INTERNAL API ROUTE');
+  console.log('🔥🔥🔥 getCurrentStudentsFromSSO - DIRECT API CALL WITH SSO');
 
   try {
     // First, get SSO session to get email
@@ -235,46 +472,107 @@ export async function getCurrentStudentsFromSSO() {
 
     console.log('✅ SSO email found:', userEmail);
 
-    // Call our internal API route that handles authentication properly
-    console.log('🔥 Calling internal student API route...');
-    const response = await fetch(`/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`, {
-      method: 'GET',
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    console.log('🔥 STUDENT API - API_BASE_URL:', API_BASE_URL);
+    
+    // Get auth token using SSO email
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
-      }
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token via SSO');
+
+    // Call student API directly with email parameter
+    console.log('🔥 Calling external student API directly...');
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
     });
 
-    console.log('🔥 Internal API response status:', response.status);
+    console.log('🔥 External API response status:', response.status);
 
     if (!response.ok) {
-      console.error(`❌ Internal API error: ${response.status} ${response.statusText}`);
       const errorText = await response.text();
-      console.error('❌ Internal API error response:', errorText);
-
-      return {
-        success: false,
-        error: `Internal API error: ${response.status} - ${errorText}`,
-        ssoEmail: userEmail,
-        students: []
-      };
+      console.error(`❌ External API error: ${response.status}`, errorText);
+      throw new Error(`External API error: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-    console.log('🔥 Internal API response:', data);
+    console.log('🔥 External API response:', data);
+    console.log('🔥 External API response structure:', {
+      statusCode: data.statusCode,
+      message: data.message,
+      data: data.data,
+      success: data.success,
+      students: data.students,
+      dataType: typeof data.data,
+      dataIsArray: Array.isArray(data.data),
+      dataLength: data.data?.length
+    });
 
+    // Handle different response formats
+    let students = [];
+    let isSuccess = false;
+
+    // Format 1: { success: true, students: [...] }
     if (data.success && Array.isArray(data.students)) {
-      console.log(`✅ Found ${data.students.length} students for email: ${userEmail}`);
+      students = data.students;
+      isSuccess = true;
+    }
+    // Format 2: { statusCode: 200, data: [...] }
+    else if (data.statusCode === 200 && Array.isArray(data.data)) {
+      students = data.data;
+      isSuccess = true;
+    }
+    // Format 3: { data: { students: [...] } }
+    else if (data.data && Array.isArray(data.data.students)) {
+      students = data.data.students;
+      isSuccess = true;
+    }
+    // Format 4: Direct array response
+    else if (Array.isArray(data)) {
+      students = data;
+      isSuccess = true;
+    }
+
+    if (isSuccess) {
+      console.log(`✅ Found ${students.length} students for email: ${userEmail}`);
       return {
         success: true,
-        students: data.students,
+        students: students,
         ssoEmail: userEmail
       };
     } else {
-      console.log('❌ Invalid internal API response format:', data);
+      console.log('❌ Invalid external API response format:', data);
       return {
         success: false,
-        error: data.error || 'Invalid response format',
+        error: data.error || data.message || 'Invalid response format',
         ssoEmail: userEmail,
         students: []
       };
@@ -301,58 +599,592 @@ export const submitForm = async (formData: any) => {
 };
 
 export const submitFormDirectSimple = async (formData: any) => {
-  console.log('Form submission placeholder - use real API when available');
-  return { success: true, data: formData };
-};
-
-export async function testConnectivity() {
-  return { success: true, message: 'Mock connectivity test' };
-}
-
-export async function testAuthEndpoint() {
-  return { success: true, message: 'Mock auth endpoint test' };
-}
-
-export async function testSubdistrictEndpoint(id: number) {
-  return { success: true, message: 'Mock subdistrict test', data: { id } };
-}
-
-export async function testMultipleDistrictIds() {
-  return { success: true, message: 'Mock multiple districts test' };
-}
-
-// Test function untuk student endpoint
-export async function testStudentEndpoint(email: string = 'risepkasep123@gmail.com') {
+  console.log('🔥🔥🔥 DIRECT FORM SUBMISSION - Bypassing server handlers');
+  
   try {
-    console.log('🔥 Testing student endpoint with email:', email);
+    // Get SSO session first to get user email
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
     
-    const response = await fetch(`/api/eduhub/v1/user/student?email=${encodeURIComponent(email)}`, {
-      method: 'GET',
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    console.log('✅ Got user email from SSO:', userEmail);
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    // Get auth token using SSO email
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
-      }
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
     });
     
-    console.log('🔥 Student endpoint response status:', response.status);
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token via SSO');
+    
+    // Submit form data directly to external API
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/student`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      body: JSON.stringify(formData),
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Form submission failed: ${response.status}`, errorText);
+      throw new Error(`Form submission failed: ${response.status} - ${errorText}`);
+    }
     
     const data = await response.json();
-    console.log('🔥 Student endpoint response:', data);
-    
-      return {
-      success: true,
-      status: response.status,
-      data: data,
-      email: email,
-      studentsCount: data.data?.length || 0
-    };
+    console.log('✅ Form submission response:', data);
+    return data;
     
   } catch (error) {
-    console.error('❌ Student endpoint test error:', error);
+    console.error('❌ Failed to submit form:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-      email: email
+      error: error instanceof Error ? error.message : 'Unknown error'
     };
   }
-}
+};
+
+// Additional API functions for other endpoints
+export const fetchProvincesDirect = async () => {
+  console.log('🔥🔥🔥 PROVINCES - DIRECT API CALL WITH SSO');
+  
+  try {
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/province`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Provinces API failed: ${response.status}`, errorText);
+      throw new Error(`Provinces API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Provinces API response:', data);
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch provinces:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch provinces',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+};
+
+export const fetchCitiesDirect = async (provinceId: string) => {
+  console.log('🔥🔥🔥 CITIES - DIRECT API CALL WITH SSO for province:', provinceId);
+  
+  try {
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/city?provinceId=${provinceId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Cities API failed: ${response.status}`, errorText);
+      throw new Error(`Cities API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Cities API response:', data);
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch cities:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch cities',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+};
+
+export const fetchDistrictsDirect = async (cityId: string) => {
+  console.log('🔥🔥🔥 DISTRICTS - DIRECT API CALL WITH SSO for city:', cityId);
+  
+  try {
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/district?cityId=${cityId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Districts API failed: ${response.status}`, errorText);
+      throw new Error(`Districts API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Districts API response:', data);
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch districts:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch districts',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+};
+
+export const fetchSubdistrictsDirect = async (districtId: string) => {
+  console.log('🔥🔥🔥 SUBDISTRICTS - DIRECT API CALL WITH SSO for district:', districtId);
+  
+  try {
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/subdistrict?districtId=${districtId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Subdistricts API failed: ${response.status}`, errorText);
+      throw new Error(`Subdistricts API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Subdistricts API response:', data);
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch subdistricts:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch subdistricts',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+};
+
+export const fetchJobsDirect = async () => {
+  console.log('🔥🔥🔥 JOBS - DIRECT API CALL WITH SSO');
+  
+  try {
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/job`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Jobs API failed: ${response.status}`, errorText);
+      throw new Error(`Jobs API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Jobs API response:', data);
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch jobs:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch jobs',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+};
+
+export const fetchIncomesDirect = async () => {
+  console.log('🔥🔥🔥 INCOMES - DIRECT API CALL WITH SSO');
+  
+  try {
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/income`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Incomes API failed: ${response.status}`, errorText);
+      throw new Error(`Incomes API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Incomes API response:', data);
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch incomes:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch incomes',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+};
+
+export const fetchEducationsDirect = async () => {
+  console.log('🔥🔥🔥 EDUCATIONS - DIRECT API CALL WITH SSO');
+  
+  try {
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
+    
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: 'sso-token'
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/education`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      mode: 'cors'
+    });
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Educations API failed: ${response.status}`, errorText);
+      throw new Error(`Educations API failed: ${response.status} - ${errorText}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Educations API response:', data);
+    return data;
+    
+  } catch (error) {
+    console.error('❌ Failed to fetch educations:', error);
+    return {
+      statusCode: 500,
+      message: 'Failed to fetch educations',
+      data: [],
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
+  }
+};

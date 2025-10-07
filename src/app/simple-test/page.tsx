@@ -27,8 +27,6 @@ export default function SimpleTestPage() {
     setResult(null);
     
     try {
-      console.log('Testing student API endpoint...');
-      const response = await fetch(`/api/eduhub/v1/user/student?email=${encodeURIComponent(email)}`);
       const data = await response.json();
       
       console.log('Student API Response:', { status: response.status, data });
@@ -48,16 +46,16 @@ export default function SimpleTestPage() {
     try {
       const studentsData = await getCurrentStudentsFromSSO();
       
-      if (studentsData.success && studentsData.ssoEmail) {
+      if (studentsData.success) {
         setFormData(prev => ({
           ...prev,
-          email: studentsData.ssoEmail || '',
-          fullname: studentsData.students?.[0]?.student_name || 'Test User',
-          phone: '081234567890', // Default phone
-          info_id: '14', // Google
-          message: 'Test message from form',
-          grade_id: '6', // Grade 1
-          school_id: '4' // SD Talenta Juara Cimahi
+          email: '', // Empty email - user should fill this
+          fullname: studentsData.students?.[0]?.student_name || '',
+          phone: '', // Empty phone - user should fill this
+          info_id: '', // Empty info_id - user should select
+          message: '', // Empty message - user should fill this
+          grade_id: '', // Empty grade_id - user should select
+          school_id: '' // Empty school_id - user should select
         }));
         
         console.log('Session data loaded into form:', studentsData);

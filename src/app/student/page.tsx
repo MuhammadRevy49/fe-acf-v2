@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from 'next/link';
 import { 
   fetchSchoolsDirect, 
@@ -48,7 +48,8 @@ interface FormData {
   message: string;
 }
 
-export default function StudentPage() {
+// Component that uses useSearchParams
+function StudentPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const studentId = searchParams.get('id');
@@ -92,7 +93,7 @@ export default function StudentPage() {
         try {
           const result = await getCurrentStudentsFromSSO();
           if (result.success && result.students) {
-            const foundStudent = result.students.find(s => s.id === studentId);
+            const foundStudent = result.students.find((s: any) => s.id === studentId);
             if (foundStudent) {
               setExistingStudent(foundStudent);
               console.log('✅ Found existing student:', foundStudent);
@@ -216,14 +217,24 @@ export default function StudentPage() {
   useEffect(() => {
     console.log('🎯🎯🎯 Information sources state changed in useEffect:', informationSources);
     console.log('🎯🎯🎯 Information sources length:', informationSources.length);
+    console.log('🎯🎯🎯 Information sources type:', typeof informationSources);
+    console.log('🎯🎯🎯 Information sources isArray:', Array.isArray(informationSources));
     
     if (informationSources.length > 0) {
       console.log('🎯🎯🎯 🎉 INFORMATION SOURCES ARE READY! 🎉');
       console.log('🎯🎯🎯 Available sources:', informationSources.map(s => s.info));
+      console.log('🎯🎯🎯 First source:', informationSources[0]);
     } else {
       console.log('🚨🚨🚨 Information sources masih kosong!');
     }
   }, [informationSources]);
+
+  // Debug JSX render
+  useEffect(() => {
+    console.log('🎯🎯🎯 JSX RENDER - informationSources:', informationSources);
+    console.log('🎯🎯🎯 JSX RENDER - informationSources.length:', informationSources.length);
+    console.log('🎯🎯🎯 JSX RENDER - loading.informationSources:', loading.informationSources);
+  }, [informationSources, loading.informationSources]);
 
   // Fetch data on component mount
   useEffect(() => {
@@ -236,14 +247,12 @@ export default function StudentPage() {
     try {
       const studentsData = await getCurrentStudentsFromSSO();
       
-      if (studentsData.success && studentsData.ssoEmail) {
-        // Extract fullname from student data or use email
-        const fullname = studentsData.students?.[0]?.student_name || 
-                        studentsData.ssoEmail.split('@')[0] || 
-                        'SSO User';
+      if (studentsData.success) {
+        // Extract fullname from student data or use default
+        const fullname = studentsData.students?.[0]?.student_name || '';
         
         setSsoUser({
-          email: studentsData.ssoEmail,
+          email: '', // Empty email - user should fill this
           fullname: fullname
         });
         
@@ -251,14 +260,14 @@ export default function StudentPage() {
         setFormData(prev => ({
           ...prev,
           registeredBy: fullname,
-          email: studentsData.ssoEmail
+          email: '' // Empty email - user should fill this
         }));
         
-        console.log('SSO data loaded:', { email: studentsData.ssoEmail, fullname });
+        console.log('SSO data loaded:', { email: '', fullname });
       } else {
-        console.warn('No SSO data found, using fallback');
+        console.warn('No SSO data found');
         console.log('No SSO session found, cannot proceed without login');
-        // Don't set any fallback data - let user see they need to login
+        // Don't set any data - let user see they need to login
         setSsoUser(null);
       }
     } catch (error) {
@@ -284,7 +293,8 @@ export default function StudentPage() {
       console.log('🔥 Schools data.data:', data.data);
       console.log('🔥 Schools data.data length:', data.data?.length);
       
-      if (data.statusCode === 200) {
+      // Check both statusCode and success for compatibility
+      if ((data.statusCode === 200 || data.success) && data.data) {
         const schoolsData = data.data || [];
         console.log('🔥 Setting schools:', schoolsData);
         console.log('🎯🎯🎯 BEFORE SETSTATE SCHOOLS - schools:', schoolsData);
@@ -292,12 +302,15 @@ export default function StudentPage() {
         setSchools(schoolsData);
         console.log('🎯🎯🎯 AFTER SETSTATE SCHOOLS - schools should be updated');
       } else {
-        console.warn('Direct schools API returned non-200 status, using empty array');
+        console.warn('Direct schools API returned non-success status:', data);
+        console.warn('Status code:', data.statusCode);
+        console.warn('Success:', data.success);
+        console.warn('Data:', data.data);
         setSchools([]);
       }
     } catch (error) {
       console.error('Error fetching schools directly:', error);
-      // Provide empty array as fallback
+      // Set empty array if no data
       setSchools([]);
     }
     setLoading(prev => ({ ...prev, schools: false }));
@@ -316,15 +329,18 @@ export default function StudentPage() {
       
       console.log('🔥 Direct levels response:', data);
       
-      if (data.statusCode === 200) {
+      // Check statusCode for levels (uses internal API route)
+      if (data.statusCode === 200 && data.data) {
         setLevels(data.data || []);
       } else {
-        console.warn('Direct levels API returned non-200 status, using empty array');
+        console.warn('Direct levels API returned non-success status:', data);
+        console.warn('Status code:', data.statusCode);
+        console.warn('Data:', data.data);
         setLevels([]);
       }
     } catch (error) {
       console.error('Error fetching levels directly:', error);
-      // Provide empty array as fallback
+      // Set empty array if no data
       setLevels([]);
     }
     setLoading(prev => ({ ...prev, levels: false }));
@@ -340,7 +356,8 @@ export default function StudentPage() {
       console.log('🔥 Academic years data.data:', data.data);
       console.log('🔥 Academic years data.data length:', data.data?.length);
       
-      if (data.statusCode === 200) {
+      // Check both statusCode and success for compatibility
+      if ((data.statusCode === 200 || data.success) && data.data) {
         const yearsData = data.data || [];
         console.log('🔥 Setting academic years:', yearsData);
         console.log('🎯🎯🎯 BEFORE SETSTATE ACADEMIC YEARS - years:', yearsData);
@@ -348,12 +365,15 @@ export default function StudentPage() {
         setAcademicYears(yearsData);
         console.log('🎯🎯🎯 AFTER SETSTATE ACADEMIC YEARS - years should be updated');
       } else {
-        console.warn('Direct academic years API returned non-200 status, using empty array');
+        console.warn('Direct academic years API returned non-success status:', data);
+        console.warn('Status code:', data.statusCode);
+        console.warn('Success:', data.success);
+        console.warn('Data:', data.data);
         setAcademicYears([]);
       }
     } catch (error) {
       console.error('Error fetching academic years directly:', error);
-      // Provide empty array as fallback
+      // Set empty array if no data
       setAcademicYears([]);
     }
     setLoading(prev => ({ ...prev, academicYears: false }));
@@ -368,22 +388,33 @@ export default function StudentPage() {
       console.log('🔥 Direct information sources response:', data);
       console.log('🔥 Data.data:', data.data);
       console.log('🔥 data.data length:', data.data?.length);
+      console.log('🔥 data.statusCode:', data.statusCode);
       
-      if (data.statusCode === 200) {
+      // Check statusCode for compatibility
+      if (data.statusCode === 200 && data.data) {
         const sources = data.data || [];
         console.log('🔥 Setting information sources:', sources);
         console.log('🎯🎯🎯 BEFORE SETSTATE - sources:', sources);
         console.log('🎯🎯🎯 BEFORE SETSTATE - sources.length:', sources.length);
+        console.log('🎯🎯🎯 BEFORE SETSTATE - sources type:', typeof sources);
+        console.log('🎯🎯🎯 BEFORE SETSTATE - sources isArray:', Array.isArray(sources));
         setInformationSources(sources);
         console.log('🎯🎯🎯 AFTER SETSTATE - informationSources should be updated');
         console.log('Information sources set successfully:', sources);
+        
+        // Force re-render check
+        setTimeout(() => {
+          console.log('🎯🎯🎯 TIMEOUT CHECK - informationSources state:', informationSources);
+        }, 100);
       } else {
-        console.warn('Direct information sources API returned non-200 status, using empty array');
+        console.warn('Direct information sources API returned non-success status:', data);
+        console.warn('Status code:', data.statusCode);
+        console.warn('Data:', data.data);
         setInformationSources([]);
       }
     } catch (error) {
       console.error('Error fetching information sources directly:', error);
-      // Provide empty array as fallback
+      // Set empty array if no data
       setInformationSources([]);
     }
     setLoading(prev => ({ ...prev, informationSources: false }));
@@ -481,7 +512,7 @@ export default function StudentPage() {
       const result = await submitFormDirectSimple(submitData);
       console.log('🔥 Direct form submission result:', result);
 
-      if (result.statusCode === 200 && result.data) {
+      if (result.success && result.data) {
         // Success - show registration details
         alert(`Registration successful!\nRegistration Number: ${result.data.registration_number}\nAdmission ID: ${result.data.id_admission}\nFee: Rp ${result.data.fee.toLocaleString()}`);
         
@@ -491,8 +522,8 @@ export default function StudentPage() {
         router.push("/candidate");
       } else {
         // Log the error for debugging
-        console.error('Form submission failed:', result.error);
-        throw new Error(result.error || 'Failed to submit form');
+        console.error('Form submission failed:', result);
+        throw new Error('Failed to submit form');
       }
     } catch (error) {
       console.error('Error saving data:', error);
@@ -859,5 +890,14 @@ export default function StudentPage() {
         <div className="hidden md:block bg-[#F4F6FA]" />
       </main>
     </div>
+  );
+}
+
+// Main component with Suspense wrapper
+export default function StudentPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <StudentPageContent />
+    </Suspense>
   );
 }
