@@ -54,8 +54,11 @@ const getStudentDataDirect = async () => {
     
     console.log('✅ Got access token via SSO');
     
-    // Call external student API directly
+    // Call external student API to get registration data
     console.log('🔥 Calling external student API directly...');
+    console.log('🔥 API URL:', `${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`);
+    console.log('🔥 Access Token:', accessToken ? 'Present' : 'Missing');
+    
     const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`, {
       method: 'GET',
       headers: {
@@ -67,50 +70,67 @@ const getStudentDataDirect = async () => {
     });
 
     console.log('🔥 External API response status:', response.status);
+    console.log('🔥 External API response headers:', Object.fromEntries(response.headers.entries()));
 
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`❌ External API error: ${response.status}`, errorText);
+      console.error(`❌ External API URL: ${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`);
+      console.error(`❌ External API Headers:`, {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken ? 'Present' : 'Missing'
+      });
       throw new Error(`External API error: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
     console.log('🔥 External API response:', data);
 
-    // Handle different response formats
-    let students = [];
+    // Handle student API response format
+    let formData = null;
     let isSuccess = false;
 
-    // Format 1: { success: true, students: [...] }
+    console.log('🔥 Processing student API response');
+    console.log('🔥 Response data structure:', {
+      statusCode: data.statusCode,
+      success: data.success,
+      data: data.data,
+      dataType: typeof data.data,
+      isArray: Array.isArray(data.data)
+    });
+
+    // Handle student endpoint response formats
     if (data.success && Array.isArray(data.students)) {
-      students = data.students;
+      formData = data.students[0]; // Take first student
       isSuccess = true;
-    }
-    // Format 2: { statusCode: 200, data: [...] }
-    else if (data.statusCode === 200 && Array.isArray(data.data)) {
-      students = data.data;
+    } else if (data.statusCode === 200 && Array.isArray(data.data)) {
+      formData = data.data[0]; // Take first student
       isSuccess = true;
-    }
-    // Format 3: { data: { students: [...] } }
-    else if (data.data && Array.isArray(data.data.students)) {
-      students = data.data.students;
+    } else if (data.data && Array.isArray(data.data.students)) {
+      formData = data.data.students[0]; // Take first student
       isSuccess = true;
-    }
-    // Format 4: Direct array response
-    else if (Array.isArray(data)) {
-      students = data;
+    } else if (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) {
+      // Handle case where data.data is a single object (form data)
+      formData = data.data;
       isSuccess = true;
     }
 
-    if (isSuccess) {
-      console.log(`✅ Found ${students.length} students for email: ${userEmail}`);
+    if (isSuccess && formData) {
+      console.log(`✅ Found student data: ${formData.registration_number || formData.id || formData.student_name || 'N/A'}`);
+      console.log('🔥 Student data:', formData);
+      
+      // Convert single student data to array format for compatibility
+      const students = [formData];
+      
       return {
         success: true,
         students: students,
+        formData: formData,
         ssoEmail: userEmail
       };
     } else {
-      console.log('❌ Invalid external API response format:', data);
+      console.log('❌ Invalid student API response format:', data);
       return {
         success: false,
         error: data.error || data.message || 'Invalid response format',
@@ -178,6 +198,67 @@ interface StudentData {
   information_source?: {
     info: string;
   };
+  // New form data fields from /api/eduhub/v1/form
+  registration_number?: string;
+  fullname?: string;
+  nik?: string;
+  info_id?: number;
+  info?: string;
+  agree?: boolean;
+  student_gender?: string;
+  student_place_of_birth?: string;
+  student_birth_date?: string;
+  student_status?: string;
+  create_date?: string;
+  previous_school?: string;
+  special_needs?: string;
+  nisn?: string;
+  daily_language?: string;
+  top_awards?: string;
+  rt?: number;
+  rw?: number;
+  province_id?: number;
+  city_id?: number;
+  district_id?: number;
+  sub_district_id?: number;
+  guardian_job_id?: number;
+  guardian_education_id?: number;
+  guardian_income_id?: number;
+  guardian_relationship?: string;
+  mother_job_id?: number;
+  mother_education_id?: number;
+  mother_income_id?: number;
+  mother_status?: string;
+  father_job_id?: number;
+  father_education_id?: number;
+  father_income_id?: number;
+  father_status?: string;
+  admission_fee?: number;
+  payment_method_id?: number;
+  payment_method?: string;
+  payment_status?: string;
+  selection_results?: string;
+  medical_conditions?: string;
+  allergy_details?: string;
+  nkk?: string;
+  date_received?: string;
+  pickup_service?: string;
+  state_acceptence_letter?: string;
+  state_confirmation_letter?: string;
+  scheme_id?: string;
+  emergency_contact?: string;
+  emergency_phone?: string;
+  emergency_relationship?: string;
+  state_letter_of_consent?: string;
+  scheme?: string;
+  original_tuition?: string;
+  discount?: string;
+  nominal_tuition?: string;
+  minimum_tuition?: string;
+  initial_payment?: string;
+  end_payment?: string;
+  tuition_date?: string;
+  tuition_status?: string;
 }
 
 // Component that uses useSearchParams
@@ -262,25 +343,37 @@ function SummaryPageContent() {
               <>
                 {/* School Information */}
                 <SummarySection title="School Information" actionLabel="Edit">
-                  <SummaryRow label="School" value={studentData.school?.school || "Not specified"} />
-                  <SummaryRow label="Interested Grade Level" value={studentData.level?.level || "Not specified"} />
-                  <SummaryRow label="Academic Year" value={studentData.academic_year?.academic_year || "Not specified"} />
-                  <SummaryRow label="Registered By" value={studentData.student_name || "Not specified"} />
+                  <SummaryRow label="School" value={typeof studentData.school === 'string' ? studentData.school : studentData.school?.school || "Not specified"} />
+                  <SummaryRow label="Interested Grade Level" value={typeof studentData.level === 'string' ? studentData.level : studentData.level?.level || "Not specified"} />
+                  <SummaryRow label="Academic Year" value={typeof studentData.academic_year === 'string' ? studentData.academic_year : studentData.academic_year?.academic_year || "Not specified"} />
+                  <SummaryRow label="Registered By" value={studentData.fullname || studentData.student_name || "Not specified"} />
                 </SummarySection>
 
                 {/* Student Candidate */}
                 <SummarySection title="Student Candidate" actionLabel="Edit">
-                  <SummaryRow label="Full Name" value={studentData.student_name || "Not specified"} />
+                  <SummaryRow label="Full Name" value={studentData.fullname || studentData.student_name || "Not specified"} />
                   <SummaryRow label="Email" value={studentData.email || "Not specified"} />
-                  <SummaryRow label="WhatsApp" value={studentData.whatsapp || studentData.phone || "Not specified"} />
-                  <SummaryRow label="Information Source" value={studentData.information_source?.info || "Not specified"} />
+                  <SummaryRow label="Phone" value={studentData.phone || studentData.whatsapp || "Not specified"} />
+                  <SummaryRow label="Information Source" value={studentData.info || "Not specified"} />
                   <SummaryRow label="Message" value={studentData.message || "No message"} />
+                </SummarySection>
+
+                {/* Student Details */}
+                <SummarySection title="Student Details" actionLabel="Edit">
+                  <SummaryRow label="Student Name" value={studentData.student_name || "Not specified"} />
+                  <SummaryRow label="Gender" value={studentData.student_gender || "Not specified"} />
+                  <SummaryRow label="Place of Birth" value={studentData.student_place_of_birth || "Not specified"} />
+                  <SummaryRow label="Birth Date" value={studentData.student_birth_date || "Not specified"} />
+                  <SummaryRow label="Student Status" value={studentData.student_status || "Not specified"} />
+                  <SummaryRow label="Previous School" value={studentData.previous_school || "Not specified"} />
+                  <SummaryRow label="Daily Language" value={studentData.daily_language || "Not specified"} />
+                  <SummaryRow label="Registration Number" value={studentData.registration_number || "Not specified"} />
                 </SummarySection>
 
                 {/* Address */}
                 <SummarySection title="Address" actionLabel="Edit">
                   <SummaryRow label="Complete Address" value={studentData.address || "Not specified"} />
-                  <SummaryRow label="RT / RW" value={studentData.rt_rw || "Not specified"} />
+                  <SummaryRow label="RT / RW" value={`${studentData.rt || 'N/A'} / ${studentData.rw || 'N/A'}`} />
                   <SummaryRow label="Zip Code" value={studentData.zip_code || "Not specified"} />
                   <SummaryRow label="Province" value={studentData.province || "Not specified"} />
                   <SummaryRow label="City" value={studentData.city || "Not specified"} />
@@ -308,19 +401,23 @@ function SummaryPageContent() {
                 <SummarySection title="Registration Fee" actionLabel="View">
                   <SummaryRow 
                     label="Admission Fee" 
-                    value={studentData.school?.admission_fee 
-                      ? `Rp${studentData.school.admission_fee.toLocaleString()}` 
+                    value={studentData.admission_fee 
+                      ? `Rp${studentData.admission_fee.toLocaleString()}` 
                       : "Not specified"
                     } 
                   />
-                  <SummaryRow label="Payment Method" value="-" />
-                  <SummaryRow label="Payment Status" value="Incomplete" valueClass="text-rose-500" />
+                  <SummaryRow label="Payment Method" value={studentData.payment_method || "Not specified"} />
+                  <SummaryRow 
+                    label="Payment Status" 
+                    value={studentData.payment_status || "Incomplete"} 
+                    valueClass={studentData.payment_status === 'complete' ? "text-green-500" : "text-rose-500"} 
+                  />
                 </SummarySection>
 
             <SummarySection title="Selection Result" actionLabel="Edit">
-              <SummaryRow label="Psychology Test" value={studentData?.psychology_test || "Not scheduled"} valueClass={studentData?.psychology_test === "Complete" ? "text-emerald-600" : "text-gray-500"} />
-              <SummaryRow label="Parent Interview" value={studentData?.parent_interview || "Not scheduled"} valueClass={studentData?.parent_interview === "Complete" ? "text-emerald-600" : "text-gray-500"} />
-              <SummaryRow label="Acceptance Status" value={studentData?.acceptance_status || "Pending"} valueClass={studentData?.acceptance_status === "Accepted" ? "text-emerald-600" : studentData?.acceptance_status === "Rejected" ? "text-red-600" : "text-amber-600"} />
+              <SummaryRow label="Psychology Test" value={studentData?.psychology_test || "Not scheduled"} valueClass={studentData?.psychology_test === "complete" ? "text-emerald-600" : "text-gray-500"} />
+              <SummaryRow label="Parent Interview" value={studentData?.parent_interview || "Not scheduled"} valueClass={studentData?.parent_interview === "complete" ? "text-emerald-600" : "text-gray-500"} />
+              <SummaryRow label="Selection Results" value={studentData?.selection_results || "Pending"} valueClass={studentData?.selection_results === "accepted" ? "text-emerald-600" : studentData?.selection_results === "rejected" ? "text-red-600" : "text-amber-600"} />
               <SummaryRow label="Test Score" value={studentData?.test_score || "Not available"} />
               <SummaryRow label="Interview Notes" value={studentData?.interview_notes || "No notes"} />
             </SummarySection>
