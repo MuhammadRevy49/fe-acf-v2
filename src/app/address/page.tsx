@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { fetchProvincesDirect, fetchCitiesDirect, fetchDistrictsDirect, fetchSubdistrictsDirect } from '@/utils/api-config';
@@ -43,6 +43,7 @@ interface FormData {
 
 export default function AddressPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
 
     // Form data state
     const [formData, setFormData] = useState<FormData>({
@@ -55,6 +56,75 @@ export default function AddressPage() {
         districtId: '',
         subdistrictId: ''
     });
+
+    // Edit mode state
+    const [isEditMode, setIsEditMode] = useState(false);
+
+    // Check for data from summary page
+    useEffect(() => {
+        const fromSummary = searchParams.get('fromSummary');
+        const studentDataParam = searchParams.get('studentData');
+        
+        if (fromSummary === 'true' && studentDataParam) {
+            try {
+                const studentData = JSON.parse(studentDataParam);
+                console.log('🔥 Received data from summary - EDIT MODE:', studentData);
+                
+                // Set edit mode
+                setIsEditMode(true);
+                
+                // Pre-fill form with data from summary
+                setFormData(prev => ({
+                    ...prev,
+                    completeAddress: studentData.address || '',
+                    rt: studentData.rt?.toString() || '',
+                    rw: studentData.rw?.toString() || '',
+                    zipCode: studentData.zip_code || '',
+                    provinceId: studentData.province_id?.toString() || '',
+                    cityId: studentData.city_id?.toString() || '',
+                    districtId: studentData.district_id?.toString() || '',
+                    subdistrictId: studentData.sub_district_id?.toString() || ''
+                }));
+                
+                console.log('✅ Form pre-filled with summary data - EDIT MODE');
+            } catch (error) {
+                console.error('❌ Error parsing student data from summary:', error);
+            }
+        }
+        
+        // Also check localStorage as backup
+        const latestData = localStorage.getItem('latestStudentData');
+        const latestTimestamp = localStorage.getItem('latestStudentDataTimestamp');
+        
+        if (latestData && latestTimestamp) {
+            const timestamp = parseInt(latestTimestamp);
+            const now = Date.now();
+            // Use localStorage data if it's less than 5 minutes old
+            if (now - timestamp < 5 * 60 * 1000) {
+                try {
+                    const studentData = JSON.parse(latestData);
+                    console.log('🔥 Using localStorage data - EDIT MODE:', studentData);
+                    
+                    // Set edit mode
+                    setIsEditMode(true);
+                    
+                    setFormData(prev => ({
+                        ...prev,
+                        completeAddress: studentData.address || '',
+                        rt: studentData.rt?.toString() || '',
+                        rw: studentData.rw?.toString() || '',
+                        zipCode: studentData.zip_code || '',
+                        provinceId: studentData.province_id?.toString() || '',
+                        cityId: studentData.city_id?.toString() || '',
+                        districtId: studentData.district_id?.toString() || '',
+                        subdistrictId: studentData.sub_district_id?.toString() || ''
+                    }));
+                } catch (error) {
+                    console.error('❌ Error parsing localStorage data:', error);
+                }
+            }
+        }
+    }, [searchParams]);
 
     // Dropdown options state
     const [provinces, setProvinces] = useState<Province[]>([]);
@@ -210,7 +280,9 @@ export default function AddressPage() {
                     <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </Link>
-                <h1 className="text-base font-medium text-gray-800">Address</h1>
+                <h1 className="text-base font-medium text-gray-800">
+                    {isEditMode ? 'Edit Address' : 'Address'}
+                </h1>
             </header>
 
             {/* Main area with side gutters */}
@@ -219,6 +291,17 @@ export default function AddressPage() {
 
                 <section className="flex justify-center">
                     <div className="w-full max-w-[560px] px-5 py-6">
+                        {isEditMode && (
+                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                                <div className="flex items-center">
+                                    <svg className="w-4 h-4 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    </svg>
+                                    <span className="text-sm text-blue-800 font-medium">Edit Mode</span>
+                                </div>
+                                <p className="text-xs text-blue-600 mt-1">You are editing existing address data from summary page</p>
+                            </div>
+                        )}
                         <p className="text-[13px] text-rose-500 mb-4">* Indicates required question</p>
 
                         <form className="space-y-5">
@@ -409,7 +492,7 @@ export default function AddressPage() {
                                     onClick={handleSave}
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                                 >
-                                    Save
+                                    {isEditMode ? 'Update Address' : 'Save'}
                                 </button>
 
                                 <Link

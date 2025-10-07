@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
+import { getApiUrl, getSsoToken } from '@/utils/api-config';
 // Direct API calls without internal routes
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api-acf-admission-v1.cinte.id';
 
 // Use external API directly to get student data
 const getStudentDataDirect = async () => {
@@ -28,7 +28,7 @@ const getStudentDataDirect = async () => {
     console.log('✅ Got user email from SSO:', userEmail);
     
     // Get auth token using SSO email
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -36,7 +36,7 @@ const getStudentDataDirect = async () => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: 'sso-token'
+        token: getSsoToken()
       }),
       mode: 'cors'
     });
@@ -53,13 +53,24 @@ const getStudentDataDirect = async () => {
     }
     
     console.log('✅ Got access token via SSO');
+    console.log('🔑 SUMMARY ACCESS TOKEN:', accessToken);
+    console.log('🔑 SUMMARY ACCESS TOKEN (first 20 chars):', accessToken.substring(0, 20) + '...');
+    console.log('🔑 SUMMARY ACCESS TOKEN (last 20 chars):', '...' + accessToken.substring(accessToken.length - 20));
+    console.log('🔑 SUMMARY ACCESS TOKEN (length):', accessToken.length);
+    console.log('🔑 SUMMARY ACCESS TOKEN (full):', accessToken);
+    
+    // Store access token in localStorage for debugging
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('debug_summary_access_token', accessToken);
+      localStorage.setItem('debug_summary_access_token_timestamp', new Date().toISOString());
+      console.log('🔑 SUMMARY ACCESS TOKEN stored in localStorage for debugging');
+    }
     
     // Call external student API to get registration data
     console.log('🔥 Calling external student API directly...');
-    console.log('🔥 API URL:', `${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`);
     console.log('🔥 Access Token:', accessToken ? 'Present' : 'Missing');
     
-    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`, {
+    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -75,7 +86,6 @@ const getStudentDataDirect = async () => {
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`❌ External API error: ${response.status}`, errorText);
-      console.error(`❌ External API URL: ${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`);
       console.error(`❌ External API Headers:`, {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -122,6 +132,12 @@ const getStudentDataDirect = async () => {
       
       // Convert single student data to array format for compatibility
       const students = [formData];
+      
+      // Ensure email from SSO session is used if not present in API response
+      if (!formData.email && userEmail) {
+        formData.email = userEmail;
+        console.log('✅ Using SSO email for form data:', userEmail);
+      }
       
       return {
         success: true,
@@ -264,11 +280,69 @@ interface StudentData {
 // Component that uses useSearchParams
 function SummaryPageContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const studentId = searchParams.get('id');
   
   const [studentData, setStudentData] = useState<StudentData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Handle edit functionality - navigate to specific page based on section
+  const handleEdit = (section: string) => {
+    console.log('🔥 Edit button clicked for section:', section);
+    console.log('🔥 Current studentData:', studentData);
+    
+    if (!studentData?.id) {
+      console.error('No student ID found for editing');
+      alert('No student ID found for editing');
+      return;
+    }
+    
+    // Navigate to specific page based on section
+    let targetPage = '';
+    switch (section) {
+      case 'school':
+        targetPage = '/student'; // School information goes to student page
+        break;
+      case 'student':
+        targetPage = '/student'; // Student details goes to student page
+        break;
+      case 'candidate':
+        targetPage = '/candidate'; // Student candidate goes to candidate page
+        break;
+      case 'address':
+        targetPage = '/address'; // Address goes to address page
+        break;
+      case 'parents':
+        targetPage = '/parents'; // Parents data goes to parents page
+        break;
+      case 'document':
+        targetPage = '/document'; // Document goes to document page
+        break;
+      case 'emergency':
+        targetPage = '/emergency'; // Emergency contact goes to emergency page
+        break;
+      default:
+        targetPage = '/student'; // Default to student page
+        break;
+    }
+    
+    console.log('🔥 Navigating to page:', targetPage);
+    console.log('🔥 Sending current student data:', studentData);
+    
+    // Pass current student data to the edit page via URL parameters and localStorage
+    const params = new URLSearchParams();
+    params.set('fromSummary', 'true');
+    params.set('timestamp', Date.now().toString());
+    if (studentData) {
+      params.set('studentData', JSON.stringify(studentData));
+      // Also save to localStorage as backup
+      localStorage.setItem('latestStudentData', JSON.stringify(studentData));
+      localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+    }
+    
+    router.push(`${targetPage}?${params.toString()}`);
+  };
 
   useEffect(() => {
     const loadStudentData = async () => {
@@ -283,6 +357,12 @@ function SummaryPageContent() {
             : result.students[0]; // Use first student if no ID provided
           
           if (foundStudent) {
+            // Ensure email from SSO session is used if not present in API response
+            if (!foundStudent.email && result.ssoEmail) {
+              foundStudent.email = result.ssoEmail;
+              console.log('✅ Using SSO email for student data:', result.ssoEmail);
+            }
+            
             console.log('✅ Found student data for summary via direct API:', foundStudent);
             console.log('📊 Student data structure:', JSON.stringify(foundStudent, null, 2));
             setStudentData(foundStudent);
@@ -311,6 +391,63 @@ function SummaryPageContent() {
     loadStudentData();
   }, [studentId]);
 
+  // Refresh data when window gets focus (when returning from edit pages)
+  useEffect(() => {
+    const loadStudentData = async () => {
+      try {
+        setLoading(true);
+        console.log('🔥 REFRESH - Loading student data for summary, studentId:', studentId);
+        
+        const result = await getStudentDataDirect();
+        if (result.success && result.students && Array.isArray(result.students)) {
+          const foundStudent = studentId 
+            ? result.students.find((s: StudentData) => s.id === studentId)
+            : result.students[0]; // Use first student if no ID provided
+          
+          if (foundStudent) {
+            // Ensure email from SSO session is used if not present in API response
+            if (!foundStudent.email && result.ssoEmail) {
+              foundStudent.email = result.ssoEmail;
+              console.log('✅ REFRESH - Using SSO email for student data:', result.ssoEmail);
+            }
+            
+            console.log('✅ REFRESH - Found updated student data:', foundStudent);
+            setStudentData(foundStudent);
+          } else {
+            setError('Student not found');
+          }
+        } else {
+          setError(result.error || 'No student data available');
+        }
+      } catch (error) {
+        console.error('❌ REFRESH - Error loading student data:', error);
+        setError('Failed to load student data');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    const handleFocus = () => {
+      console.log('🔥 Window focused - refreshing student data');
+      loadStudentData();
+    };
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        console.log('🔥 Page visible - refreshing student data');
+        loadStudentData();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [studentId]);
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
@@ -321,6 +458,15 @@ function SummaryPageContent() {
                   </svg>
                 </Link>
         <h1 className="text-base font-medium text-gray-800">Summary</h1>
+        <button 
+          onClick={() => {
+            console.log('🔥 Manual refresh button clicked');
+            window.location.reload();
+          }}
+          className="text-xs text-blue-600 hover:underline cursor-pointer"
+        >
+          Refresh
+        </button>
       </header>
 
       <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
@@ -342,7 +488,11 @@ function SummaryPageContent() {
             ) : studentData ? (
               <>
                 {/* School Information */}
-                <SummarySection title="School Information" actionLabel="Edit">
+                <SummarySection 
+                  title="School Information" 
+                  actionLabel="Edit"
+                  onEdit={() => handleEdit('school')}
+                >
                   <SummaryRow label="School" value={typeof studentData.school === 'string' ? studentData.school : studentData.school?.school || "Not specified"} />
                   <SummaryRow label="Interested Grade Level" value={typeof studentData.level === 'string' ? studentData.level : studentData.level?.level || "Not specified"} />
                   <SummaryRow label="Academic Year" value={typeof studentData.academic_year === 'string' ? studentData.academic_year : studentData.academic_year?.academic_year || "Not specified"} />
@@ -350,7 +500,11 @@ function SummaryPageContent() {
                 </SummarySection>
 
                 {/* Student Candidate */}
-                <SummarySection title="Student Candidate" actionLabel="Edit">
+                <SummarySection 
+                  title="Student Candidate" 
+                  actionLabel="Edit"
+                  onEdit={() => handleEdit('candidate')}
+                >
                   <SummaryRow label="Full Name" value={studentData.fullname || studentData.student_name || "Not specified"} />
                   <SummaryRow label="Email" value={studentData.email || "Not specified"} />
                   <SummaryRow label="Phone" value={studentData.phone || studentData.whatsapp || "Not specified"} />
@@ -359,7 +513,11 @@ function SummaryPageContent() {
                 </SummarySection>
 
                 {/* Student Details */}
-                <SummarySection title="Student Details" actionLabel="Edit">
+                <SummarySection 
+                  title="Student Details" 
+                  actionLabel="Edit"
+                  onEdit={() => handleEdit('student')}
+                >
                   <SummaryRow label="Student Name" value={studentData.student_name || "Not specified"} />
                   <SummaryRow label="Gender" value={studentData.student_gender || "Not specified"} />
                   <SummaryRow label="Place of Birth" value={studentData.student_place_of_birth || "Not specified"} />
@@ -371,7 +529,11 @@ function SummaryPageContent() {
                 </SummarySection>
 
                 {/* Address */}
-                <SummarySection title="Address" actionLabel="Edit">
+                <SummarySection 
+                  title="Address" 
+                  actionLabel="Edit"
+                  onEdit={() => handleEdit('address')}
+                >
                   <SummaryRow label="Complete Address" value={studentData.address || "Not specified"} />
                   <SummaryRow label="RT / RW" value={`${studentData.rt || 'N/A'} / ${studentData.rw || 'N/A'}`} />
                   <SummaryRow label="Zip Code" value={studentData.zip_code || "Not specified"} />
@@ -382,7 +544,11 @@ function SummaryPageContent() {
                 </SummarySection>
 
                 {/* Parents Data */}
-                <SummarySection title="Parents Data" actionLabel="Edit">
+                <SummarySection 
+                  title="Parents Data" 
+                  actionLabel="Edit"
+                  onEdit={() => handleEdit('parents')}
+                >
                   <SummaryRow label="Guardian Name" value={studentData.guardian_name || "Not specified"} />
                   <SummaryRow label="Guardian Job" value={studentData.guardian_job || "Not specified"} />
                   <SummaryRow label="Guardian Education" value={studentData.guardian_education || "Not specified"} />
@@ -422,7 +588,11 @@ function SummaryPageContent() {
               <SummaryRow label="Interview Notes" value={studentData?.interview_notes || "No notes"} />
             </SummarySection>
 
-            <SummarySection title="Document" actionLabel="Edit">
+            <SummarySection 
+              title="Document" 
+              actionLabel="Edit"
+              onEdit={() => handleEdit('document')}
+            >
               <div className="grid grid-cols-3 gap-3 px-4 py-2 text-sm">
                 <div className="col-span-1 text-gray-500">Student Picture :</div>
                 <div className="col-span-2 flex items-center justify-end">
@@ -483,7 +653,11 @@ function SummaryPageContent() {
               </div>
             </SummarySection>
 
-            <SummarySection title="Emergency Contact" actionLabel="Edit">
+            <SummarySection 
+              title="Emergency Contact" 
+              actionLabel="Edit"
+              onEdit={() => handleEdit('emergency')}
+            >
               <SummaryRow label="Name:" value="Complete" valueClass="text-emerald-600" />
               <SummaryRow label="Phone:" value="Incomplete" valueClass="text-rose-500" />
               <SummaryRow label="Relationship:" value="On Progress" valueClass="text-amber-600" />
@@ -526,17 +700,30 @@ function SummarySection({
   title,
   actionLabel,
   children,
+  onEdit,
 }: {
   title: string;
   actionLabel?: string;
   children: React.ReactNode;
+  onEdit?: () => void;
 }) {
+  console.log('🔥 SummarySection render:', { title, actionLabel, onEdit: !!onEdit });
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100">
         <h2 className="text-sm font-medium text-gray-900">{title}</h2>
         {actionLabel ? (
-          <button className="text-xs text-blue-600 hover:underline">{actionLabel}</button>
+          <button 
+            onClick={(event) => {
+              console.log('🔥 Edit button clicked in SummarySection');
+              console.log('🔥 Button element:', event.target);
+              onEdit?.();
+            }}
+            className="text-xs text-blue-600 hover:underline cursor-pointer"
+            style={{ pointerEvents: 'auto', zIndex: 10 }}
+          >
+            {actionLabel}
+          </button>
         ) : null}
       </div>
       <div className="divide-y divide-gray-100">

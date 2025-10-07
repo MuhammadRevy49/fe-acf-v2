@@ -3,8 +3,144 @@
 import { NextRequest } from 'next/server';
 
 // Helper functions untuk environment variables - bisa di-export untuk digunakan di page lain
-export const getApiUrl = () => process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
+export const getApiUrl = () =>  process.env.NEXT_PUBLIC_API_HOST || 'https://api-acf-admission-v1.cinte.id';
 export const getSsoToken = () => process.env.NEXT_PUBLIC_SSO_TOKEN || 'sso-token';
+
+// Helper function untuk mendapatkan access token yang tersimpan
+export const getStoredAccessToken = () => {
+  if (typeof window === 'undefined') return null;
+  
+  // Cek berbagai localStorage keys untuk access token
+  const tokenKeys = [
+    'debug_user_login_access_token',
+    'debug_student_access_token', 
+    'debug_summary_access_token',
+    'debug_access_token'
+  ];
+  
+  for (const key of tokenKeys) {
+    const token = localStorage.getItem(key);
+    if (token) {
+      console.log(`🔑 Found stored access token from ${key}:`, token.substring(0, 20) + '...');
+      return token;
+    }
+  }
+  
+  console.log('❌ No stored access token found');
+  return null;
+};
+
+// Helper function untuk menyimpan access token
+export const storeAccessToken = (token: string, type: string = 'general') => {
+  if (typeof window === 'undefined') return;
+  
+  const key = `debug_${type}_access_token`;
+  localStorage.setItem(key, token);
+  localStorage.setItem(`${key}_timestamp`, new Date().toISOString());
+  console.log(`🔑 Access token stored as ${key}`);
+};
+
+// User login function untuk user baru
+export const loginUserNew = async (userData: {
+  fullname: string;
+  email: string;
+  phone: string;
+  id_google: string;
+  picture_url: string;
+}) => {
+  console.log('🔥🔥🔥 USER LOGIN - Creating new user and getting access token');
+  console.log('🔥 User data:', userData);
+  
+  try {
+    const API_BASE_URL = getApiUrl();
+    
+    // Step 1: Create/Login user baru
+    console.log('🔥 Step 1: Creating/Logging in new user...');
+    const userResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/user`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify(userData),
+      mode: 'cors'
+    });
+    
+    console.log('🔥 User API response status:', userResponse.status);
+    
+    if (!userResponse.ok) {
+      const errorText = await userResponse.text();
+      console.error(`❌ User API failed: ${userResponse.status}`, errorText);
+      throw new Error(`User API failed: ${userResponse.status} - ${errorText}`);
+    }
+    
+    const userResult = await userResponse.json();
+    console.log('✅ User created/logged in successfully:', userResult);
+    
+    if (!userResult.data || !userResult.data.email) {
+      throw new Error('Invalid user response format');
+    }
+    
+    const userEmail = userResult.data.email;
+    console.log('✅ Got user email from response:', userEmail);
+    
+    // Step 2: Get access token menggunakan email dari response
+    console.log('🔥 Step 2: Getting access token...');
+    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: getSsoToken()
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token via SSO');
+    console.log('🔑 USER LOGIN ACCESS TOKEN:', accessToken);
+    console.log('🔑 USER LOGIN ACCESS TOKEN (first 20 chars):', accessToken.substring(0, 20) + '...');
+    console.log('🔑 USER LOGIN ACCESS TOKEN (last 20 chars):', '...' + accessToken.substring(accessToken.length - 20));
+    console.log('🔑 USER LOGIN ACCESS TOKEN (length):', accessToken.length);
+    console.log('🔑 USER LOGIN ACCESS TOKEN (full):', accessToken);
+    
+    // Store access token in localStorage for debugging
+    if (typeof window !== 'undefined') {
+      storeAccessToken(accessToken, 'user_login');
+      localStorage.setItem('debug_user_data', JSON.stringify(userResult.data));
+      console.log('🔑 USER LOGIN ACCESS TOKEN stored in localStorage for debugging');
+    }
+    
+    return {
+      success: true,
+      user: userResult.data,
+      accessToken: accessToken,
+      message: userResult.message || 'User logged in successfully'
+    };
+    
+  } catch (error) {
+    console.error('❌ Failed to login user:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+      user: null,
+      accessToken: null
+    };
+  }
+};
 
 // Direct API calls without fallback data
 export const fetchAcademicYearsDirect = async () => {
