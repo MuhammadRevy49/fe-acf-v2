@@ -1,7 +1,60 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect } from "react";
+import { useSession } from "next-auth/react";
+import { getApiUrl, getSsoToken, loginUserNew } from "@/utils/api-config";
 
 export default function Home() {
+  const { data: session, status } = useSession();
+  
+  // Auto create user after SSO login
+  useEffect(() => {
+    // Only proceed if user is authenticated
+    if (status !== 'authenticated' || !session?.user) {
+      return;
+    }
+    
+    const createUserAfterLogin = async () => {
+      try {
+        const user = session.user;
+        
+        if (!user?.email) {
+          return;
+        }
+        
+        // Check if user already exists in localStorage
+        const existingUser = localStorage.getItem('debug_user_data');
+        if (existingUser) {
+          return;
+        }
+        
+        // Create new user with SSO data
+        const userCreateData = {
+          fullname: user.name || 'User',
+          email: user.email,
+          phone: '628123456789', // Default phone number
+          id_google: user.id || `google_${Date.now()}`, // Generate ID if not available
+          picture_url: user.image || ''
+        };
+        
+        const result = await loginUserNew(userCreateData);
+        
+        if (result.success) {
+          // User created successfully - access token already logged in loginUserNew
+        }
+      } catch (error) {
+        // Silent error handling
+      }
+    };
+    
+    // Run after a short delay to ensure SSO session is ready
+    const timeoutId = setTimeout(createUserAfterLogin, 1000);
+    
+    return () => clearTimeout(timeoutId);
+  }, [status, session]);
+
   return (
     <div className="min-h-screen flex-col bg-gray-50">
       {/* Header dengan logo dan Welcome - full width */}

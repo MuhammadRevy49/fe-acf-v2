@@ -2,9 +2,29 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
+import { useEffect } from "react";
+import { loginUserNew, getApiUrl, getSsoToken } from "@/utils/api-config";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+
+  // Handle user creation and access token after SSO login
+  useEffect(() => {
+    // If user is already logged in, redirect to home
+    if (status === 'authenticated' && session?.user) {
+      router.push('/home');
+      return;
+    }
+    
+    // Don't do anything if still loading or not authenticated
+    if (status === 'loading' || status === 'unauthenticated') {
+      return;
+    }
+  }, [status, session, router]);
+
   return (
     <div className="relative min-h-screen">
       {/* Split background */}

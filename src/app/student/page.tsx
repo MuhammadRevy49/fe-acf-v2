@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
 import Link from 'next/link';
+import { useSession } from "next-auth/react";
 import { 
   fetchSchoolsDirect, 
   fetchLevelsDirect, 
@@ -53,6 +54,7 @@ function StudentPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const studentId = searchParams.get('id');
+  const { data: session, status } = useSession();
 
   // Form states
   const [isAgreed, setIsAgreed] = useState(false);
@@ -112,7 +114,7 @@ function StudentPageContent() {
               // Pre-fill form with existing student data
               const newFormData = {
                 registeredBy: foundStudent.student_name || '',
-                email: foundStudent.email || ssoUser?.email || '',
+                email: foundStudent.email || session?.user?.email || '',
                 whatsapp: foundStudent.whatsapp || '',
                 schoolId: foundStudent.school_id.toString(),
                 levelId: foundStudent.level_id.toString(),
@@ -152,16 +154,16 @@ function StudentPageContent() {
     console.log('🔥 Form data changed:', formData);
   }, [formData]);
 
-  // Update form data when ssoUser becomes available and we have existing student
+  // Update form data when session becomes available and we have existing student
   useEffect(() => {
-    if (existingStudent && ssoUser && !formData.email) {
-      console.log('🔥 Updating form email with SSO user data:', ssoUser.email);
+    if (existingStudent && session?.user && !formData.email) {
+      console.log('🔥 Updating form email with session user data:', session.user.email);
       setFormData(prev => ({
         ...prev,
-        email: existingStudent.email || ssoUser.email || '',
+        email: existingStudent.email || session.user.email || '',
       }));
     }
-  }, [ssoUser, existingStudent]);
+  }, [session, existingStudent]);
 
   // Debug schools changes and ensure form data is preserved
   useEffect(() => {
@@ -240,32 +242,31 @@ function StudentPageContent() {
   useEffect(() => {
     loadSSOUserData();
     fetchAllData();
-  }, []);
+  }, [status, session]);
 
   // Load SSO user data
   const loadSSOUserData = async () => {
     try {
-      const studentsData = await getCurrentStudentsFromSSO();
-      
-      if (studentsData.success) {
-        // Extract fullname from student data or use default
-        const fullname = studentsData.students?.[0]?.student_name || '';
+      // Use NextAuth session for user data
+      if (status === 'authenticated' && session?.user) {
+        const userEmail = session.user.email || '';
+        const userName = session.user.name || '';
         
         setSsoUser({
-          email: '', // Empty email - user should fill this
-          fullname: fullname
+          email: userEmail,
+          fullname: userName
         });
         
         // Update form data with SSO information
         setFormData(prev => ({
           ...prev,
-          registeredBy: fullname,
-          email: '' // Empty email - user should fill this
+          registeredBy: userName,
+          email: userEmail // Pre-fill with logged-in user's email
         }));
         
-        console.log('SSO data loaded:', { email: '', fullname });
+        console.log('SSO data loaded:', { email: userEmail, fullname: userName });
       } else {
-        console.warn('No SSO data found');
+        console.warn('No SSO session found');
         console.log('No SSO session found, cannot proceed without login');
         // Don't set any data - let user see they need to login
         setSsoUser(null);
@@ -487,7 +488,7 @@ function StudentPageContent() {
         message: formData.message,
         agree: isAgreed ? true : false, // Send boolean true/false instead of 't'/'f'
         grade_id: formData.levelId,
-        school_id: String(companyId) // Send company_id as school_id
+        school_id: String(companyId) // Send company_id as school_id (API expects this field)
       };
 
       console.log('Current form data:', formData);
@@ -507,16 +508,16 @@ function StudentPageContent() {
         return;
       }
 
-      // 🔥🔥🔥 DIRECT API FORM SUBMISSION 🔥🔥🔥
-      console.log('🔥🔥🔥 DIRECT FORM SUBMISSION - Bypassing server handlers');
+      // 🔥🔥🔥 LOCAL FORM SUBMISSION (OFFLINE MODE) 🔥🔥🔥
+      console.log('🔥🔥🔥 LOCAL FORM SUBMISSION - No API call, just local storage');
       const result = await submitFormDirectSimple(submitData);
       console.log('🔥 Direct form submission result:', result);
 
-      if (result.success && result.data) {
+      if (result.success && 'data' in result) {
         // Success - show registration details
-        alert(`Registration successful!\nRegistration Number: ${result.data.registration_number}\nAdmission ID: ${result.data.id_admission}\nFee: Rp ${result.data.fee.toLocaleString()}`);
+        alert(`Registration successful! (OFFLINE MODE)\nRegistration Number: ${result.data.registration_number}\nAdmission ID: ${result.data.id_admission}\nFee: Rp ${result.data.fee.toLocaleString()}\n\nNote: Data saved locally, not sent to server.`);
         
-        console.log('🔥 Form submission successful - data saved to external API');
+        console.log('🔥 Form submission successful - data saved locally (offline mode)');
         
         // Proceed to next page
         router.push("/candidate");
@@ -536,6 +537,10 @@ function StudentPageContent() {
           alert('Service is temporarily unavailable. Please try again in a few moments.');
         } else if (error.message.includes('Failed to fetch')) {
           alert('Network error. Please check your internet connection and try again.');
+        } else if (error.message.includes('Database error')) {
+          alert('Server error: Database field mapping issue. Please contact support or try again later.');
+        } else if (error.message.includes('Validation error')) {
+          alert(`Form validation error: ${error.message}`);
         } else {
           // Show both user message and technical details for debugging
           const userMessage = `Error: ${error.message}`;

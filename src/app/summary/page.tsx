@@ -7,10 +7,10 @@ import { useState, useEffect, Suspense } from "react";
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
 // Direct API calls without internal routes
 
-// Use external API directly to get student data
-const getStudentDataDirect = async () => {
+// Use external API directly to get student data by ID
+const getStudentDataDirect = async (studentId: string) => {
   try {
-    console.log('🔥🔥🔥 EXTERNAL API CALL - Getting student data via SSO');
+    console.log('🔥🔥🔥 EXTERNAL API CALL - Getting student data by ID:', studentId);
     
     // Get SSO session first to get user email
     const sessionResponse = await fetch('/api/auth/me');
@@ -66,11 +66,11 @@ const getStudentDataDirect = async () => {
       console.log('🔑 SUMMARY ACCESS TOKEN stored in localStorage for debugging');
     }
     
-    // Call external student API to get registration data
-    console.log('🔥 Calling external student API directly...');
+    // Call external form API to get student data by ID
+    console.log('🔥 Calling external form API directly with ID:', studentId);
     console.log('🔥 Access Token:', accessToken ? 'Present' : 'Missing');
     
-    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`, {
+    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -91,6 +91,10 @@ const getStudentDataDirect = async () => {
         'Accept': 'application/json',
         'access-token': accessToken ? 'Present' : 'Missing'
       });
+      
+      // No fallback available - user endpoint requires matching email/token
+      console.log('❌ Form endpoint failed, no fallback available');
+      
       throw new Error(`External API error: ${response.status} - ${errorText}`);
     }
 
@@ -130,9 +134,6 @@ const getStudentDataDirect = async () => {
       console.log(`✅ Found student data: ${formData.registration_number || formData.id || formData.student_name || 'N/A'}`);
       console.log('🔥 Student data:', formData);
       
-      // Convert single student data to array format for compatibility
-      const students = [formData];
-      
       // Ensure email from SSO session is used if not present in API response
       if (!formData.email && userEmail) {
         formData.email = userEmail;
@@ -141,24 +142,21 @@ const getStudentDataDirect = async () => {
       
       return {
         success: true,
-        students: students,
-        formData: formData,
+        data: formData,
         ssoEmail: userEmail
       };
     } else {
       console.log('❌ Invalid student API response format:', data);
       return {
         success: false,
-        error: data.error || data.message || 'Invalid response format',
-        students: []
+        error: data.error || data.message || 'Invalid response format'
       };
     }
   } catch (error) {
     console.error('Error getting student data:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-      students: []
+      error: error instanceof Error ? error.message : 'Unknown error'
     };
   }
 };
@@ -333,6 +331,7 @@ function SummaryPageContent() {
     // Pass current student data to the edit page via URL parameters and localStorage
     const params = new URLSearchParams();
     params.set('fromSummary', 'true');
+    params.set('studentId', studentData.id);
     params.set('timestamp', Date.now().toString());
     if (studentData) {
       params.set('studentData', JSON.stringify(studentData));
@@ -350,38 +349,29 @@ function SummaryPageContent() {
         setLoading(true);
         console.log('🔥🔥🔥 DIRECT API CALL - Loading student data for summary, studentId:', studentId);
         
-        const result = await getStudentDataDirect();
-        if (result.success && result.students && Array.isArray(result.students)) {
-          const foundStudent = studentId 
-            ? result.students.find((s: StudentData) => s.id === studentId)
-            : result.students[0]; // Use first student if no ID provided
-          
-          if (foundStudent) {
-            // Ensure email from SSO session is used if not present in API response
-            if (!foundStudent.email && result.ssoEmail) {
-              foundStudent.email = result.ssoEmail;
-              console.log('✅ Using SSO email for student data:', result.ssoEmail);
-            }
-            
-            console.log('✅ Found student data for summary via direct API:', foundStudent);
-            console.log('📊 Student data structure:', JSON.stringify(foundStudent, null, 2));
-            setStudentData(foundStudent);
-          } else {
-            setError('Student not found');
+        if (!studentId) {
+          console.log('❌ No student ID provided');
+          setError('No student ID provided');
+          return;
+        }
+        
+        const result = await getStudentDataDirect(studentId);
+        if (result.success && result.data) {
+          // Ensure email from SSO session is used if not present in API response
+          if (!result.data.email && result.ssoEmail) {
+            result.data.email = result.ssoEmail;
+            console.log('✅ Using SSO email for student data:', result.ssoEmail);
           }
+          
+          console.log('✅ Found student data for summary via direct API:', result.data);
+          console.log('📊 Student data structure:', JSON.stringify(result.data, null, 2));
+          setStudentData(result.data);
         } else {
           console.log('❌ No student data available:', result);
-          console.log('❌ Result structure:', {
-            success: result.success,
-            students: result.students,
-            studentsType: typeof result.students,
-            isArray: Array.isArray(result.students),
-            error: result.error
-          });
           setError(result.error || 'No student data available');
         }
       } catch (error) {
-        console.error('Error loading student data via direct API:', error);
+        console.error('❌ Error loading student data via direct API:', error);
         setError('Failed to load student data');
       } finally {
         setLoading(false);
@@ -398,24 +388,22 @@ function SummaryPageContent() {
         setLoading(true);
         console.log('🔥 REFRESH - Loading student data for summary, studentId:', studentId);
         
-        const result = await getStudentDataDirect();
-        if (result.success && result.students && Array.isArray(result.students)) {
-          const foundStudent = studentId 
-            ? result.students.find((s: StudentData) => s.id === studentId)
-            : result.students[0]; // Use first student if no ID provided
-          
-          if (foundStudent) {
-            // Ensure email from SSO session is used if not present in API response
-            if (!foundStudent.email && result.ssoEmail) {
-              foundStudent.email = result.ssoEmail;
-              console.log('✅ REFRESH - Using SSO email for student data:', result.ssoEmail);
-            }
-            
-            console.log('✅ REFRESH - Found updated student data:', foundStudent);
-            setStudentData(foundStudent);
-          } else {
-            setError('Student not found');
+        if (!studentId) {
+          console.log('❌ REFRESH - No student ID provided');
+          setError('No student ID provided');
+          return;
+        }
+        
+        const result = await getStudentDataDirect(studentId);
+        if (result.success && result.data) {
+          // Ensure email from SSO session is used if not present in API response
+          if (!result.data.email && result.ssoEmail) {
+            result.data.email = result.ssoEmail;
+            console.log('✅ REFRESH - Using SSO email for student data:', result.ssoEmail);
           }
+          
+          console.log('✅ REFRESH - Found updated student data:', result.data);
+          setStudentData(result.data);
         } else {
           setError(result.error || 'No student data available');
         }

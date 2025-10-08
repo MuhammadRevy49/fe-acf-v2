@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { fetchProvincesDirect, fetchCitiesDirect, fetchDistrictsDirect, fetchSubdistrictsDirect } from '@/utils/api-config';
+import { fetchProvincesDirect, fetchCitiesDirect, fetchDistrictsDirect, fetchSubdistrictsDirect, getApiUrl, getSsoToken } from '@/utils/api-config';
 
 
 interface City {
@@ -41,6 +41,75 @@ interface FormData {
     subdistrictId: string;
 }
 
+// Function to get student data from API by ID
+const getStudentDataById = async (studentId: string) => {
+    try {
+        console.log('🔥 Getting student data by ID:', studentId);
+        
+        // Get SSO session first
+        const sessionResponse = await fetch('/api/auth/me');
+        if (!sessionResponse.ok) {
+            throw new Error('Failed to get SSO session');
+        }
+        
+        const sessionData = await sessionResponse.json();
+        const userEmail = sessionData.user?.email;
+        
+        if (!userEmail) {
+            throw new Error('No email found in SSO session');
+        }
+        
+        // Get auth token
+        const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                email: userEmail,
+                token: getSsoToken()
+            }),
+            mode: 'cors'
+        });
+        
+        if (!authResponse.ok) {
+            throw new Error(`Auth failed: ${authResponse.status}`);
+        }
+        
+        const authData = await authResponse.json();
+        const accessToken = authData.data?.token || authData.token;
+        
+        if (!accessToken) {
+            throw new Error('No access token found');
+        }
+        
+        // Get student data by ID
+        const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': accessToken
+            },
+            mode: 'cors'
+        });
+        
+        if (!response.ok) {
+            throw new Error(`API failed: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('✅ Got student data from API:', data);
+        
+        return data.data || data;
+        
+    } catch (error) {
+        console.error('❌ Error getting student data:', error);
+        return null;
+    }
+};
+
 export default function AddressPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -64,6 +133,7 @@ export default function AddressPage() {
     useEffect(() => {
         const fromSummary = searchParams.get('fromSummary');
         const studentDataParam = searchParams.get('studentData');
+        const studentId = searchParams.get('studentId');
         
         if (fromSummary === 'true' && studentDataParam) {
             try {
@@ -90,6 +160,29 @@ export default function AddressPage() {
             } catch (error) {
                 console.error('❌ Error parsing student data from summary:', error);
             }
+        } else if (fromSummary === 'true' && studentId) {
+            // If no data in URL but have studentId, fetch from API
+            console.log('🔥 No data in URL, fetching from API with studentId:', studentId);
+            setIsEditMode(true);
+            
+            getStudentDataById(studentId).then(studentData => {
+                if (studentData) {
+                    setFormData(prev => ({
+                        ...prev,
+                        completeAddress: studentData.address || '',
+                        rt: studentData.rt?.toString() || '',
+                        rw: studentData.rw?.toString() || '',
+                        zipCode: studentData.zip_code || '',
+                        provinceId: studentData.province_id?.toString() || '',
+                        cityId: studentData.city_id?.toString() || '',
+                        districtId: studentData.district_id?.toString() || '',
+                        subdistrictId: studentData.sub_district_id?.toString() || ''
+                    }));
+                    console.log('✅ Form pre-filled with API data - EDIT MODE');
+                } else {
+                    console.log('❌ No student data available from API');
+                }
+            });
         }
         
         // Also check localStorage as backup
