@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import { fetchJobsDirect, fetchIncomesDirect, fetchEducationsDirect } from '@/utils/api-config';
@@ -22,6 +22,11 @@ interface Education {
 
 export default function ParentsPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Edit mode state
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editData, setEditData] = useState<any>(null);
 
   // State untuk data guardian
   const [guardianName, setGuardianName] = useState("");
@@ -56,6 +61,83 @@ export default function ParentsPage() {
     const d = new Date();
     return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
   }, []);
+
+  // Check for edit mode and load data
+  useEffect(() => {
+    const editMode = searchParams.get('edit');
+    const section = searchParams.get('section');
+    
+    if (editMode === 'true') {
+      console.log('🔥 Parents page in EDIT MODE for section:', section);
+      setIsEditMode(true);
+      
+      // Load edit data from localStorage
+      const storedEditData = localStorage.getItem('editStudentData');
+      const storedTimestamp = localStorage.getItem('editStudentDataTimestamp');
+      
+      if (storedEditData && storedTimestamp) {
+        const timestamp = parseInt(storedTimestamp);
+        const now = Date.now();
+        // Use data if it's less than 10 minutes old
+        if (now - timestamp < 10 * 60 * 1000) {
+          try {
+            const parsedData = JSON.parse(storedEditData);
+            setEditData(parsedData);
+            console.log('✅ Loaded edit data for parents page:', parsedData);
+            
+            // Pre-fill form with static data
+            if (parsedData.guardian_name) {
+              setGuardianName(parsedData.guardian_name);
+            }
+            if (parsedData.guardian_job) {
+              setGuardianJob(parsedData.guardian_job);
+            }
+            if (parsedData.guardian_education) {
+              setGuardianEducation(parsedData.guardian_education);
+            }
+            if (parsedData.guardian_income) {
+              setGuardianIncome(parsedData.guardian_income);
+            }
+            if (parsedData.guardian_relationship) {
+              setGuardianRelationship(parsedData.guardian_relationship);
+            }
+            if (parsedData.father_name) {
+              setFatherName(parsedData.father_name);
+            }
+            if (parsedData.father_job) {
+              setFatherJob(parsedData.father_job);
+            }
+            if (parsedData.father_education) {
+              setFatherEducation(parsedData.father_education);
+            }
+            if (parsedData.father_income) {
+              setFatherIncome(parsedData.father_income);
+            }
+            if (parsedData.father_status) {
+              setFatherStatus(parsedData.father_status);
+            }
+            if (parsedData.mother_name) {
+              setMotherName(parsedData.mother_name);
+            }
+            if (parsedData.mother_job) {
+              setMotherJob(parsedData.mother_job);
+            }
+            if (parsedData.mother_education) {
+              setMotherEducation(parsedData.mother_education);
+            }
+            if (parsedData.mother_income) {
+              setMotherIncome(parsedData.mother_income);
+            }
+            if (parsedData.mother_status) {
+              setMotherStatus(parsedData.mother_status);
+            }
+          } catch (error) {
+            console.error('❌ Error parsing edit data:', error);
+          }
+        }
+      }
+    }
+  }, [searchParams]);
 
   // Fetch jobs, incomes, and educations on component mount
   useEffect(() => {
@@ -122,12 +204,14 @@ export default function ParentsPage() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <Link href="/candidate" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
+        <Link href={isEditMode ? "/summary" : "/candidate"} className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
             <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </Link>
-        <h1 className="text-base font-medium text-gray-800">Parents</h1>
+        <h1 className="text-base font-medium text-gray-800">
+          {isEditMode ? 'Edit Parents Data' : 'Parents'}
+        </h1>
       </header>
 
       {/* Main area with side gutters */}
@@ -136,6 +220,17 @@ export default function ParentsPage() {
 
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
+            {isEditMode && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                <div className="flex items-center">
+                  <svg className="w-4 h-4 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                  </svg>
+                  <span className="text-sm text-blue-800 font-medium">Edit Mode</span>
+                </div>
+                <p className="text-xs text-blue-600 mt-1">You are editing existing parents data from summary page</p>
+              </div>
+            )}
             <form className="space-y-5">
               {/* Registration Date */}
               <div>
@@ -582,10 +677,10 @@ export default function ParentsPage() {
                 </Link>
 
                 <Link
-                  href="/summary"
+                  href={isEditMode ? "/summary" : "/summary"}
                   className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
                 >
-                  Save & Next
+                  {isEditMode ? 'Save & Back to Summary' : 'Save & Next'}
                 </Link>
               </div>
             </form>

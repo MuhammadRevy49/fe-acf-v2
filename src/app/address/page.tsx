@@ -299,12 +299,42 @@ export default function AddressPage() {
     const fetchCities = async (provinceId: string) => {
         setLoading(prev => ({ ...prev, cities: true }));
         try {
+            console.log('🔥 Fetching cities for province:', provinceId);
+            
+            // Check if provinceId is valid
+            if (!provinceId || provinceId.trim() === '') {
+                console.log('⚠️ Invalid provinceId, skipping cities fetch');
+                setCities([]);
+                return;
+            }
+            
             const data = await fetchCitiesDirect(provinceId);
-            if (data.statusCode === 200 && data.data) {
-                setCities(data.data);
+            console.log('🔥 Cities API response:', data);
+            
+            if (data && data.statusCode === 200 && data.data && Array.isArray(data.data)) {
+                // Filter cities by province_id as fallback
+                const filteredCities = data.data.filter((city: City) => {
+                    const cityProvinceId = city.province_id?.toString();
+                    const matches = cityProvinceId === provinceId;
+                    console.log(`🔥 City ${city.city} (province_id: ${cityProvinceId}) matches ${provinceId}: ${matches}`);
+                    return matches;
+                });
+                
+                console.log('🔥 Filtered cities:', filteredCities);
+                setCities(filteredCities);
+            } else if (data && data.statusCode === 500) {
+                console.log('⚠️ Cities API returned 500 error, setting empty array');
+                console.log('⚠️ Error details:', data.message || data.error);
+                setCities([]);
+            } else {
+                console.log('⚠️ Invalid cities API response, setting empty array');
+                console.log('⚠️ Response data:', data);
+                setCities([]);
             }
         } catch (error) {
-            console.error('Error fetching cities:', error);
+            console.error('❌ Error fetching cities:', error);
+            console.log('⚠️ Setting empty cities array due to error');
+            setCities([]);
         }
         setLoading(prev => ({ ...prev, cities: false }));
     };
@@ -312,12 +342,42 @@ export default function AddressPage() {
     const fetchDistricts = async (cityId: string) => {
         setLoading(prev => ({ ...prev, districts: true }));
         try {
+            console.log('🔥 Fetching districts for city:', cityId);
+            
+            // Check if cityId is valid
+            if (!cityId || cityId.trim() === '') {
+                console.log('⚠️ Invalid cityId, skipping districts fetch');
+                setDistricts([]);
+                return;
+            }
+            
             const data = await fetchDistrictsDirect(cityId);
-            if (data.statusCode === 200 && data.data) {
-                setDistricts(data.data);
+            console.log('🔥 Districts API response:', data);
+            
+            if (data && data.statusCode === 200 && data.data && Array.isArray(data.data)) {
+                // Filter districts by city_id as fallback
+                const filteredDistricts = data.data.filter((district: District) => {
+                    const districtCityId = district.city_id?.toString();
+                    const matches = districtCityId === cityId;
+                    console.log(`🔥 District ${district.district} (city_id: ${districtCityId}) matches ${cityId}: ${matches}`);
+                    return matches;
+                });
+                
+                console.log('🔥 Filtered districts:', filteredDistricts);
+                setDistricts(filteredDistricts);
+            } else if (data && data.statusCode === 500) {
+                console.log('⚠️ Districts API returned 500 error, setting empty array');
+                console.log('⚠️ Error details:', data.message || data.error);
+                setDistricts([]);
+            } else {
+                console.log('⚠️ Invalid districts API response, setting empty array');
+                console.log('⚠️ Response data:', data);
+                setDistricts([]);
             }
         } catch (error) {
-            console.error('Error fetching districts:', error);
+            console.error('❌ Error fetching districts:', error);
+            console.log('⚠️ Setting empty districts array due to error');
+            setDistricts([]);
         }
         setLoading(prev => ({ ...prev, districts: false }));
     };
@@ -325,12 +385,42 @@ export default function AddressPage() {
     const fetchSubdistricts = async (districtId: string) => {
         setLoading(prev => ({ ...prev, subdistricts: true }));
         try {
+            console.log('🔥 Fetching subdistricts for district:', districtId);
+            
+            // Check if districtId is valid
+            if (!districtId || districtId.trim() === '') {
+                console.log('⚠️ Invalid districtId, skipping subdistricts fetch');
+                setSubdistricts([]);
+                return;
+            }
+            
             const data = await fetchSubdistrictsDirect(districtId);
-            if (data.statusCode === 200 && data.data) {
-                setSubdistricts(data.data);
+            console.log('🔥 Subdistricts API response:', data);
+            
+            if (data && data.statusCode === 200 && data.data && Array.isArray(data.data)) {
+                // Filter subdistricts by district_id as fallback
+                const filteredSubdistricts = data.data.filter((subdistrict: Subdistrict) => {
+                    const subdistrictDistrictId = subdistrict.district_id?.toString();
+                    const matches = subdistrictDistrictId === districtId;
+                    console.log(`🔥 Subdistrict ${subdistrict.subdistrict} (district_id: ${subdistrictDistrictId}) matches ${districtId}: ${matches}`);
+                    return matches;
+                });
+                
+                console.log('🔥 Filtered subdistricts:', filteredSubdistricts);
+                setSubdistricts(filteredSubdistricts);
+            } else if (data && data.statusCode === 500) {
+                console.log('⚠️ Subdistricts API returned 500 error, setting empty array');
+                console.log('⚠️ Error details:', data.message || data.error);
+                setSubdistricts([]);
+            } else {
+                console.log('⚠️ Invalid subdistricts API response, setting empty array');
+                console.log('⚠️ Response data:', data);
+                setSubdistricts([]);
             }
         } catch (error) {
-            console.error('Error fetching subdistricts:', error);
+            console.error('❌ Error fetching subdistricts:', error);
+            console.log('⚠️ Setting empty subdistricts array due to error');
+            setSubdistricts([]);
         }
         setLoading(prev => ({ ...prev, subdistricts: false }));
     };
@@ -368,7 +458,7 @@ export default function AddressPage() {
         <div className="min-h-screen flex flex-col bg-white">
             {/* Top bar */}
             <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <Link href="/candidate" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
+                <Link href={isEditMode ? "/summary" : "/candidate"} className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
                     <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
@@ -574,7 +664,7 @@ export default function AddressPage() {
 
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
-                                <Link href="/candidate" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
+                                <Link href={isEditMode ? "/summary" : "/candidate"} className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
                                         <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                                     </svg>
@@ -589,7 +679,7 @@ export default function AddressPage() {
                                 </button>
 
                                 <Link
-                                    href="/parents"
+                                    href={isEditMode ? "/summary" : "/parents"}
                                     className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-white text-sm font-medium ${isFormValid()
                                             ? 'bg-blue-600 hover:bg-blue-700'
                                             : 'bg-gray-400 cursor-not-allowed'
@@ -601,7 +691,7 @@ export default function AddressPage() {
                                         }
                                     }}
                                 >
-                                    Save & Next
+                                    {isEditMode ? 'Save & Back to Summary' : 'Save & Next'}
                                 </Link>
                             </div>
                         </form>

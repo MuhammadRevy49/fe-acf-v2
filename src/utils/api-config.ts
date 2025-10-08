@@ -1445,15 +1445,77 @@ export const fetchSubdistrictsDirect = async (districtId: string) => {
       throw new Error('No access token found');
     }
     
-    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/subdistrict?districtId=${districtId}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'access-token': accessToken
-      },
-      mode: 'cors'
-    });
+    // Try different parameter names and endpoints that the API might expect
+    let response;
+    let lastError;
+    
+    // Try 1: sub_district with district_id parameter (correct endpoint)
+    try {
+      console.log('🔥 Trying sub_district with district_id parameter...');
+      response = await fetch(`${API_BASE_URL}/api/eduhub/v1/sub_district?district_id=${districtId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'access-token': accessToken
+        },
+        mode: 'cors'
+      });
+      
+      if (response.ok) {
+        console.log('✅ Subdistricts API success with sub_district endpoint');
+      } else {
+        throw new Error(`Failed with sub_district: ${response.status}`);
+      }
+    } catch (error1) {
+      console.log('⚠️ district_id parameter failed, trying districtId...');
+      lastError = error1;
+      
+      // Try 2: sub_district with districtId parameter
+      try {
+        response = await fetch(`${API_BASE_URL}/api/eduhub/v1/sub_district?districtId=${districtId}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'access-token': accessToken
+          },
+          mode: 'cors'
+        });
+        
+        if (response.ok) {
+          console.log('✅ Subdistricts API success with sub_district and districtId parameter');
+        } else {
+          throw new Error(`Failed with sub_district districtId: ${response.status}`);
+        }
+      } catch (error2) {
+        console.log('⚠️ districtId parameter failed, trying subdistrict endpoint...');
+        lastError = error2;
+        
+        // Try 3: subdistricts (plural) with district_id parameter as fallback
+        try {
+          response = await fetch(`${API_BASE_URL}/api/eduhub/v1/subdistricts?district_id=${districtId}`, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'access-token': accessToken
+            },
+            mode: 'cors'
+          });
+          
+          if (response.ok) {
+            console.log('✅ Subdistricts API success with subdistricts fallback endpoint');
+          } else {
+            throw new Error(`Failed with subdistricts fallback: ${response.status}`);
+          }
+        } catch (error3) {
+          console.log('⚠️ All subdistricts endpoints failed');
+          lastError = error3;
+          throw lastError;
+        }
+      }
+    }
     
     if (!response.ok) {
       const errorText = await response.text();

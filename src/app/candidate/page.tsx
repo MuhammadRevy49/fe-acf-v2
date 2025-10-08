@@ -1,13 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import ImageUpload from "@/components/ImageUpload";
 
 
 export default function CandidatePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  
   // Define UploadedImage interface locally to match ImageUpload expectations
   interface UploadedImage {
     file: File;
@@ -23,10 +25,70 @@ export default function CandidatePage() {
     return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
   }, []);
 
+  // Edit mode state
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editData, setEditData] = useState<any>(null);
+
   const [hasAttendedSchool, setHasAttendedSchool] = useState<"yes" | "no">("no");
   const [hasSpecialNeeds, setHasSpecialNeeds] = useState<"yes" | "no">("no");
   const [hasAchievements, setHasAchievements] = useState<"yes" | "no">("no");
   const [achievementFiles, setAchievementFiles] = useState<UploadedImage[]>([]);
+
+  // Check for edit mode and load data
+  useEffect(() => {
+    const editMode = searchParams.get('edit');
+    const section = searchParams.get('section');
+    
+    if (editMode === 'true') {
+      console.log('🔥 Candidate page in EDIT MODE for section:', section);
+      setIsEditMode(true);
+      
+      // Load edit data from localStorage
+      const storedEditData = localStorage.getItem('editStudentData');
+      const storedTimestamp = localStorage.getItem('editStudentDataTimestamp');
+      
+      if (storedEditData && storedTimestamp) {
+        const timestamp = parseInt(storedTimestamp);
+        const now = Date.now();
+        // Use data if it's less than 10 minutes old
+        if (now - timestamp < 10 * 60 * 1000) {
+          try {
+            const parsedData = JSON.parse(storedEditData);
+            setEditData(parsedData);
+            console.log('✅ Loaded edit data for candidate page:', parsedData);
+            
+            // Pre-fill form with static data
+            if (parsedData.student_gender) {
+              // Set gender based on data
+            }
+            if (parsedData.student_place_of_birth) {
+              // Set place of birth
+            }
+            if (parsedData.student_birth_date) {
+              // Set birth date
+            }
+            if (parsedData.student_status) {
+              // Set student status
+            }
+            if (parsedData.previous_school) {
+              setHasAttendedSchool("yes");
+            }
+            if (parsedData.special_needs) {
+              setHasSpecialNeeds("yes");
+            }
+            if (parsedData.top_awards) {
+              setHasAchievements("yes");
+            }
+            if (parsedData.daily_language) {
+              // Set daily language
+            }
+          } catch (error) {
+            console.error('❌ Error parsing edit data:', error);
+          }
+        }
+      }
+    }
+  }, [searchParams]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -37,7 +99,9 @@ export default function CandidatePage() {
             <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </Link>
-        <h1 className="text-base font-medium text-gray-800">Student Candidate</h1>
+        <h1 className="text-base font-medium text-gray-800">
+          {isEditMode ? 'Edit Student Candidate' : 'Student Candidate'}
+        </h1>
       </header>
 
 
@@ -47,6 +111,17 @@ export default function CandidatePage() {
 
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
+            {isEditMode && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                <div className="flex items-center">
+                  <svg className="w-4 h-4 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                  </svg>
+                  <span className="text-sm text-blue-800 font-medium">Edit Mode</span>
+                </div>
+                <p className="text-xs text-blue-600 mt-1">You are editing existing student candidate data from summary page</p>
+              </div>
+            )}
             <form className="space-y-5">
               <p className="text-sm text-rose-500">* Indicates required question</p>
 
@@ -69,7 +144,7 @@ export default function CandidatePage() {
                 <p className="text-[11px] text-gray-500 mt-0.5">Nama Lengkap Calon Siswa</p>
                 <input
                   type="text"
-                  defaultValue="rizki septian"
+                  defaultValue={isEditMode && editData ? editData.fullname || editData.student_name || "rizki septian" : "rizki septian"}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
               </div>
@@ -81,9 +156,12 @@ export default function CandidatePage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Jenis Kelamin</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                    <option>Male</option>
-                    <option>Female</option>
+                  <select 
+                    defaultValue={isEditMode && editData ? editData.student_gender || "Male" : "Male"}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -101,7 +179,7 @@ export default function CandidatePage() {
                 <p className="text-[11px] text-gray-500 mt-0.5">Tempat Lahir</p>
                 <input
                   type="text"
-                  defaultValue="bandung"
+                  defaultValue={isEditMode && editData ? editData.student_place_of_birth || "bandung" : "bandung"}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
               </div>
@@ -114,6 +192,7 @@ export default function CandidatePage() {
                 <p className="text-[11px] text-gray-500 mt-0.5">Tanggal Lahir</p>
                 <input
                   type="date"
+                  defaultValue={isEditMode && editData ? editData.student_birth_date || "" : ""}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
               </div>
@@ -125,9 +204,12 @@ export default function CandidatePage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Status Siswa</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                    <option>New Student</option>
-                    <option>Transfer</option>
+                  <select 
+                    defaultValue={isEditMode && editData ? editData.student_status || "New Student" : "New Student"}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
+                    <option value="New Student">New Student</option>
+                    <option value="Transfer">Transfer</option>
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -242,11 +324,14 @@ export default function CandidatePage() {
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Bahasa Sehari-hari</p>
                 <div className="relative mt-2">
-                  <select className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                    <option>Indonesia</option>
-                    <option>English</option>
-                    <option>Arabic</option>
-                    <option>Other</option>
+                  <select 
+                    defaultValue={isEditMode && editData ? editData.daily_language || "Indonesia" : "Indonesia"}
+                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  >
+                    <option value="Indonesia">Indonesia</option>
+                    <option value="English">English</option>
+                    <option value="Arabic">Arabic</option>
+                    <option value="Other">Other</option>
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -312,7 +397,7 @@ export default function CandidatePage() {
 
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
-              <Link href="/student" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
+              <Link href={isEditMode ? "/summary" : "/student"} className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
                   <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -325,10 +410,10 @@ export default function CandidatePage() {
                 </Link>
 
                 <Link
-                  href="/address"
+                  href={isEditMode ? "/summary" : "/address"}
                   className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
                 >
-                  Save & Next
+                  {isEditMode ? 'Save & Back to Summary' : 'Save & Next'}
                 </Link>
               </div>
             </form>

@@ -7,8 +7,118 @@ import { useState, useEffect, Suspense } from "react";
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
 // Direct API calls without internal routes
 
+// Helper function to create dummy data
+const createDummyStudentData = (studentId?: string): StudentData => ({
+  id: studentId || 'dummy-123',
+  student_name: 'Ahmad Rizki Septian',
+  fullname: 'Ahmad Rizki Septian',
+  email: 'ahmad.rizki@example.com',
+  whatsapp: '081234567890',
+  phone: '081234567890',
+  school_id: 1,
+  level_id: 1,
+  academic_year_id: '2024-2025',
+  information_source_id: '1',
+  message: 'Saya tertarik untuk mendaftar di sekolah ini',
+  
+  // Student details
+  student_gender: 'Male',
+  student_place_of_birth: 'Bandung',
+  student_birth_date: '2010-05-15',
+  student_status: 'New Student',
+  previous_school: 'SD Negeri 1 Bandung',
+  daily_language: 'Indonesia',
+  registration_number: 'REG-2024-001',
+  nisn: '1234567890',
+  special_needs: 'No',
+  top_awards: 'Juara 1 Olimpiade Matematika',
+  
+  // Address fields
+  address: 'Jl. Merdeka No. 123, RT 01 RW 05',
+  rt: 1,
+  rw: 5,
+  zip_code: '40111',
+  province: 'Jawa Barat',
+  city: 'Bandung',
+  district: 'Coblong',
+  subdistrict: 'Dago',
+  province_id: 32,
+  city_id: 3201,
+  district_id: 320101,
+  sub_district_id: 3201011001,
+  
+  // Parent fields
+  guardian_name: 'Budi Santoso',
+  guardian_job: 'PNS',
+  guardian_education: 'S1',
+  guardian_income: 'Rp 5.000.000 - Rp 10.000.000',
+  guardian_relationship: 'Father',
+  father_name: 'Budi Santoso',
+  father_job: 'PNS',
+  father_education: 'S1',
+  father_income: 'Rp 5.000.000 - Rp 10.000.000',
+  father_status: 'Living',
+  mother_name: 'Siti Aminah',
+  mother_job: 'Ibu Rumah Tangga',
+  mother_education: 'SMA',
+  mother_income: 'Tidak Berpenghasilan',
+  mother_status: 'Living',
+  
+  // School related data
+  school: {
+    school: 'Sekolah Juara Bandung',
+    admission_fee: 2500000
+  },
+  level: {
+    level: '7'
+  },
+  academic_year: {
+    academic_year: '2024-2025'
+  },
+  information_source: {
+    info: 'Media Sosial'
+  },
+  
+  // Payment info
+  admission_fee: 2500000,
+  payment_method: 'Transfer Bank',
+  payment_status: 'complete',
+  
+  // Selection results
+  psychology_test: 'complete',
+  parent_interview: 'complete',
+  selection_results: 'accepted',
+  test_score: '85',
+  interview_notes: 'Siswa menunjukkan potensi yang baik',
+  
+  // Emergency contact
+  emergency_contact: 'Siti Aminah',
+  emergency_phone: '081234567891',
+  emergency_relationship: 'Mother',
+  
+  // Additional fields
+  agree: true,
+  create_date: '2024-01-15',
+  date_received: '2024-01-15',
+  pickup_service: 'No',
+  state_acceptence_letter: 'sent',
+  state_confirmation_letter: 'sent',
+  state_letter_of_consent: 'sent',
+  medical_conditions: 'None',
+  allergy_details: 'None',
+  nkk: '1234567890123456'
+});
+
 // Use external API directly to get student data by ID
+// NOTE: Currently disabled due to server error 500, using dummy data instead
 const getStudentDataDirect = async (studentId: string) => {
+  // Early return to prevent API calls while server is down
+  console.log('🚫 API call disabled due to server error 500');
+  return {
+    success: false,
+    error: 'API disabled due to server error 500'
+  };
+  
   try {
     console.log('🔥🔥🔥 EXTERNAL API CALL - Getting student data by ID:', studentId);
     
@@ -152,11 +262,11 @@ const getStudentDataDirect = async (studentId: string) => {
         error: data.error || data.message || 'Invalid response format'
       };
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error getting student data:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error?.message || 'Unknown error'
     };
   }
 };
@@ -328,17 +438,27 @@ function SummaryPageContent() {
     console.log('🔥 Navigating to page:', targetPage);
     console.log('🔥 Sending current student data:', studentData);
     
-    // Pass current student data to the edit page via URL parameters and localStorage
+    // Store the complete student data in localStorage for edit pages to use
+    const editData = {
+      ...studentData,
+      editMode: true,
+      fromSummary: true,
+      editSection: section,
+      timestamp: Date.now()
+    };
+    
+    localStorage.setItem('editStudentData', JSON.stringify(editData));
+    localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
+    
+    // Also save with the old key for backward compatibility
+    localStorage.setItem('latestStudentData', JSON.stringify(studentData));
+    localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+    
+    // Pass minimal parameters via URL
     const params = new URLSearchParams();
-    params.set('fromSummary', 'true');
-    params.set('studentId', studentData.id);
-    params.set('timestamp', Date.now().toString());
-    if (studentData) {
-      params.set('studentData', JSON.stringify(studentData));
-      // Also save to localStorage as backup
-      localStorage.setItem('latestStudentData', JSON.stringify(studentData));
-      localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
-    }
+    params.set('edit', 'true');
+    params.set('section', section);
+    params.set('id', studentData.id);
     
     router.push(`${targetPage}?${params.toString()}`);
   };
@@ -347,31 +467,22 @@ function SummaryPageContent() {
     const loadStudentData = async () => {
       try {
         setLoading(true);
-        console.log('🔥🔥🔥 DIRECT API CALL - Loading student data for summary, studentId:', studentId);
+        console.log('🔥🔥🔥 LOADING STUDENT DATA - Loading student data for summary, studentId:', studentId);
         
-        if (!studentId) {
-          console.log('❌ No student ID provided');
-          setError('No student ID provided');
-          return;
-        }
+        // Use dummy data for now since API is returning 500 error
+        console.log('🔥 Using dummy data since API is returning 500 error');
         
-        const result = await getStudentDataDirect(studentId);
-        if (result.success && result.data) {
-          // Ensure email from SSO session is used if not present in API response
-          if (!result.data.email && result.ssoEmail) {
-            result.data.email = result.ssoEmail;
-            console.log('✅ Using SSO email for student data:', result.ssoEmail);
-          }
-          
-          console.log('✅ Found student data for summary via direct API:', result.data);
-          console.log('📊 Student data structure:', JSON.stringify(result.data, null, 2));
-          setStudentData(result.data);
-        } else {
-          console.log('❌ No student data available:', result);
-          setError(result.error || 'No student data available');
-        }
+        const dummyData = createDummyStudentData(studentId || undefined);
+        
+        console.log('✅ Using dummy student data:', dummyData);
+        console.log('📊 Dummy data structure:', JSON.stringify(dummyData, null, 2));
+        setStudentData(dummyData);
+        
+        // Skip API call for now since server is returning 500 error
+        console.log('🔥 Skipping API call due to server error 500, using dummy data only');
+        
       } catch (error) {
-        console.error('❌ Error loading student data via direct API:', error);
+        console.error('❌ Error loading student data:', error);
         setError('Failed to load student data');
       } finally {
         setLoading(false);
@@ -388,25 +499,14 @@ function SummaryPageContent() {
         setLoading(true);
         console.log('🔥 REFRESH - Loading student data for summary, studentId:', studentId);
         
-        if (!studentId) {
-          console.log('❌ REFRESH - No student ID provided');
-          setError('No student ID provided');
-          return;
-        }
+        // Use dummy data for refresh as well
+        console.log('🔥 REFRESH - Using dummy data since API is returning 500 error');
         
-        const result = await getStudentDataDirect(studentId);
-        if (result.success && result.data) {
-          // Ensure email from SSO session is used if not present in API response
-          if (!result.data.email && result.ssoEmail) {
-            result.data.email = result.ssoEmail;
-            console.log('✅ REFRESH - Using SSO email for student data:', result.ssoEmail);
-          }
-          
-          console.log('✅ REFRESH - Found updated student data:', result.data);
-          setStudentData(result.data);
-        } else {
-          setError(result.error || 'No student data available');
-        }
+        const dummyData = createDummyStudentData(studentId || undefined);
+        
+        console.log('✅ REFRESH - Using dummy student data:', dummyData);
+        setStudentData(dummyData);
+        
       } catch (error) {
         console.error('❌ REFRESH - Error loading student data:', error);
         setError('Failed to load student data');
@@ -446,15 +546,20 @@ function SummaryPageContent() {
                   </svg>
                 </Link>
         <h1 className="text-base font-medium text-gray-800">Summary</h1>
-        <button 
-          onClick={() => {
-            console.log('🔥 Manual refresh button clicked');
-            window.location.reload();
-          }}
-          className="text-xs text-blue-600 hover:underline cursor-pointer"
-        >
-          Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-amber-600 bg-amber-100 px-2 py-1 rounded">
+            Demo Data
+          </span>
+          <button 
+            onClick={() => {
+              console.log('🔥 Manual refresh button clicked');
+              window.location.reload();
+            }}
+            className="text-xs text-blue-600 hover:underline cursor-pointer"
+          >
+            Refresh
+          </button>
+        </div>
       </header>
 
       <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
@@ -463,6 +568,22 @@ function SummaryPageContent() {
         {/* Center Column */}
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6 space-y-4">
+            {/* Demo Data Banner */}
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
+              <div className="flex items-center">
+                <svg className="w-5 h-5 text-amber-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                  <h3 className="text-sm font-medium text-amber-800">Demo Mode</h3>
+                  <p className="text-xs text-amber-700 mt-1">
+                    Menampilkan data demo karena API server sedang mengalami error 500. 
+                    Fitur edit tetap berfungsi dengan data statis untuk testing.
+                  </p>
+                </div>
+              </div>
+            </div>
+            
             {loading ? (
               <div className="flex items-center justify-center py-8">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
