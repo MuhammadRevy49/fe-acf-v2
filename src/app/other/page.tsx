@@ -12,28 +12,17 @@ export default function AddressPage() {
         <div className="min-h-screen flex flex-col bg-white">
             {/* Top bar */}
             <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <button
-                    aria-label="Back"
-                    onClick={() => router.back()}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200"
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        className="h-5 w-5 text-gray-700"
-                    >
-                        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                </button>
+                <Link href="/document" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
                 <h1 className="text-base font-medium text-gray-800">Other</h1>
             </header>
 
 
             {/* Main area with side gutters */}
-            <main className="flex-1 grid grid-cols-1 md:grid-cols-3">
+            <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
                 <div className="hidden md:block bg-[#F4F6FA]" />
 
                 <section className="flex justify-center">
@@ -47,7 +36,7 @@ export default function AddressPage() {
                                 <p className="text-[11px] text-gray-500 mt-0.5">Kondisi Medis</p>
                                 <textarea
                                     rows={4}
-                                    placeholder="Your answer"
+                                    placeholder="Masukan kondisi medis"
                                     className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                                 />
                             </div>
@@ -58,7 +47,7 @@ export default function AddressPage() {
                                 <p className="text-[11px] text-gray-500 mt-0.5">Detail Alergi</p>
                                 <textarea
                                     rows={4}
-                                    placeholder="Your answer"
+                                    placeholder="Masukan detail alergi"
                                     className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                                 />
                             </div>
@@ -97,23 +86,11 @@ export default function AddressPage() {
 
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => router.back()}
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50"
-                                    aria-label="Back"
-                                >
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2"
-                                        className="h-4 w-4 text-gray-700"
-                                    >
+                                <Link href="/emergency" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
                                         <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                                     </svg>
-                                </button>
+                                </Link>
 
                                 <Link
                                     href="/summary"
@@ -122,12 +99,6 @@ export default function AddressPage() {
                                     Save
                                 </Link>
 
-                                {/* <button
-                                    type="button"
-                                    className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
-                                >
-                                    Save & Next
-                                </button> */}
                             </div>
                         </form>
                     </div>

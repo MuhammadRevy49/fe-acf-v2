@@ -1,9 +1,29 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { signIn, useSession } from "next-auth/react";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
+export default function LoginPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
 
+  // Handle user creation and access token after SSO login
+  useEffect(() => {
+    // If user is already logged in, redirect to home
+    if (status === 'authenticated' && session?.user) {
+      router.push('/home');
+      return;
+    }
+    
+    // Don't do anything if still loading or not authenticated
+    if (status === 'loading' || status === 'unauthenticated') {
+      return;
+    }
+  }, [status, session, router]);
 
-export default function Home() {
   return (
     <div className="relative min-h-screen">
       {/* Split background */}
@@ -31,21 +51,15 @@ export default function Home() {
         </Link>
       </div>
       <div className="absolute right-1 top-6 z-50">
-        <Link
-          href="https://sharinghappiness.org/profile/898367"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block hover:opacity-80 transition-opacity"
-        >
-          <Image
-            src="/acf1.png"
-            alt="Right logo"
-            width={100}
-            height={100}
-            priority
-            className="cursor-pointer"
-          />
-        </Link>
+        <Image
+          src="/acf1.png"
+          alt="Right logo"
+          width={100}
+          height={100}
+          priority
+          className="cursor-pointer"
+          unoptimized
+        />
       </div>
 
       {/* Centered card */}
@@ -55,14 +69,13 @@ export default function Home() {
           <h1 className="mt-1 text-3xl font-semibold text-gray-900">Sign in</h1>
           <p className="mt-3 text-sm text-gray-400">Enter your email address</p>
 
-          <Link
-            href="/home"
+          <button
+            onClick={() => signIn("google", { callbackUrl: "/home" })}
             className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-700 shadow-sm transition hover:border-gray-300 hover:bg-gray-50 active:bg-gray-100"
           >
-
             <Image src="/google.svg" alt="Google" width={40} height={40} />
             <span className="font-medium">Login with Google</span>
-          </Link>
+          </button>
         </div>
       </div>
 
@@ -73,6 +86,7 @@ export default function Home() {
           <Image src="/ij.png" alt="IJ logo" width={40} height={40} />
         </div>
       </div>
+
     </div>
   );
 }
