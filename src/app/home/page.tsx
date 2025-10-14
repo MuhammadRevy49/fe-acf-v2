@@ -42,7 +42,12 @@ export default function Home() {
         const result = await loginUserNew(userCreateData);
         
         if (result.success) {
-          // User created successfully - access token already logged in loginUserNew
+          if (result.existingUser) {
+            // Silent handling for existing user - no logs needed
+          } else {
+            console.log('✅ New user created successfully');
+          }
+          // User exists or created successfully - access token already logged in loginUserNew
         }
       } catch (error) {
         // Silent error handling

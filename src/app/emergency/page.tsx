@@ -2,10 +2,11 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
+import { getApiUrl, getSsoToken } from '@/utils/api-config';
 
-// const router = useRouter();
-export default function EmergencyPage() {
+// Component that uses useSearchParams
+function EmergencyPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     
@@ -63,11 +64,166 @@ export default function EmergencyPage() {
         }
     }, [searchParams]);
 
+    // Handle form submission
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        console.log('🔥 Emergency form submitted');
+        
+        try {
+            // Prepare updated data for summary page
+            const updatedData = {
+                ...editData,
+                emergency_contact: emergencyName,
+                emergency_phone: numeric,
+                emergency_relationship: emergencyRelationship
+            };
+
+            if (isEditMode) {
+                // In edit mode, update the data to database and go back to summary
+                console.log('🔥 Edit mode - updating emergency data to database and returning to summary');
+                
+                try {
+                    // Get SSO session first
+                    const sessionResponse = await fetch('/api/auth/me');
+                    if (!sessionResponse.ok) {
+                        throw new Error('Failed to get SSO session');
+                    }
+                    
+                    const sessionData = await sessionResponse.json();
+                    const userEmail = sessionData.user?.email;
+                    
+                    if (!userEmail) {
+                        throw new Error('No email found in SSO session');
+                    }
+
+                    // Get auth token
+                    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            email: userEmail,
+                            token: getSsoToken()
+                        }),
+                        mode: 'cors'
+                    });
+                    
+                    if (!authResponse.ok) {
+                        throw new Error(`Auth failed: ${authResponse.status}`);
+                    }
+                    
+                    const authData = await authResponse.json();
+                    const accessToken = authData.data?.token || authData.token;
+                    
+                    if (!accessToken) {
+                        throw new Error('No access token found');
+                    }
+
+                    // Get student ID from editData or URL params as fallback
+                    const studentId = editData?.id || searchParams.get('id') || searchParams.get('id');
+                    
+                    if (!studentId) {
+                        throw new Error('No valid student ID found. Please go back to selection page and try again.');
+                    }
+                    
+                    if (studentId === 'dummy-123') {
+                        throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
+                    }
+                    
+                    console.log('🔥 EMERGENCY - Using student ID:', studentId);
+                    
+                    // Prepare data for API update
+                    const updateData = {
+                        id: studentId, // Required field for API
+                        emergency_contact: emergencyName,
+                        emergency_phone: numeric,
+                        emergency_relationship: emergencyRelationship
+                    };
+
+                    console.log('🔥 Sending emergency update data to API:', updateData);
+
+                    // Call update API with query parameter
+                    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'access-token': accessToken
+                        },
+                        body: JSON.stringify(updateData),
+                        mode: 'cors'
+                    });
+
+                    console.log('🔥 Update API response status:', response.status);
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('❌ Update API error:', errorText);
+                        throw new Error(`Update API error: ${response.status} - ${errorText}`);
+                    }
+
+                    const result = await response.json();
+                    console.log('✅ Emergency data updated successfully:', result);
+
+                    // Save updated data to localStorage for summary page to pick up
+                    const editDataWithTimestamp = {
+                        ...updatedData,
+                        editMode: true,
+                        fromSummary: true,
+                        editSection: 'emergency',
+                        timestamp: Date.now()
+                    };
+                    
+                    localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
+                    localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
+                    
+                    console.log('✅ Updated emergency data saved to localStorage');
+                    
+                    // Show success message
+                    alert('Emergency data updated successfully!');
+                    
+                    // Navigate back to summary
+                    router.push(`/summary?id=${studentId}`);
+                    
+                } catch (error) {
+                    console.error('❌ Error updating emergency data:', error);
+                    alert(`Failed to update emergency data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                }
+                
+            } else {
+                // In create mode, save data and go to next page
+                console.log('🔥 Create mode - saving emergency data and going to next page');
+                
+                // Save the data to localStorage for next pages
+                const createdData = {
+                    ...updatedData,
+                    editMode: false,
+                    fromSummary: false,
+                    timestamp: Date.now()
+                };
+                
+                localStorage.setItem('latestStudentData', JSON.stringify(createdData));
+                localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+                
+                // Navigate to next page
+                router.push('/document');
+            }
+        } catch (error) {
+            console.error('❌ Error in emergency form submission:', error);
+        }
+    };
+
     return (
         <div className="min-h-screen flex flex-col bg-white">
             {/* Top bar */}
             <header className="flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <Link href={isEditMode ? "/summary" : "/parents"} className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
+                <Link 
+                    href={isEditMode ? `/summary?id=${editData?.id || searchParams.get('id')}` : "/parents"} 
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" 
+                    aria-label="Back"
+                >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
                         <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
@@ -96,7 +252,7 @@ export default function EmergencyPage() {
                         )}
                         <p className="text-[13px] text-rose-500 mb-4">* Indicates required question</p>
 
-                        <form className="space-y-5">
+                        <form onSubmit={handleSubmit} className="space-y-5">
 
 
 
@@ -156,7 +312,11 @@ export default function EmergencyPage() {
 
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
-                                <Link href="/document" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
+                                <Link 
+                                    href={isEditMode ? `/summary?id=${editData?.id || searchParams.get('id')}` : "/parents"} 
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
+                                    aria-label="Back"
+                                >
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
                                         <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                                     </svg>
@@ -164,17 +324,18 @@ export default function EmergencyPage() {
 
                                 <button
                                     type="button"
+                                    onClick={() => router.push(isEditMode ? `/summary?id=${editData?.id || searchParams.get('id')}` : '/parents')}
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                                 >
                                     Save
                                 </button>
 
-                                <Link
-                                    href={isEditMode ? "/summary" : "/other"}
+                                <button
+                                    type="submit"
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
                                 >
                                     {isEditMode ? 'Save & Back to Summary' : 'Save & Next'}
-                                </Link>
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -183,5 +344,14 @@ export default function EmergencyPage() {
                 <div className="hidden md:block bg-[#F4F6FA]" />
             </main>
         </div>
+    );
+}
+
+// Main component with Suspense wrapper
+export default function EmergencyPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <EmergencyPageContent />
+        </Suspense>
     );
 }

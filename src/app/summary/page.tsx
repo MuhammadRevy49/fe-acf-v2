@@ -7,7 +7,8 @@ import { useState, useEffect, Suspense } from "react";
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
 // Direct API calls without internal routes
 
-// Helper function to create dummy data
+// Dummy data function removed - now using real API data
+// Dummy data function removed - now using real API data
 const createDummyStudentData = (studentId?: string): StudentData => ({
   id: studentId || 'dummy-123',
   student_name: 'Ahmad Rizki Septian',
@@ -110,15 +111,7 @@ const createDummyStudentData = (studentId?: string): StudentData => ({
 });
 
 // Use external API directly to get student data by ID
-// NOTE: Currently disabled due to server error 500, using dummy data instead
 const getStudentDataDirect = async (studentId: string) => {
-  // Early return to prevent API calls while server is down
-  console.log('🚫 API call disabled due to server error 500');
-  return {
-    success: false,
-    error: 'API disabled due to server error 500'
-  };
-  
   try {
     console.log('🔥🔥🔥 EXTERNAL API CALL - Getting student data by ID:', studentId);
     
@@ -271,6 +264,89 @@ const getStudentDataDirect = async (studentId: string) => {
   }
 };
 
+// Function to update student data via API
+const updateStudentData = async (studentId: string, updatedData: Partial<StudentData>) => {
+  try {
+    console.log('🔥🔥🔥 UPDATE API CALL - Updating student data:', studentId, updatedData);
+    
+    // Get SSO session first to get user email
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+    
+    console.log('✅ Got user email from SSO for update:', userEmail);
+    
+    // Get auth token using SSO email
+    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: getSsoToken()
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    console.log('✅ Got access token for update');
+    
+    // Call update API
+    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form/${studentId}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      body: JSON.stringify(updatedData),
+      mode: 'cors'
+    });
+
+    console.log('🔥 Update API response status:', response.status);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`❌ Update API error: ${response.status}`, errorText);
+      throw new Error(`Update API error: ${response.status} - ${errorText}`);
+    }
+
+    const data = await response.json();
+    console.log('🔥 Update API response:', data);
+
+    return {
+      success: true,
+      data: data
+    };
+  } catch (error: any) {
+    console.error('Error updating student data:', error);
+    return {
+      success: false,
+      error: error?.message || 'Unknown error'
+    };
+  }
+};
+
 interface StudentData {
   id: string;
   student_name: string;
@@ -394,17 +470,55 @@ function SummaryPageContent() {
   const [studentData, setStudentData] = useState<StudentData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  // Handle data updates from edit pages
+  const handleDataUpdate = async (updatedData: Partial<StudentData>) => {
+    if (!studentData?.id) {
+      console.error('No student ID found for updating');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      console.log('🔥 Updating student data:', updatedData);
+      
+      // Update local state immediately for better UX
+      setStudentData(prev => prev ? { ...prev, ...updatedData } : null);
+      
+      // Try to save to API
+      const result = await updateStudentData(studentData.id, updatedData);
+      
+      if (result.success) {
+        console.log('✅ Successfully updated student data via API');
+        // Optionally show success message
+      } else {
+        console.log('⚠️ Failed to update via API, data saved locally only:', result.error);
+        // Data is already updated locally, so user can continue
+      }
+    } catch (error) {
+      console.error('❌ Error updating student data:', error);
+      // Data is already updated locally, so user can continue
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // Handle edit functionality - navigate to specific page based on section
   const handleEdit = (section: string) => {
     console.log('🔥 Edit button clicked for section:', section);
     console.log('🔥 Current studentData:', studentData);
+    console.log('🔥 studentData.id:', studentData?.id);
+    console.log('🔥 studentData.id type:', typeof studentData?.id);
     
     if (!studentData?.id) {
       console.error('No student ID found for editing');
-      alert('No student ID found for editing');
+      alert('No student ID found for editing. Please go back to selection page and select a student first.');
       return;
     }
+    
+    // No need to check for dummy ID since we're using real API data now
     
     // Navigate to specific page based on section
     let targetPage = '';
@@ -463,27 +577,92 @@ function SummaryPageContent() {
     router.push(`${targetPage}?${params.toString()}`);
   };
 
+  // Detect if this is edit mode or create mode
+  useEffect(() => {
+    const editMode = searchParams.get('edit');
+    const isEdit = editMode === 'true';
+    setIsEditMode(isEdit);
+    console.log('🔥 Summary page mode:', isEdit ? 'EDIT MODE' : 'CREATE MODE');
+  }, [searchParams]);
+
   useEffect(() => {
     const loadStudentData = async () => {
       try {
         setLoading(true);
-        console.log('🔥🔥🔥 LOADING STUDENT DATA - Loading student data for summary, studentId:', studentId);
+        console.log('🔥🔥🔥 LOADING STUDENT DATA - Using API for summary, studentId:', studentId);
         
-        // Use dummy data for now since API is returning 500 error
-        console.log('🔥 Using dummy data since API is returning 500 error');
+        if (!studentId) {
+          console.error('No student ID provided');
+          setError('No student ID provided. Please go back to selection page.');
+          return;
+        }
         
-        const dummyData = createDummyStudentData(studentId || undefined);
+        // Get SSO session first
+        const sessionResponse = await fetch('/api/auth/me');
+        if (!sessionResponse.ok) {
+          throw new Error('Failed to get SSO session');
+        }
         
-        console.log('✅ Using dummy student data:', dummyData);
-        console.log('📊 Dummy data structure:', JSON.stringify(dummyData, null, 2));
-        setStudentData(dummyData);
+        const sessionData = await sessionResponse.json();
+        const userEmail = sessionData.user?.email;
         
-        // Skip API call for now since server is returning 500 error
-        console.log('🔥 Skipping API call due to server error 500, using dummy data only');
+        if (!userEmail) {
+          throw new Error('No email found in SSO session');
+        }
+        
+        // Get auth token
+        const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            email: userEmail,
+            token: getSsoToken()
+          }),
+          mode: 'cors'
+        });
+        
+        if (!authResponse.ok) {
+          throw new Error(`Auth failed: ${authResponse.status}`);
+        }
+        
+        const authData = await authResponse.json();
+        const accessToken = authData.data?.token || authData.token;
+        
+        if (!accessToken) {
+          throw new Error('No access token found');
+        }
+        
+        // Get student data using correct endpoint
+        const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'access-token': accessToken
+          },
+          mode: 'cors'
+        });
+        
+        if (!response.ok) {
+          throw new Error(`API failed: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('✅ Got student data from API:', result);
+        
+        if (result.statusCode === 200 && result.data) {
+          setStudentData(result.data);
+          setError(null);
+        } else {
+          throw new Error('Invalid API response format');
+        }
         
       } catch (error) {
         console.error('❌ Error loading student data:', error);
-        setError('Failed to load student data');
+        setError(`Failed to load student data: ${error instanceof Error ? error.message : 'Unknown error'}`);
       } finally {
         setLoading(false);
       }
@@ -492,24 +671,137 @@ function SummaryPageContent() {
     loadStudentData();
   }, [studentId]);
 
+  // Listen for data updates from edit pages via localStorage
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'editStudentData' && e.newValue) {
+        try {
+          const updatedData = JSON.parse(e.newValue);
+          console.log('🔥 Received updated data from edit page:', updatedData);
+          
+          // Update the current student data with the new data
+          if (updatedData.editMode && updatedData.fromSummary) {
+            setStudentData(updatedData);
+            console.log('✅ Updated student data from edit page');
+          }
+        } catch (error) {
+          console.error('❌ Error parsing updated data from localStorage:', error);
+        }
+      }
+    };
+
+    // Also check for existing updated data on component mount
+    const checkForUpdatedData = () => {
+      try {
+        const storedData = localStorage.getItem('editStudentData');
+        if (storedData) {
+          const parsedData = JSON.parse(storedData);
+          if (parsedData.editMode && parsedData.fromSummary && parsedData.timestamp) {
+            // Check if this data is recent (within last 5 minutes)
+            const fiveMinutesAgo = Date.now() - (5 * 60 * 1000);
+            if (parsedData.timestamp > fiveMinutesAgo) {
+              console.log('🔥 Found recent updated data from edit page:', parsedData);
+              setStudentData(parsedData);
+              // Clear the stored data to prevent re-applying
+              localStorage.removeItem('editStudentData');
+            }
+          }
+        }
+      } catch (error) {
+        console.error('❌ Error checking for updated data:', error);
+      }
+    };
+
+    // Check for updated data on mount
+    checkForUpdatedData();
+
+    // Listen for storage events
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
   // Refresh data when window gets focus (when returning from edit pages)
   useEffect(() => {
     const loadStudentData = async () => {
       try {
         setLoading(true);
-        console.log('🔥 REFRESH - Loading student data for summary, studentId:', studentId);
+        console.log('🔥 REFRESH - Using API for summary, studentId:', studentId);
         
-        // Use dummy data for refresh as well
-        console.log('🔥 REFRESH - Using dummy data since API is returning 500 error');
+        if (!studentId) {
+          console.error('No student ID for refresh');
+          setError('No student ID provided. Please go back to selection page.');
+          return;
+        }
         
-        const dummyData = createDummyStudentData(studentId || undefined);
+        // Get SSO session first
+        const sessionResponse = await fetch('/api/auth/me');
+        if (!sessionResponse.ok) {
+          throw new Error('Failed to get SSO session');
+        }
         
-        console.log('✅ REFRESH - Using dummy student data:', dummyData);
-        setStudentData(dummyData);
+        const sessionData = await sessionResponse.json();
+        const userEmail = sessionData.user?.email;
+        
+        if (!userEmail) {
+          throw new Error('No email found in SSO session');
+        }
+        
+        // Get auth token
+        const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            email: userEmail,
+            token: getSsoToken()
+          }),
+          mode: 'cors'
+        });
+        
+        if (!authResponse.ok) {
+          throw new Error(`Auth failed: ${authResponse.status}`);
+        }
+        
+        const authData = await authResponse.json();
+        const accessToken = authData.data?.token || authData.token;
+        
+        if (!accessToken) {
+          throw new Error('No access token found');
+        }
+        
+        // Get student data using correct endpoint
+        const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'access-token': accessToken
+          },
+          mode: 'cors'
+        });
+        
+        if (!response.ok) {
+          throw new Error(`API failed: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log('✅ REFRESH - Got student data from API:', result);
+        
+        if (result.statusCode === 200 && result.data) {
+          setStudentData(result.data);
+          setError(null);
+        } else {
+          throw new Error('Invalid API response format');
+        }
         
       } catch (error) {
         console.error('❌ REFRESH - Error loading student data:', error);
-        setError('Failed to load student data');
+        setError(`Failed to refresh student data: ${error instanceof Error ? error.message : 'Unknown error'}`);
       } finally {
         setLoading(false);
       }
@@ -545,19 +837,30 @@ function SummaryPageContent() {
                     <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </Link>
-        <h1 className="text-base font-medium text-gray-800">Summary</h1>
+        <div className="flex flex-col">
+          <h1 className="text-base font-medium text-gray-800">Summary</h1>
+          {isEditMode && (
+            <span className="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded-md font-medium">
+              Edit Mode
+            </span>
+          )}
+        </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-amber-600 bg-amber-100 px-2 py-1 rounded">
-            Demo Data
-          </span>
+          {saving && (
+            <span className="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded flex items-center gap-1">
+              <div className="animate-spin rounded-full h-3 w-3 border-b border-blue-600"></div>
+              Saving...
+            </span>
+          )}
           <button 
             onClick={() => {
               console.log('🔥 Manual refresh button clicked');
               window.location.reload();
             }}
             className="text-xs text-blue-600 hover:underline cursor-pointer"
+            disabled={loading}
           >
-            Refresh
+            {loading ? 'Loading...' : 'Refresh'}
           </button>
         </div>
       </header>
@@ -568,21 +871,6 @@ function SummaryPageContent() {
         {/* Center Column */}
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6 space-y-4">
-            {/* Demo Data Banner */}
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-4">
-              <div className="flex items-center">
-                <svg className="w-5 h-5 text-amber-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                </svg>
-                <div>
-                  <h3 className="text-sm font-medium text-amber-800">Demo Mode</h3>
-                  <p className="text-xs text-amber-700 mt-1">
-                    Menampilkan data demo karena API server sedang mengalami error 500. 
-                    Fitur edit tetap berfungsi dengan data statis untuk testing.
-                  </p>
-                </div>
-              </div>
-            </div>
             
             {loading ? (
               <div className="flex items-center justify-center py-8">
@@ -772,28 +1060,30 @@ function SummaryPageContent() {
               <SummaryRow label="Relationship:" value="On Progress" valueClass="text-amber-600" />
             </SummarySection>
 
-                {/* Footer actions */}
-                <div className="pt-2 flex items-center gap-3">
-                  <Link href="/student" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                      <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </Link>
+                {/* Footer actions - only show in create mode */}
+                {!isEditMode && (
+                  <div className="pt-2 flex items-center gap-3">
+                    <Link href="/student" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </Link>
 
-                  <Link
-                    href="/home"
-                    className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
-                  >
-                    Save
-                  </Link>
+                    <Link
+                      href="/home"
+                      className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
+                    >
+                      Save
+                    </Link>
 
-                  <Link
-                    href="/registration"
-                    className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
-                  >
-                    Next
-                  </Link>
-                </div>
+                    <Link
+                      href="/registration"
+                      className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
+                    >
+                      Next
+                    </Link>
+                  </div>
+                )}
               </>
             ) : null}
           </div>

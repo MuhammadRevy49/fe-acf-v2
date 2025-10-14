@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
 import { getPreviousPath } from "@/utils/flow";
 
 interface FlowBackButtonProps {
@@ -10,11 +9,6 @@ interface FlowBackButtonProps {
 
 export default function FlowBackButton({ className = "" }: FlowBackButtonProps) {
   const router = useRouter();
-  const [isMounted, setIsMounted] = useState(false);
-  
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const handleBack = () => {
     const currentPath = window.location.pathname;
@@ -26,7 +20,6 @@ export default function FlowBackButton({ className = "" }: FlowBackButtonProps) 
     }
   };
 
-  // Use button for both client and server to avoid hydration mismatch
   return (
     <button
       aria-label="Back"

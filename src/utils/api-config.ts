@@ -214,13 +214,34 @@ export const loginUserNew = async (userData: {
       mode: 'cors'
     });
     
-    console.log('🔥 User API response status:', userResponse.status);
-    
     if (!userResponse.ok) {
       const errorText = await userResponse.text();
-      console.error(`❌ User API failed: ${userResponse.status}`, errorText);
-      throw new Error(`User API failed: ${userResponse.status} - ${errorText}`);
+      
+      // Parse error response to provide better error messages
+      try {
+        const errorData = JSON.parse(errorText);
+        if (errorData.status === 'invalidInput' && errorData.errors?.email?.includes('The email has already been taken.')) {
+          // Silent handling for existing email - no error logs
+          console.log('✅ Returning user: Email already exists, continuing normally...');
+          return {
+            success: true,
+            message: 'User already exists',
+            existingUser: true
+          };
+        } else {
+          // Only log errors for actual problems
+          console.log('🔥 User API response status:', userResponse.status);
+          console.error(`❌ User API failed: ${userResponse.status}`, errorText);
+          throw new Error(`User API failed: ${userResponse.status} - ${errorText}`);
+        }
+      } catch (parseError) {
+        console.log('🔥 User API response status:', userResponse.status);
+        console.error(`❌ User API failed: ${userResponse.status}`, errorText);
+        throw new Error(`User API failed: ${userResponse.status} - ${errorText}`);
+      }
     }
+    
+    console.log('🔥 User API response status:', userResponse.status);
     
     const userResult = await userResponse.json();
     console.log('✅ User created successfully:', userResult);
@@ -249,7 +270,8 @@ export const loginUserNew = async (userData: {
       success: true,
       user: userResult.data,
       accessToken: accessToken,
-      message: userResult.message || 'User created successfully'
+      message: userResult.message || 'User created successfully',
+      existingUser: false
     };
     
   } catch (error) {
@@ -1134,45 +1156,169 @@ export const submitForm = async (formData: any) => {
   return { success: true, data: formData };
 };
 
-export const submitFormDirectSimple = async (formData: any) => {
-  console.log('🔥🔥🔥 LOCAL FORM SUBMISSION - No API call, just local storage');
+interface FormSubmissionData {
+  fullname: string;
+  email: string;
+  phone: string;
+  info_id: string | number;
+  message?: string;
+  agree: boolean | string;
+  level_id: string | number;
+  company_id: string | number;
+  school_id?: string | number;
+  grade_id?: string | number;
+  academic_year_id?: string | number;
+}
+
+export const submitFormDirectSimple = async (formData: FormSubmissionData) => {
+  console.log('🔥🔥🔥 FORM SUBMISSION - API CALL TO /api/eduhub/v1/form');
+  console.log('🔥 Submitting form data:', formData);
   
   try {
-    // Generate a mock registration number
-    const registrationNumber = `REG-${Date.now()}`;
-    const admissionId = `ADM-${Date.now()}`;
-    const fee = 100000; // Mock fee
-    
-    // Create mock response data
-    const mockResponse = {
-      success: true,
-      data: {
-        id_admission: admissionId,
-        registration_number: registrationNumber,
-        fee: fee,
-        status: 'pending',
-        created_at: new Date().toISOString()
-      }
-    };
-    
-    // Store form data in localStorage for debugging
-    if (typeof window !== 'undefined') {
-      const storedData = {
-        formData: formData,
-        response: mockResponse,
-        timestamp: new Date().toISOString()
-      };
-      
-      localStorage.setItem('student_form_data', JSON.stringify(storedData));
-      console.log('✅ Form data stored in localStorage:', storedData);
+    // Get SSO session first
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
     }
     
-    console.log('✅ Mock form submission successful:', mockResponse);
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
     
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
     
-    return mockResponse;
+    // Get auth token
+    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: getSsoToken()
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+    
+    // Prepare data according to API requirements
+    const apiData: Record<string, string | number> = {
+      fullname: formData.fullname,
+      email: formData.email,
+      phone: formData.phone,
+      info_id: formData.info_id,
+      message: formData.message || 'No message',
+      agree: formData.agree ? 't' : 'f', // Convert boolean to 't'/'f'
+      grade_id: formData.level_id, // Map level_id to grade_id
+      school_id: formData.company_id || formData.school_id || 1
+    };
+
+    // Add academic_year_id if available
+    if (formData.academic_year_id) {
+      apiData.academic_year_id = formData.academic_year_id;
+    }
+    
+    console.log('🔥 API request data:', apiData);
+    console.log('🔥 API URL:', `${getApiUrl()}/api/eduhub/v1/form`);
+    console.log('🔥 Request headers:', {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'access-token': accessToken ? 'Present' : 'Missing'
+    });
+    
+    // Call create API
+    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'access-token': accessToken
+      },
+      body: JSON.stringify(apiData),
+      mode: 'cors'
+    });
+    
+    console.log('🔥 API response status:', response.status);
+    console.log('🔥 API response headers:', Object.fromEntries(response.headers.entries()));
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('❌ API error:', errorText);
+      throw new Error(`API error: ${response.status} - ${errorText}`);
+    }
+    
+    const result = await response.json();
+    console.log('✅ API response:', result);
+    console.log('🔥 Response structure:', {
+      statusCode: result.statusCode,
+      message: result.message,
+      hasData: !!result.data,
+      dataKeys: result.data ? Object.keys(result.data) : 'no data'
+    });
+    
+    // Check for success in multiple possible formats
+    const isSuccess = (
+      result.statusCode === 200 || 
+      result.status === 200 || 
+      result.success === true ||
+      (result.data && (result.data.registration_number || result.data.id_admission))
+    );
+    
+    // Handle cases where data might be in different locations
+    const responseData = result.data || result || {};
+    
+    if (isSuccess && (responseData.registration_number || responseData.id_admission)) {
+      // Store form data in localStorage for debugging
+      if (typeof window !== 'undefined') {
+        const storedData = {
+          formData: formData,
+          apiData: apiData,
+          response: result,
+          timestamp: new Date().toISOString()
+        };
+        
+        localStorage.setItem('student_form_data', JSON.stringify(storedData));
+        console.log('✅ Form data stored in localStorage:', storedData);
+      }
+      
+      return {
+        success: true,
+        data: responseData
+      };
+    } else {
+      console.error('❌ Invalid API response format:', {
+        statusCode: result.statusCode,
+        message: result.message,
+        data: result.data,
+        fullResponse: result
+      });
+      
+      // Try to provide more helpful error message
+      let errorMessage = `Invalid API response format.`;
+      if (result.statusCode) {
+        errorMessage += ` Status: ${result.statusCode}`;
+      }
+      if (result.message) {
+        errorMessage += ` Message: ${result.message}`;
+      }
+      if (result.data) {
+        errorMessage += ` Data: ${JSON.stringify(result.data)}`;
+      }
+      
+      throw new Error(errorMessage);
+    }
     
   } catch (error) {
     console.error('❌ Failed to submit form:', error);
@@ -1299,20 +1445,48 @@ export const fetchCitiesDirect = async (provinceId: string) => {
       throw new Error('No access token found');
     }
     
-    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/city?provinceId=${provinceId}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'access-token': accessToken
-      },
-      mode: 'cors'
-    });
-    
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`❌ Cities API failed: ${response.status}`, errorText);
-      throw new Error(`Cities API failed: ${response.status} - ${errorText}`);
+    // Try multiple possible parameter names for cities API
+    const possibleUrls = [
+      `${API_BASE_URL}/api/eduhub/v1/city?provinceId=${provinceId}`,
+      `${API_BASE_URL}/api/eduhub/v1/city?province_id=${provinceId}`,
+      `${API_BASE_URL}/api/eduhub/v1/city?province=${provinceId}`,
+      `${API_BASE_URL}/api/eduhub/v1/cities?provinceId=${provinceId}`,
+      `${API_BASE_URL}/api/eduhub/v1/cities?province_id=${provinceId}`,
+      `${API_BASE_URL}/api/eduhub/v1/cities?province=${provinceId}`
+    ];
+
+    let response;
+    let lastError;
+
+    for (const url of possibleUrls) {
+      try {
+        console.log('🔥 Trying cities API URL:', url);
+        response = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'access-token': accessToken
+          },
+          mode: 'cors'
+        });
+        
+        if (response.ok) {
+          console.log('✅ Cities API success with URL:', url);
+          break;
+        } else {
+          console.log('⚠️ Cities API failed with URL:', url, 'Status:', response.status);
+          lastError = `Failed with URL: ${url}, Status: ${response.status}`;
+        }
+      } catch (error) {
+        console.log('❌ Cities API error with URL:', url, error);
+        lastError = error;
+      }
+    }
+
+    if (!response || !response.ok) {
+      console.error(`❌ All cities API URLs failed. Last error:`, lastError);
+      throw new Error(`Cities API failed: ${lastError}`);
     }
     
     const data = await response.json();
@@ -1372,20 +1546,48 @@ export const fetchDistrictsDirect = async (cityId: string) => {
       throw new Error('No access token found');
     }
     
-    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/district?cityId=${cityId}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'access-token': accessToken
-      },
-      mode: 'cors'
-    });
-    
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`❌ Districts API failed: ${response.status}`, errorText);
-      throw new Error(`Districts API failed: ${response.status} - ${errorText}`);
+    // Try multiple possible parameter names for districts API
+    const possibleUrls = [
+      `${API_BASE_URL}/api/eduhub/v1/district?cityId=${cityId}`,
+      `${API_BASE_URL}/api/eduhub/v1/district?city_id=${cityId}`,
+      `${API_BASE_URL}/api/eduhub/v1/district?city=${cityId}`,
+      `${API_BASE_URL}/api/eduhub/v1/districts?cityId=${cityId}`,
+      `${API_BASE_URL}/api/eduhub/v1/districts?city_id=${cityId}`,
+      `${API_BASE_URL}/api/eduhub/v1/districts?city=${cityId}`
+    ];
+
+    let response;
+    let lastError;
+
+    for (const url of possibleUrls) {
+      try {
+        console.log('🔥 Trying districts API URL:', url);
+        response = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'access-token': accessToken
+          },
+          mode: 'cors'
+        });
+        
+        if (response.ok) {
+          console.log('✅ Districts API success with URL:', url);
+          break;
+        } else {
+          console.log('⚠️ Districts API failed with URL:', url, 'Status:', response.status);
+          lastError = `Failed with URL: ${url}, Status: ${response.status}`;
+        }
+      } catch (error) {
+        console.log('❌ Districts API error with URL:', url, error);
+        lastError = error;
+      }
+    }
+
+    if (!response || !response.ok) {
+      console.error(`❌ All districts API URLs failed. Last error:`, lastError);
+      throw new Error(`Districts API failed: ${lastError}`);
     }
     
     const data = await response.json();
@@ -1758,7 +1960,11 @@ export const fetchEducationsDirect = async () => {
 };
 
 // Edit form data using external API
-export const editFormDataDirect = async (formId: string, updateData: any) => {
+interface UpdateFormData {
+  [key: string]: string | number | boolean | null;
+}
+
+export const editFormDataDirect = async (formId: string, updateData: UpdateFormData) => {
   console.log('🔥🔥🔥 EDIT FORM DATA - DIRECT API CALL WITH SSO');
   console.log('🔥 Form ID:', formId);
   console.log('🔥 Update Data:', updateData);

@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useEffect } from "react";
-import { loginUserNew, getApiUrl, getSsoToken } from "@/utils/api-config";
 import { useRouter } from "next/navigation";
 
 export default function LoginPage() {

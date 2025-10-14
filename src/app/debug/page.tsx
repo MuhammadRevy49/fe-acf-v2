@@ -1,17 +1,42 @@
+/* eslint-disable react-hooks/rules-of-hooks */
 "use client";
 
 import { useState, useEffect } from 'react';
 import { getApiUrl, getSsoToken, getStoredAccessToken } from '@/utils/api-config';
 
+// WARNING: This page is for debugging purposes ONLY.
+// It MUST NOT be deployed to production without robust authentication and authorization checks.
+// Ideally, it should be completely removed or disabled for production builds.
+
+interface SsoUserData {
+  user: {
+    id: string;
+    email: string;
+    name?: string;
+    fullname?: string;
+    // Add other relevant user properties here
+  };
+  // Add other properties if available in the SSO response
+}
+
 export default function DebugPage() {
   const [logs, setLogs] = useState<string[]>([]);
-  const [ssoUser, setSsoUser] = useState<any>(null);
+  const [ssoUser, setSsoUser] = useState<SsoUserData | null>(null);
 
   const addLog = (message: string) => {
     const timestamp = new Date().toLocaleTimeString();
     setLogs(prev => [...prev, `[${timestamp}] ${message}`]);
     console.log(message);
   };
+
+  // Protect this page from production access
+  if (process.env.NODE_ENV === 'production') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-red-100 text-red-800 text-xl font-bold">
+        Access Denied in Production Environment
+      </div>
+    );
+  }
 
   // Get SSO user data first
   useEffect(() => {
@@ -28,8 +53,8 @@ export default function DebugPage() {
           addLog(`❌ SSO session failed: ${response.status}`);
           setSsoUser(null);
         }
-      } catch (error) {
-        addLog(`❌ SSO error: ${error}`);
+      } catch (error: any) {
+        addLog(`❌ SSO error: ${error?.message || error?.toString() || 'Unknown error'}`);
         setSsoUser(null);
       }
     };
@@ -97,9 +122,10 @@ export default function DebugPage() {
           const accessToken = authData.data.token;
           addLog(`✅ Got access token: ${accessToken.substring(0, 50)}...`);
           
-          // Store token
-          localStorage.setItem('debug_test_access_token', accessToken);
-          addLog('✅ Token stored as debug_test_access_token');
+          // Store token temporarily in session storage, not localStorage
+          // Or better yet, just use it directly without storing it
+          sessionStorage.setItem('debug_test_access_token', accessToken);
+          addLog('✅ Token stored temporarily in sessionStorage as debug_test_access_token');
           
           // Test 4: Test student endpoint
           addLog('🔥 Test 4: Student Endpoint');
@@ -134,8 +160,8 @@ export default function DebugPage() {
         const authErrorText = await authResponse.text();
         addLog(`❌ Auth failed: ${authResponse.status} - ${authErrorText}`);
       }
-    } catch (error) {
-      addLog(`❌ API error: ${error}`);
+    } catch (error: any) {
+      addLog(`❌ API error: ${error?.message || error?.toString() || 'Unknown error'}`);
     }
   };
 
@@ -143,6 +169,25 @@ export default function DebugPage() {
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-4xl mx-auto px-4">
         <div className="bg-white rounded-lg shadow-md p-6">
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+              </div>
+              <div className="ml-3">
+                <h3 className="text-sm font-medium">
+                  SECURITY WARNING: Debug Page
+                </h3>
+                <div className="mt-2 text-sm">
+                  <p>This page exposes sensitive information and should NEVER be deployed to production!</p>
+                  <p>Only use this page in development environment for debugging purposes.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
           <h1 className="text-2xl font-bold text-gray-900 mb-6">
             Debug Everything
           </h1>

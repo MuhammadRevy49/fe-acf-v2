@@ -4,9 +4,25 @@ import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+interface AuthTokens {
+  accessToken: string | null;
+  authToken: string | null;
+}
+
+interface DatabaseStatus {
+  userInserted: boolean;
+  tokensGenerated: boolean;
+  apiReady: boolean;
+}
+
 export default function RegistrationSuccessPage() {
   const { data: session, status } = useSession();
-  const [tokens, setTokens] = useState<any>({});
+  const [tokens, setTokens] = useState<AuthTokens>({ accessToken: null, authToken: null });
+  const [dbStatus, setDbStatus] = useState<DatabaseStatus>({ 
+    userInserted: false, 
+    tokensGenerated: false, 
+    apiReady: false 
+  });
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -15,8 +31,17 @@ export default function RegistrationSuccessPage() {
         authToken: sessionStorage.getItem('authToken')
       };
       setTokens(stored);
+      
+      // Check database status based on available tokens and session
+      // In a real app, this should fetch from API to verify actual status
+      const hasTokens = stored.accessToken || stored.authToken;
+      setDbStatus({
+        userInserted: !!session?.user, // Assume success if we have session
+        tokensGenerated: !!hasTokens, // Check if tokens exist
+        apiReady: !!hasTokens // Ready for API calls if tokens exist
+      });
     }
-  }, []);
+  }, [session]);
 
   if (status === 'loading') {
     return (
@@ -62,7 +87,6 @@ export default function RegistrationSuccessPage() {
                 <p><strong>Name:</strong> {session.user?.name}</p>
                 <p><strong>Email:</strong> {session.user?.email}</p>
                 <p><strong>Picture:</strong> {session.user?.image ? 'Available' : 'Not available'}</p>
-                 <p><strong>Google ID:</strong> Not available</p>
               </div>
             </div>
 
@@ -84,9 +108,15 @@ export default function RegistrationSuccessPage() {
             <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
               <h3 className="text-purple-800 font-medium mb-2">Database Status</h3>
               <div className="space-y-1 text-sm">
-                <p className="text-green-600">✅ User data inserted successfully</p>
-                <p className="text-green-600">✅ Authentication tokens generated</p>
-                <p className="text-green-600">✅ Ready for API calls</p>
+                <p className={dbStatus.userInserted ? "text-green-600" : "text-red-600"}>
+                  {dbStatus.userInserted ? "✅ User data inserted successfully" : "❌ Failed to insert user data"}
+                </p>
+                <p className={dbStatus.tokensGenerated ? "text-green-600" : "text-red-600"}>
+                  {dbStatus.tokensGenerated ? "✅ Authentication tokens generated" : "❌ Failed to generate tokens"}
+                </p>
+                <p className={dbStatus.apiReady ? "text-green-600" : "text-red-600"}>
+                  {dbStatus.apiReady ? "✅ Ready for API calls" : "❌ Not ready for API calls"}
+                </p>
               </div>
             </div>
 
