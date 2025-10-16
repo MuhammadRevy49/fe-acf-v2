@@ -193,17 +193,34 @@ function StudentPageContent() {
     setError(null);
     
     try {
+      console.log('🔥 STUDENT - Starting to load data for student ID:', studentId);
       const studentData = await getStudentDataById(studentId);
+      
       if (studentData) {
-        console.log('🔥 Loaded student data from API for edit:', studentData);
+        console.log('✅ STUDENT - Loaded student data from API for edit:', studentData);
+        console.log('✅ STUDENT - Data fields:', {
+          id: studentData.id,
+          fullname: studentData.fullname,
+          student_name: studentData.student_name,
+          email: studentData.email,
+          phone: studentData.phone,
+          whatsapp: studentData.whatsapp,
+          company_id: studentData.company_id,
+          school_id: studentData.school_id,
+          level_id: studentData.level_id,
+          academic_year_id: studentData.academic_year_id,
+          info_id: studentData.info_id,
+          message: studentData.message
+        });
+        
         setEditData(studentData);
         populateFormWithStudentData(studentData);
       } else {
-        console.log('❌ No student data available from API');
+        console.log('❌ STUDENT - No student data available from API');
         setError('Could not load existing data. Please fill the form manually.');
       }
     } catch (error) {
-      console.error('❌ Error loading student data from API:', error);
+      console.error('❌ STUDENT - Error loading student data from API:', error);
       setError('Could not load existing data. Please fill the form manually.');
     } finally {
       setLoading(prev => ({ ...prev, loadingData: false }));
@@ -213,28 +230,46 @@ function StudentPageContent() {
   // Function to populate form with student data
   const populateFormWithStudentData = (data: any) => {
     console.log('🔥 Populating form with student data:', data);
+    console.log('🔥 Available fields:', {
+      company_id: data.company_id,
+      school_id: data.school_id,
+      level_id: data.level_id,
+      academic_year_id: data.academic_year_id,
+      info_id: data.info_id,
+      information_source_id: data.information_source_id
+    });
+    
+    // Determine the correct school ID
+    const schoolId = data.company_id?.toString() || data.school_id?.toString() || '';
     
     const newFormData = {
       registeredBy: data.fullname || data.student_name || '',
       email: data.email || '',
       whatsapp: data.phone || data.whatsapp || '',
-      schoolId: data.company_id?.toString() || data.school_id?.toString() || '',
+      schoolId: schoolId,
       levelId: data.level_id?.toString() || '',
-      academicYearId: data.academic_year_id || '',
-      informationSourceId: data.info_id || data.information_source_id || '',
+      academicYearId: data.academic_year_id?.toString() || '',
+      informationSourceId: data.info_id?.toString() || data.information_source_id?.toString() || '',
       message: data.message || '',
     };
     
     console.log('🔥 Setting form data:', newFormData);
+    console.log('🔥 Extracted school ID:', schoolId);
+    
     setFormData(prev => ({
       ...prev,
       ...newFormData
     }));
     
+    // Set agree checkbox if available
+    if (data.agree !== undefined) {
+      setIsAgreed(data.agree);
+    }
+    
     // Fetch levels for the student's school
-    if (newFormData.schoolId) {
-      console.log('🔥 Fetching levels for existing student school:', newFormData.schoolId);
-      fetchLevels(newFormData.schoolId);
+    if (schoolId) {
+      console.log('🔥 Fetching levels for existing student school:', schoolId);
+      fetchLevels(schoolId);
     }
   };
 
@@ -767,23 +802,43 @@ function StudentPageContent() {
           }
 
           // Prepare data for API update - send all fields with safe defaults
+          const schoolIdValue = (companyId ? parseInt(String(companyId)) : 0) || editData?.company_id || editData?.school_id || 1;
+          
           const updateData: any = {
             id: currentId, // Required field for API
-            fullname: formData.registeredBy || 'Unknown',
-            email: formData.email || 'unknown@email.com',
-            phone: formData.whatsapp || '0000000000', // Default phone number to avoid null constraint
-            level_id: formData.levelId || '1',
-            company_id: companyId || '1',
-            message: formData.message || 'No message',
+            fullname: formData.registeredBy || editData?.fullname || 'Unknown',
+            student_name: formData.registeredBy || editData?.student_name || 'Unknown',
+            email: formData.email || editData?.email || 'unknown@email.com',
+            phone: formData.whatsapp || editData?.phone || '0000000000',
+            whatsapp: formData.whatsapp || editData?.whatsapp || '0000000000',
+            level_id: parseInt(formData.levelId) || editData?.level_id || 1,
+            company_id: schoolIdValue,
+            school_id: schoolIdValue,
+            message: formData.message || editData?.message || 'No message',
             agree: isAgreed
           };
+          
+          // Add academic_year_id if available
+          if (formData.academicYearId) {
+            updateData.academic_year_id = formData.academicYearId;
+          } else if (editData?.academic_year_id) {
+            updateData.academic_year_id = editData.academic_year_id;
+          }
 
           // Only add info_id if it has a valid value to avoid foreign key constraint
           if (formData.informationSourceId && formData.informationSourceId.trim() !== '') {
             updateData.info_id = formData.informationSourceId;
+          } else if (editData?.info_id) {
+            updateData.info_id = editData.info_id;
           }
 
           console.log('🔥 STUDENT - Sending update data to API:', updateData);
+          console.log('🔥 STUDENT - Edit data reference:', {
+            id: editData?.id,
+            company_id: editData?.company_id,
+            school_id: editData?.school_id,
+            level_id: editData?.level_id
+          });
 
           // Call update API with query parameter
           const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`, {
@@ -811,8 +866,8 @@ function StudentPageContent() {
           // Show success message
           alert('Student data updated successfully!');
           
-          // Navigate back to summary
-          router.push(`/summary?id=${currentId}`);
+          // Navigate back to summary with timestamp to force refresh
+          router.push(`/summary?id=${currentId}&refresh=${Date.now()}`);
           
         } catch (error) {
           console.error('❌ Error updating student data:', error);

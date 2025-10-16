@@ -557,8 +557,8 @@ function CandidatePageContent() {
           // Show success message
           alert('Candidate data updated successfully!');
           
-          // Navigate back to summary
-          router.push(`/summary?id=${studentId}`);
+          // Navigate back to summary with timestamp to force refresh
+          router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
           
         } catch (error) {
           console.error('❌ Error updating candidate data:', error);

@@ -184,8 +184,8 @@ function EmergencyPageContent() {
                     // Show success message
                     alert('Emergency data updated successfully!');
                     
-                    // Navigate back to summary
-                    router.push(`/summary?id=${studentId}`);
+                    // Navigate back to summary with timestamp to force refresh
+                    router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
                     
                 } catch (error) {
                     console.error('❌ Error updating emergency data:', error);

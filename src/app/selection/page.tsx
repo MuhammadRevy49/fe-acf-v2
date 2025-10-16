@@ -217,6 +217,29 @@ export default function SelectionPage() {
     fetchStudentData();
   }, []);
 
+  // Auto-refresh when window becomes visible (e.g., returning from edit pages)
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        console.log('🔥 SELECTION - Page visible, refreshing data...');
+        fetchStudentData();
+      }
+    };
+
+    const handleFocus = () => {
+      console.log('🔥 SELECTION - Window focused, refreshing data...');
+      fetchStudentData();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, []);
+
   // Generate students data from API
   const students = studentData?.students.map(student => {
     console.log('🔥 Mapping student data:', student);

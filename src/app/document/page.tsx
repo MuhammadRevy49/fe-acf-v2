@@ -444,11 +444,11 @@ function DocumentPageContent() {
 
           // Check if the response indicates success
           if (result.statusCode === 200 || result.success || response.status === 200) {
-            // Show success message
-            alert('Document data updated successfully!');
-            
-            // Navigate back to summary
-            router.push(`/summary?id=${studentId}`);
+          // Show success message
+          alert('Document data updated successfully!');
+          
+          // Navigate back to summary with timestamp to force refresh
+          router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
           } else {
             console.warn('⚠️ API returned success status but response indicates failure:', result);
             throw new Error(`Update failed: ${result.message || 'Unknown error'}`);
