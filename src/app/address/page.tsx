@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import Modal from '@/components/Modal';
+import { useModal } from '@/hooks/useModal';
 import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
 import { fetchProvincesDirect, fetchCitiesDirect, fetchDistrictsDirect, fetchSubdistrictsDirect, getApiUrl, getSsoToken } from '@/utils/api-config';
@@ -44,7 +46,6 @@ interface FormData {
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
     try {
-        console.log('🔥 Getting student data by ID:', studentId);
         
         // Get SSO session first
         const sessionResponse = await fetch('/api/auth/me');
@@ -100,7 +101,6 @@ const getStudentDataById = async (studentId: string) => {
         }
         
         const data = await response.json();
-        console.log('✅ Got student data from API:', data);
         
         return data.data || data;
         
@@ -114,6 +114,7 @@ const getStudentDataById = async (studentId: string) => {
 function AddressPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { modalState, showSuccess, showError, hideModal } = useModal();
 
     // Form data state
     const [formData, setFormData] = useState<FormData>({
@@ -140,7 +141,6 @@ function AddressPageContent() {
         if (fromSummary === 'true' && studentDataParam) {
             try {
                 const studentData = JSON.parse(studentDataParam);
-                console.log('🔥 Received data from summary - EDIT MODE:', studentData);
                 
                 // Set edit mode
                 setIsEditMode(true);
@@ -159,20 +159,17 @@ function AddressPageContent() {
                     subdistrictId: studentData.sub_district_id?.toString() || ''
                 }));
                 
-                console.log('✅ Form pre-filled with summary data - EDIT MODE');
             } catch (error) {
                 console.error('❌ Error parsing student data from summary:', error);
             }
         } else if (fromSummary === 'true' && studentId) {
             // If no data in URL but have studentId, fetch from API
-            console.log('🔥 No data in URL, fetching from API with studentId:', studentId);
             setIsEditMode(true);
             setEditData({ id: studentId });
             
             setLoading(prev => ({ ...prev, loadingData: true }));
             getStudentDataById(studentId).then(studentData => {
                 if (studentData) {
-                    console.log('🔥 Loaded student data from API:', studentData);
                     setFormData(prev => ({
                         ...prev,
                         completeAddress: studentData.address || '',
@@ -184,7 +181,6 @@ function AddressPageContent() {
                         districtId: studentData.district_id?.toString() || '',
                         subdistrictId: studentData.sub_district_id?.toString() || ''
                     }));
-                    console.log('✅ Form pre-filled with API data - EDIT MODE');
                     
                     // Load dropdown data after form is populated
                     if (studentData.province_id) {
@@ -195,7 +191,6 @@ function AddressPageContent() {
                         );
                     }
                 } else {
-                    console.log('❌ No student data available from API');
                 }
             }).finally(() => {
                 setLoading(prev => ({ ...prev, loadingData: false }));
@@ -213,7 +208,6 @@ function AddressPageContent() {
             if (now - timestamp < 5 * 60 * 1000) {
                 try {
                     const studentData = JSON.parse(latestData);
-                    console.log('🔥 Using localStorage data - EDIT MODE:', studentData);
                     
                     // Set edit mode
                     setIsEditMode(true);
@@ -229,7 +223,6 @@ function AddressPageContent() {
                         subdistrictId: studentData.sub_district_id?.toString() || ''
                     };
                     
-                    console.log('🔥 Setting form data for edit mode:', formDataToSet);
                     setFormData(prev => ({
                         ...prev,
                         ...formDataToSet
@@ -256,7 +249,6 @@ function AddressPageContent() {
         const id = searchParams.get('id');
         
         if (edit === 'true' && id) {
-            console.log('🔥 Edit mode detected from URL params, ID:', id);
             setIsEditMode(true);
             setEditData({ id: id });
             
@@ -266,7 +258,6 @@ function AddressPageContent() {
                 try {
                     const data = JSON.parse(editStudentData);
                     setEditData(data);
-                    console.log('🔥 Edit mode - loaded data from localStorage:', data);
                     
                     // Pre-fill form with edit data
                     setFormData(prev => ({
@@ -292,11 +283,9 @@ function AddressPageContent() {
                 } catch (error) {
                     console.error('❌ Error parsing edit data from localStorage:', error);
                     // If localStorage fails, try to fetch from API
-                    console.log('🔥 Trying to fetch from API as fallback...');
                     setLoading(prev => ({ ...prev, loadingData: true }));
                     getStudentDataById(id).then(studentData => {
                         if (studentData) {
-                            console.log('🔥 Loaded student data from API as fallback:', studentData);
                             setFormData(prev => ({
                                 ...prev,
                                 completeAddress: studentData.address || '',
@@ -324,11 +313,9 @@ function AddressPageContent() {
                 }
             } else {
                 // No localStorage data, fetch from API
-                console.log('🔥 No localStorage data, fetching from API...');
                 setLoading(prev => ({ ...prev, loadingData: true }));
                 getStudentDataById(id).then(studentData => {
                     if (studentData) {
-                        console.log('🔥 Loaded student data from API:', studentData);
                         setFormData(prev => ({
                             ...prev,
                             completeAddress: studentData.address || '',
@@ -365,23 +352,18 @@ function AddressPageContent() {
 
     // Debug logging for state changes
     useEffect(() => {
-        console.log('🔥 Provinces state updated:', provinces);
     }, [provinces]);
 
     useEffect(() => {
-        console.log('🔥 Cities state updated:', cities);
     }, [cities]);
 
     useEffect(() => {
-        console.log('🔥 Districts state updated:', districts);
     }, [districts]);
 
     useEffect(() => {
-        console.log('🔥 Subdistricts state updated:', subdistricts);
     }, [subdistricts]);
 
     useEffect(() => {
-        console.log('🔥 FormData state updated:', formData);
     }, [formData]);
 
     // Loading states
@@ -405,21 +387,18 @@ function AddressPageContent() {
     // Load dropdown data when form data is populated in edit mode
     useEffect(() => {
         if (isEditMode && formData.provinceId && !loading.loadingData) {
-            console.log('🔥 Loading cities for edit mode with province:', formData.provinceId);
             fetchCities(formData.provinceId);
         }
     }, [isEditMode, formData.provinceId, loading.loadingData]);
 
     useEffect(() => {
         if (isEditMode && formData.cityId && !loading.loadingData && !loading.cities) {
-            console.log('🔥 Loading districts for edit mode with city:', formData.cityId);
             fetchDistricts(formData.cityId);
         }
     }, [isEditMode, formData.cityId, loading.loadingData, loading.cities]);
 
     useEffect(() => {
         if (isEditMode && formData.districtId && !loading.loadingData && !loading.districts) {
-            console.log('🔥 Loading subdistricts for edit mode with district:', formData.districtId);
             fetchSubdistricts(formData.districtId);
         }
     }, [isEditMode, formData.districtId, loading.loadingData, loading.districts]);
@@ -427,9 +406,6 @@ function AddressPageContent() {
     // Fetch cities when province changes
     useEffect(() => {
         if (formData.provinceId) {
-            console.log('🔥🔥🔥 PROVINCE CHANGED - Fetching cities for province:', formData.provinceId);
-            console.log('🔥 Province ID type:', typeof formData.provinceId);
-            console.log('🔥 Province ID value:', formData.provinceId);
             
             fetchCities(formData.provinceId);
             
@@ -444,7 +420,6 @@ function AddressPageContent() {
             setDistricts([]);
             setSubdistricts([]);
         } else {
-            console.log('🔥 No province ID selected, clearing cities');
             setCities([]);
         }
     }, [formData.provinceId]);
@@ -452,9 +427,6 @@ function AddressPageContent() {
     // Fetch districts when city changes
     useEffect(() => {
         if (formData.cityId) {
-            console.log('🔥🔥🔥 CITY CHANGED - Fetching districts for city:', formData.cityId);
-            console.log('🔥 City ID type:', typeof formData.cityId);
-            console.log('🔥 City ID value:', formData.cityId);
             
             fetchDistricts(formData.cityId);
             
@@ -467,7 +439,6 @@ function AddressPageContent() {
             setDistricts([]);
             setSubdistricts([]);
         } else {
-            console.log('🔥 No city ID selected, clearing districts');
             setDistricts([]);
         }
     }, [formData.cityId]);
@@ -488,15 +459,11 @@ function AddressPageContent() {
     const fetchProvinces = async () => {
         setLoading(prev => ({ ...prev, provinces: true }));
         try {
-            console.log('🔥 Fetching provinces...');
             const data = await fetchProvincesDirect();
-            console.log('🔥 Provinces API response:', data);
             
             if (data && data.statusCode === 200 && data.data && Array.isArray(data.data)) {
-                console.log('✅ Setting provinces data:', data.data);
                 setProvinces(data.data);
             } else {
-                console.log('⚠️ Invalid provinces response:', data);
                 setProvinces([]);
             }
         } catch (error) {
@@ -509,12 +476,9 @@ function AddressPageContent() {
     const fetchCities = async (provinceId: string): Promise<void> => {
         setLoading(prev => ({ ...prev, cities: true }));
         try {
-            console.log('🔥 Fetching cities for province:', provinceId);
             const data = await fetchCitiesDirect(provinceId);
-            console.log('🔥 Cities API response:', data);
             
             if (data && data.statusCode === 200 && data.data && Array.isArray(data.data)) {
-                console.log('✅ Raw cities data:', data.data);
                 
                 // Apply client-side filtering to ensure correct province filtering
                 const filteredCities = data.data.filter((city: any) => {
@@ -523,16 +487,13 @@ function AddressPageContent() {
                     const match = cityProvinceId == provinceId; // Use == for type coercion
                     
                     if (!match) {
-                        console.log('🔥 Filtering out city:', city.city, 'province_id:', cityProvinceId, 'expected:', provinceId);
                     }
                     
                     return match;
                 });
                 
-                console.log('✅ Filtered cities for province', provinceId, ':', filteredCities);
                 setCities(filteredCities);
             } else {
-                console.log('⚠️ Invalid cities response:', data);
                 setCities([]);
             }
         } catch (error) {
@@ -545,12 +506,9 @@ function AddressPageContent() {
     const fetchDistricts = async (cityId: string): Promise<void> => {
         setLoading(prev => ({ ...prev, districts: true }));
         try {
-            console.log('🔥 Fetching districts for city:', cityId);
             const data = await fetchDistrictsDirect(cityId);
-            console.log('🔥 Districts API response:', data);
             
             if (data && data.statusCode === 200 && data.data && Array.isArray(data.data)) {
-                console.log('✅ Raw districts data:', data.data);
                 
                 // Apply client-side filtering to ensure correct city filtering
                 const filteredDistricts = data.data.filter((district: any) => {
@@ -559,16 +517,13 @@ function AddressPageContent() {
                     const match = districtCityId == cityId; // Use == for type coercion
                     
                     if (!match) {
-                        console.log('🔥 Filtering out district:', district.district, 'city_id:', districtCityId, 'expected:', cityId);
                     }
                     
                     return match;
                 });
                 
-                console.log('✅ Filtered districts for city', cityId, ':', filteredDistricts);
                 setDistricts(filteredDistricts);
             } else {
-                console.log('⚠️ Invalid districts response:', data);
                 setDistricts([]);
             }
         } catch (error) {
@@ -581,15 +536,11 @@ function AddressPageContent() {
     const fetchSubdistricts = async (districtId: string) => {
         setLoading(prev => ({ ...prev, subdistricts: true }));
         try {
-            console.log('🔥 Fetching subdistricts for district:', districtId);
             const data = await fetchSubdistrictsDirect(districtId);
-            console.log('🔥 Subdistricts API response:', data);
             
             if (data && data.statusCode === 200 && data.data && Array.isArray(data.data)) {
-                console.log('✅ Setting subdistricts data:', data.data);
                 setSubdistricts(data.data);
             } else {
-                console.log('⚠️ Invalid subdistricts response:', data);
                 setSubdistricts([]);
             }
         } catch (error) {
@@ -601,12 +552,10 @@ function AddressPageContent() {
 
     // Function to load all dropdown data for edit mode
     const loadDropdownDataForEditMode = async (provinceId: string, cityId?: string, districtId?: string) => {
-        console.log('🔥 Loading dropdown data for edit mode:', { provinceId, cityId, districtId });
         
         try {
             // Load cities for the province first
             if (provinceId) {
-                console.log('🔥 Step 1: Loading cities for province:', provinceId);
                 await fetchCities(provinceId);
                 
                 // Wait a bit for cities to load
@@ -615,7 +564,6 @@ function AddressPageContent() {
             
             // Load districts for the city
             if (cityId) {
-                console.log('🔥 Step 2: Loading districts for city:', cityId);
                 await fetchDistricts(cityId);
                 
                 // Wait a bit for districts to load
@@ -624,11 +572,9 @@ function AddressPageContent() {
             
             // Load subdistricts for the district
             if (districtId) {
-                console.log('🔥 Step 3: Loading subdistricts for district:', districtId);
                 await fetchSubdistricts(districtId);
             }
             
-            console.log('✅ All dropdown data loaded for edit mode');
         } catch (error) {
             console.error('❌ Error loading dropdown data for edit mode:', error);
         }
@@ -650,18 +596,15 @@ function AddressPageContent() {
     const handleSave = async () => {
         try {
             // Simulate API call untuk save data
-            console.log('Saving form data:', formData);
-            alert('Data berhasil disimpan!');
+            showSuccess('Success', 'Data berhasil disimpan!');
         } catch (error) {
-            console.error('Error saving data:', error);
-            alert('Terjadi kesalahan saat menyimpan data');
+            showError('Error', 'Terjadi kesalahan saat menyimpan data');
         }
     };
 
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log('🔥 Address form submitted');
         
         // Validate form data
         const validationErrors = validateForm();
@@ -693,7 +636,6 @@ function AddressPageContent() {
 
             if (isEditMode) {
                 // In edit mode, update the data to database and go back to summary
-                console.log('🔥 Edit mode - updating address data to database and returning to summary');
                 
                 try {
                     // Get SSO session first
@@ -745,7 +687,6 @@ function AddressPageContent() {
                         throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
                     }
                     
-                    console.log('🔥 ADDRESS - Using student ID:', studentId);
                     
                     // Prepare data for API update
                     const updateData = {
@@ -760,7 +701,6 @@ function AddressPageContent() {
                         sub_district_id: parseInt(formData.subdistrictId) || 0
                     };
 
-                    console.log('🔥 Sending address update data to API:', updateData);
 
                     // Call update API with query parameter
                     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
@@ -774,7 +714,6 @@ function AddressPageContent() {
                         mode: 'cors'
                     });
 
-                    console.log('🔥 Update API response status:', response.status);
 
                     if (!response.ok) {
                         const errorText = await response.text();
@@ -783,7 +722,6 @@ function AddressPageContent() {
                     }
 
                     const result = await response.json();
-                    console.log('✅ Address data updated successfully:', result);
 
                     // Save updated data to localStorage for summary page to pick up
                     const editDataWithTimestamp = {
@@ -797,22 +735,19 @@ function AddressPageContent() {
                     localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
                     localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
                     
-                    console.log('✅ Updated address data saved to localStorage');
                     
                     // Show success message
-                    alert('Address data updated successfully!');
+                    showSuccess('Success', 'Address data updated successfully!');
                     
                     // Navigate back to summary with timestamp to force refresh
                     router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
                     
                 } catch (error) {
-                    console.error('❌ Error updating address data:', error);
-                    alert(`Failed to update address data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                    showError('Error', `Failed to update address data: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
                 
             } else {
                 // In create mode, save data and go to next page
-                console.log('🔥 Create mode - saving address data and going to next page');
                 
                 // For create mode, we still save to localStorage since address is part of the complete student form
                 // The actual API submission happens at the student page level
@@ -855,7 +790,15 @@ function AddressPageContent() {
     };
 
     return (
-        <div className="min-h-screen flex flex-col bg-white">
+        <>
+            <Modal
+                isOpen={modalState.isOpen}
+                onClose={hideModal}
+                title={modalState.title}
+                message={modalState.message}
+                type={modalState.type}
+            />
+            <div className="min-h-screen flex flex-col bg-white">
             {/* Top bar */}
             <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
                 <Link 
@@ -1147,8 +1090,9 @@ function AddressPageContent() {
 
                 <div className="hidden md:block bg-[#F4F6FA]" />
             </main>
-    </div>
-  );
+        </div>
+        </>
+    );
 }
 
 // Main component with Suspense wrapper

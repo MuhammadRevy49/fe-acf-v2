@@ -26,7 +26,6 @@ export default function DebugPage() {
   const addLog = (message: string) => {
     const timestamp = new Date().toLocaleTimeString();
     setLogs(prev => [...prev, `[${timestamp}] ${message}`]);
-    console.log(message);
   };
 
   // Protect this page from production access

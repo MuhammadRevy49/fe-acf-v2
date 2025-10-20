@@ -45,7 +45,6 @@ export default function Home() {
           if (result.existingUser) {
             // Silent handling for existing user - no logs needed
           } else {
-            console.log('✅ New user created successfully');
           }
           // User exists or created successfully - access token already logged in loginUserNew
         }

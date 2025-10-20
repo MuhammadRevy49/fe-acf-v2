@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import Modal from '@/components/Modal';
+import { useModal } from '@/hooks/useModal';
 import { useMemo, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { fetchJobsDirect, fetchIncomesDirect, fetchEducationsDirect, getApiUrl, getSsoToken } from '@/utils/api-config';
@@ -8,7 +10,6 @@ import { fetchJobsDirect, fetchIncomesDirect, fetchEducationsDirect, getApiUrl, 
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
     try {
-        console.log('🔥 Getting student data by ID:', studentId);
         
         // Get SSO session first
         const sessionResponse = await fetch('/api/auth/me');
@@ -64,7 +65,6 @@ const getStudentDataById = async (studentId: string) => {
         }
         
         const data = await response.json();
-        console.log('✅ Got student data from API:', data);
         
         return data.data || data;
         
@@ -91,8 +91,9 @@ interface Education {
 
 // Component that uses useSearchParams
 function ParentsPageContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { modalState, showSuccess, showError, hideModal } = useModal();
 
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
@@ -150,7 +151,6 @@ function ParentsPageContent() {
     const id = searchParams.get('id');
     
     if (editMode === 'true' && id) {
-      console.log('🔥 Parents page in EDIT MODE with ID:', id);
       setIsEditMode(true);
       setEditData({ id: id });
       
@@ -168,7 +168,6 @@ function ParentsPageContent() {
             try {
               const parsedData = JSON.parse(storedEditData);
               setEditData(parsedData);
-              console.log('✅ Loaded edit data from localStorage:', parsedData);
               
               // Ensure jobs, incomes, and educations are loaded before populating form
               await Promise.all([
@@ -184,17 +183,14 @@ function ParentsPageContent() {
             } catch (error) {
               console.error('❌ Error parsing edit data from localStorage:', error);
               // If localStorage fails, try to fetch from API
-              console.log('🔥 Trying to fetch from API as fallback...');
               loadDataFromAPI(id);
             }
           } else {
             // Data is too old, fetch from API
-            console.log('🔥 localStorage data is too old, fetching from API...');
             loadDataFromAPI(id);
           }
         } else {
           // No localStorage data, fetch from API
-          console.log('🔥 No localStorage data, fetching from API...');
           loadDataFromAPI(id);
         }
       };
@@ -205,20 +201,16 @@ function ParentsPageContent() {
 
   // Function to populate form with data
   const populateFormWithData = (data: any) => {
-    console.log('🔥 Populating form with data:', data);
     
     // Guardian data
     if (data.guardian_name) setGuardianName(data.guardian_name);
     if (data.guardian_job) {
-      console.log('🔥 Setting guardian job:', data.guardian_job);
       setGuardianJob(data.guardian_job);
     }
     if (data.guardian_education) {
-      console.log('🔥 Setting guardian education:', data.guardian_education);
       setGuardianEducation(data.guardian_education);
     }
     if (data.guardian_income) {
-      console.log('🔥 Setting guardian income:', data.guardian_income);
       setGuardianIncome(data.guardian_income);
     }
     if (data.guardian_relationship) setGuardianRelationship(data.guardian_relationship);
@@ -226,15 +218,12 @@ function ParentsPageContent() {
     // Father data
     if (data.father_name) setFatherName(data.father_name);
     if (data.father_job) {
-      console.log('🔥 Setting father job:', data.father_job);
       setFatherJob(data.father_job);
     }
     if (data.father_education) {
-      console.log('🔥 Setting father education:', data.father_education);
       setFatherEducation(data.father_education);
     }
     if (data.father_income) {
-      console.log('🔥 Setting father income:', data.father_income);
       setFatherIncome(data.father_income);
     }
     if (data.father_status) setFatherStatus(data.father_status);
@@ -242,20 +231,16 @@ function ParentsPageContent() {
     // Mother data
     if (data.mother_name) setMotherName(data.mother_name);
     if (data.mother_job) {
-      console.log('🔥 Setting mother job:', data.mother_job);
       setMotherJob(data.mother_job);
     }
     if (data.mother_education) {
-      console.log('🔥 Setting mother education:', data.mother_education);
       setMotherEducation(data.mother_education);
     }
     if (data.mother_income) {
-      console.log('🔥 Setting mother income:', data.mother_income);
       setMotherIncome(data.mother_income);
     }
     if (data.mother_status) setMotherStatus(data.mother_status);
     
-    console.log('✅ Form populated with data from API');
   };
 
   // Function to load data from API
@@ -264,7 +249,6 @@ function ParentsPageContent() {
     try {
       const studentData = await getStudentDataById(studentId);
       if (studentData) {
-        console.log('🔥 Loaded student data from API:', studentData);
         setEditData(studentData);
         
         // Ensure jobs, incomes, and educations are loaded before populating form
@@ -279,7 +263,6 @@ function ParentsPageContent() {
           populateFormWithData(studentData);
         }, 100);
       } else {
-        console.log('❌ No student data available from API');
         setError('Could not load existing data. Please fill the form manually.');
       }
     } catch (error) {
@@ -302,7 +285,6 @@ function ParentsPageContent() {
     try {
       const data = await fetchJobsDirect();
       if (data.statusCode === 200 && data.data) {
-        console.log('🔥 Jobs loaded:', data.data);
         setJobs(data.data);
       }
     } catch (error) {
@@ -316,7 +298,6 @@ function ParentsPageContent() {
     try {
       const data = await fetchIncomesDirect();
       if (data.statusCode === 200 && data.data) {
-        console.log('🔥 Incomes loaded:', data.data);
         setIncomes(data.data);
       }
     } catch (error) {
@@ -330,7 +311,6 @@ function ParentsPageContent() {
     try {
       const data = await fetchEducationsDirect();
       if (data.statusCode === 200 && data.data) {
-        console.log('🔥 Educations loaded:', data.data);
         setEducations(data.data);
       }
     } catch (error) {
@@ -381,7 +361,6 @@ function ParentsPageContent() {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('🔥 Parents form submitted');
     
     // Validate form data
     const validationErrors = validateForm();
@@ -431,7 +410,6 @@ function ParentsPageContent() {
 
       if (isEditMode) {
         // In edit mode, update the data to database and go back to summary
-        console.log('🔥 Edit mode - updating parents data to database and returning to summary');
         
         try {
           // Get SSO session first
@@ -475,11 +453,6 @@ function ParentsPageContent() {
           // Get student ID from editData or URL params as fallback
           const studentId = editData?.id || searchParams.get('id');
           
-          console.log('🔥 PARENTS - editData object:', editData);
-          console.log('🔥 PARENTS - editData.id:', editData?.id);
-          console.log('🔥 PARENTS - URL param id:', searchParams.get('id'));
-          console.log('🔥 PARENTS - final studentId:', studentId);
-          console.log('🔥 PARENTS - studentId type:', typeof studentId);
           
           if (!studentId) {
             throw new Error('No valid student ID found. Please go back to selection page and try again.');
@@ -514,18 +487,6 @@ function ParentsPageContent() {
             mother_status: updatedData.mother_status || 'Living'
           };
 
-          console.log('🔥 Sending parents update data to API:', updateData);
-          console.log('🔥 Form state values:');
-          console.log('  - guardianName:', guardianName);
-          console.log('  - guardianJob:', guardianJob);
-          console.log('  - guardianEducation:', guardianEducation);
-          console.log('  - guardianIncome:', guardianIncome);
-          console.log('  - fatherJob:', fatherJob);
-          console.log('  - fatherEducation:', fatherEducation);
-          console.log('  - fatherIncome:', fatherIncome);
-          console.log('  - motherJob:', motherJob);
-          console.log('  - motherEducation:', motherEducation);
-          console.log('  - motherIncome:', motherIncome);
 
           // Call update API with query parameter
           const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
@@ -539,7 +500,6 @@ function ParentsPageContent() {
             mode: 'cors'
           });
 
-          console.log('🔥 Update API response status:', response.status);
 
           if (!response.ok) {
             const errorText = await response.text();
@@ -548,10 +508,6 @@ function ParentsPageContent() {
           }
 
           const result = await response.json();
-          console.log('✅ Parents data updated successfully:', result);
-          console.log('🔥 API Response details:');
-          console.log('  - Status:', response.status);
-          console.log('  - Response data:', result);
 
           // Save updated data to localStorage for summary page to pick up
           const editDataWithTimestamp = {
@@ -565,22 +521,19 @@ function ParentsPageContent() {
           localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
           localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
           
-          console.log('✅ Updated parents data saved to localStorage');
           
-          // Show success message
-          alert('Parents data updated successfully!');
+            // Show success message
+            showSuccess('Success', 'Parents data updated successfully!');
           
           // Navigate back to summary with timestamp to force refresh
           router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
           
         } catch (error) {
-          console.error('❌ Error updating parents data:', error);
-          alert(`Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          showError('Error', `Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
         
       } else {
         // In create mode, save data and go to next page
-        console.log('🔥 Create mode - saving parents data and going to next page');
         
         // Prepare data for create mode - use the updatedData that already has IDs
         const createData = {
@@ -594,7 +547,6 @@ function ParentsPageContent() {
         localStorage.setItem('latestStudentData', JSON.stringify(createData));
         localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
         
-        console.log('✅ Parents data saved to localStorage for next pages:', createData);
         
         // Navigate to next page
         router.push('/emergency');
@@ -607,8 +559,16 @@ function ParentsPageContent() {
     }
   };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-white">
+    return (
+        <>
+            <Modal
+                isOpen={modalState.isOpen}
+                onClose={hideModal}
+                title={modalState.title}
+                message={modalState.message}
+                type={modalState.type}
+            />
+            <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <Link href={isEditMode ? "/summary" : "/candidate"} className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
@@ -1145,9 +1105,10 @@ function ParentsPageContent() {
         </section>
 
         <div className="hidden md:block bg-[#F4F6FA]" />
-      </main>
-    </div>
-  );
+        </main>
+      </div>
+        </>
+    );
 }
 
 // Main component with Suspense wrapper

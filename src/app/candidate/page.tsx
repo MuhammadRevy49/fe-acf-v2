@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import Modal from '@/components/Modal';
+import { useModal } from '@/hooks/useModal';
 import { useMemo, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import ImageUpload from "@/components/ImageUpload";
@@ -8,19 +10,15 @@ import { getApiUrl, getSsoToken } from '@/utils/api-config';
 
 // Component that uses useSearchParams
 function CandidatePageContent() {
-  console.log('🔥 CANDIDATE - Component rendering');
-  
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { modalState, showSuccess, showError, hideModal } = useModal();
   
   // Debug: Log page load
-  console.log('🔥 CANDIDATE - Page loaded');
-  console.log('🔥 CANDIDATE - Search params:', searchParams.toString());
   
   // Log URL safely for client-side
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      console.log('🔥 CANDIDATE - Current URL:', window.location.href);
     }
   }, []);
   
@@ -83,7 +81,6 @@ function CandidatePageContent() {
 
   // Fetch existing candidate data for edit mode
   const initializeEditMode = async (id: string) => {
-    console.log('🔥 CANDIDATE - initializeEditMode called with ID:', id);
     
     try {
       setLoading(true);
@@ -140,7 +137,6 @@ function CandidatePageContent() {
 
       if (response.ok) {
         const result = await response.json();
-        console.log('✅ Candidate data fetched successfully:', result);
         
         if (result.data) {
           const candidateData = result.data;
@@ -168,10 +164,8 @@ function CandidatePageContent() {
           setHasSpecialNeeds(newFormData.specialNeeds);
           setHasAchievements(newFormData.achievements);
           
-          console.log('✅ Form data populated from API:', newFormData);
         }
       } else {
-        console.log('⚠️ Could not fetch existing data, form will be empty');
         setError('Could not load existing data. Please fill the form manually.');
       }
       
@@ -185,25 +179,17 @@ function CandidatePageContent() {
 
   // Edit mode detection
   useEffect(() => {
-    console.log('🔥🔥🔥 CANDIDATE - useEffect RUNNING!');
     const edit = searchParams.get('edit');
     const id = searchParams.get('id');
     
-    console.log('🔥 CANDIDATE - useEffect triggered');
-    console.log('🔥 CANDIDATE - edit param:', edit);
-    console.log('🔥 CANDIDATE - id param:', id);
-    console.log('🔥 CANDIDATE - edit === "true":', edit === 'true');
-    console.log('🔥 CANDIDATE - id exists:', !!id);
     
     if (edit === 'true' && id) {
       setIsEditMode(true);
       setStudentId(id);
-      console.log('🔥 CANDIDATE - Edit mode detected, student ID:', id);
       
       // Initialize edit mode and fetch existing data
       initializeEditMode(id);
     } else {
-      console.log('🔥 CANDIDATE - Not in edit mode or no ID provided');
     }
   }, [searchParams]);
 
@@ -217,7 +203,6 @@ function CandidatePageContent() {
 
   // Create candidate data function
   const createCandidateData = async (formData: CandidateFormData) => {
-    console.log('🔥 Creating candidate data:', formData);
     
     try {
       setLoading(true);
@@ -267,10 +252,8 @@ function CandidatePageContent() {
         const storedData = localStorage.getItem('latestStudentData');
         if (storedData) {
           existingData = JSON.parse(storedData);
-          console.log('🔥 Found existing data from localStorage:', existingData);
         }
       } catch (error) {
-        console.log('⚠️ Could not parse localStorage data:', error);
       }
 
       // Prepare form data for API - using same format as student page with required fields
@@ -293,15 +276,7 @@ function CandidatePageContent() {
         grade_id: existingData?.level_id || 1, // Use existing level ID or default
         info_id: existingData?.information_source_id || existingData?.info_id || 1 // Use existing info ID or default
         // Note: academic_year_id is handled in student page, not candidate page
-      };
-
-      console.log('🔥 Sending candidate data to API:', candidateData);
-      console.log('🔥 Required fields check:', {
-        school_id: candidateData.school_id,
-        grade_id: candidateData.grade_id,
-        info_id: candidateData.info_id
-      });
-      console.log('🔥 Note: academic_year_id is handled in student page, not candidate page');
+        };
 
       // Call create form API
       const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form`, {
@@ -315,8 +290,6 @@ function CandidatePageContent() {
         mode: 'cors'
       });
 
-      console.log('🔥 API response status:', response.status);
-      console.log('🔥 API response headers:', Object.fromEntries(response.headers.entries()));
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -324,14 +297,13 @@ function CandidatePageContent() {
         throw new Error(`API error: ${response.status} - ${errorText}`);
       }
 
-      const result = await response.json();
-      console.log('✅ Candidate created successfully:', result);
-      console.log('🔥 Response structure:', {
-        statusCode: result.statusCode,
-        message: result.message,
-        hasData: !!result.data,
-        dataKeys: result.data ? Object.keys(result.data) : 'no data'
-      });
+          const result = await response.json();
+          console.log('Candidate API response:', {
+            statusCode: result.statusCode,
+            message: result.message,
+            hasData: !!result.data,
+            dataKeys: result.data ? Object.keys(result.data) : 'no data'
+          });
 
       // Check for success in multiple possible formats
       const isSuccess = (
@@ -401,12 +373,6 @@ function CandidatePageContent() {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('🔥🔥🔥 CANDIDATE - FORM SUBMITTED!');
-    console.log('🔥 Form submitted with data:', formData);
-    console.log('🔥 CANDIDATE - handleSubmit called');
-    console.log('🔥 CANDIDATE - isEditMode:', isEditMode);
-    console.log('🔥 CANDIDATE - studentId from state:', studentId);
-    console.log('🔥 CANDIDATE - studentId from URL:', searchParams.get('id'));
     
     // Validate form data
     const validationErrors = validateForm();
@@ -423,7 +389,6 @@ function CandidatePageContent() {
 
       if (isEditMode) {
         // In edit mode, update the data to database and go back to summary
-        console.log('🔥 Edit mode - updating data to database and returning to summary');
         
         try {
           // Get SSO session first
@@ -464,21 +429,10 @@ function CandidatePageContent() {
             throw new Error('No access token found');
           }
 
-          console.log('🔥 CANDIDATE - studentId:', studentId);
-          console.log('🔥 CANDIDATE - studentId type:', typeof studentId);
-          console.log('🔥 CANDIDATE - studentId length:', studentId?.length);
-          console.log('🔥 CANDIDATE - studentId === null:', studentId === null);
-          console.log('🔥 CANDIDATE - studentId === undefined:', studentId === undefined);
-          console.log('🔥 CANDIDATE - studentId === "":', studentId === "");
           
           // Fallback: Get ID from URL params if state is not available
           const currentId = studentId || searchParams.get('id');
           
-          console.log('🔥 CANDIDATE - studentId state:', studentId);
-          console.log('🔥 CANDIDATE - ID from URL:', searchParams.get('id'));
-          console.log('🔥 CANDIDATE - currentId (final):', currentId);
-          console.log('🔥 CANDIDATE - currentId type:', typeof currentId);
-          console.log('🔥 CANDIDATE - currentId length:', currentId?.length);
           
           if (!currentId) {
             console.error('🔥 CANDIDATE - studentId is missing:', studentId);
@@ -486,7 +440,6 @@ function CandidatePageContent() {
             throw new Error('No valid student ID found. Please go back to selection page and try again.');
           }
 
-          console.log('🔥 CANDIDATE - Using ID:', currentId);
 
           // Prepare complete data for API update
           const updateData = {
@@ -505,15 +458,11 @@ function CandidatePageContent() {
             agree: true
           };
 
-          console.log('🔥 CANDIDATE - updateData object:', updateData);
           
           // Use query parameter in URL for PUT request
           const apiUrl = `${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`;
           const requestBody = JSON.stringify(updateData);
           
-          console.log('🔥 CANDIDATE - API URL:', apiUrl);
-          console.log('🔥 CANDIDATE - Request body:', requestBody);
-          console.log('🔥 CANDIDATE - Access token present:', !!accessToken);
           
           const response = await fetch(apiUrl, {
             method: 'PUT',
@@ -526,7 +475,6 @@ function CandidatePageContent() {
             mode: 'cors'
           });
 
-          console.log('🔥 CANDIDATE - Update API response status:', response.status);
 
           if (!response.ok) {
             const errorText = await response.text();
@@ -547,31 +495,24 @@ function CandidatePageContent() {
           }
 
           const result = await response.json();
-          console.log('✅ Candidate updated successfully:', result);
-          console.log('🔥 CANDIDATE - API Response structure:', JSON.stringify(result, null, 2));
-          console.log('🔥 CANDIDATE - result.data:', result.data);
-          console.log('🔥 CANDIDATE - result.data.id:', result.data?.id);
 
-          console.log('✅ Candidate data updated successfully in database');
           
-          // Show success message
-          alert('Candidate data updated successfully!');
+            // Show success message
+            showSuccess('Success', 'Candidate data updated successfully!');
           
           // Navigate back to summary with timestamp to force refresh
           router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
           
         } catch (error) {
-          console.error('❌ Error updating candidate data:', error);
-          alert(`Failed to update candidate data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          showError('Error', `Failed to update candidate data: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
         
       } else {
         // In create mode, call API to create new candidate
         const result = await createCandidateData(formData);
         
-        if (result.success) {
-          console.log('✅ Candidate created successfully:', result.data);
-          alert(`Candidate created successfully!\nRegistration Number: ${result.data.registration_number}\nID Admission: ${result.data.id_admission}\nFee: Rp${result.data.fee?.toLocaleString()}`);
+          if (result.success) {
+            showSuccess('Registration Successful', `Candidate created successfully!\nRegistration Number: ${result.data.registration_number}\nID Admission: ${result.data.id_admission}\nFee: Rp${result.data.fee?.toLocaleString()}`);
           
           // Save the created data to localStorage for next pages
           const createdData = {
@@ -597,10 +538,9 @@ function CandidatePageContent() {
           
           // Navigate to next page
           router.push('/address');
-        } else {
-          console.error('❌ Failed to create candidate:', result.error);
-          alert(`Failed to create candidate: ${result.error}`);
-        }
+          } else {
+            showError('Error', `Failed to create candidate: ${result.error}`);
+          }
       }
     } catch (error) {
       console.error('❌ Error in form submission:', error);
@@ -610,8 +550,16 @@ function CandidatePageContent() {
     }
   };
 
-  return (
-    <div className="min-h-screen flex flex-col bg-white">
+    return (
+        <>
+            <Modal
+                isOpen={modalState.isOpen}
+                onClose={hideModal}
+                title={modalState.title}
+                message={modalState.message}
+                type={modalState.type}
+            />
+            <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <Link 
@@ -1030,9 +978,10 @@ function CandidatePageContent() {
         </section>
 
         <div className="hidden md:block bg-[#F4F6FA]" />
-      </main>
-    </div>
-  );
+        </main>
+      </div>
+        </>
+    );
 }
 
 // Main component with Suspense wrapper

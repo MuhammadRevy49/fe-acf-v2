@@ -42,7 +42,7 @@ export const authOptions = {
       })
     ] : []),
   ],
-  secret: process.env.NEXTAUTH_SECRET || "fallback-secret-for-development-only",
+  secret: process.env.NEXTAUTH_SECRET, // Hapus fallback, ini harus dari env!
   session: {
     strategy: "jwt" as const,
     maxAge: 60 * 60, // 1 hour

@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import Modal from '@/components/Modal';
+import { useModal } from '@/hooks/useModal';
 import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
 import ImageUpload from "@/components/ImageUpload";
@@ -9,7 +11,6 @@ import { getApiUrl, getSsoToken } from '@/utils/api-config';
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
     try {
-        console.log('🔥 Getting student data by ID:', studentId);
         
         // Get SSO session first
         const sessionResponse = await fetch('/api/auth/me');
@@ -65,7 +66,6 @@ const getStudentDataById = async (studentId: string) => {
         }
         
         const data = await response.json();
-        console.log('✅ Got student data from API:', data);
         
         return data.data || data;
         
@@ -78,7 +78,6 @@ const getStudentDataById = async (studentId: string) => {
 // Function to get document data from API by ID
 const getDocumentDataById = async (studentId: string) => {
     try {
-        console.log('🔥 Getting document data by ID:', studentId);
         
         // Get SSO session first
         const sessionResponse = await fetch('/api/auth/me');
@@ -134,7 +133,6 @@ const getDocumentDataById = async (studentId: string) => {
         }
         
         const data = await response.json();
-        console.log('✅ Got document data from API:', data);
         
         return data.data || data;
         
@@ -154,15 +152,15 @@ interface UploadedImage {
 
 // Component that uses useSearchParams
 function DocumentPageContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const { modalState, showSuccess, showError, hideModal } = useModal();
 
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
   const [editData, setEditData] = useState<any>(null);
 
   const [isAgreed, setIsAgreed] = useState(false);
-  const [showError, setShowError] = useState(false);
 
   // State for uploaded images
   const [studentPicture, setStudentPicture] = useState<UploadedImage[]>([]);
@@ -190,19 +188,14 @@ function DocumentPageContent() {
     const edit = searchParams.get('edit');
     const id = searchParams.get('id');
     
-    console.log('🔥 DOCUMENT - Edit mode detection');
-    console.log('🔥 DOCUMENT - edit param:', edit);
-    console.log('🔥 DOCUMENT - id param:', id);
     
     if (edit === 'true' && id) {
       setIsEditMode(true);
       setEditData({ id: id });
-      console.log('🔥 DOCUMENT - Edit mode detected, student ID:', id);
       
       // Load data from API for edit mode
       loadDocumentDataForEdit(id);
     } else {
-      console.log('🔥 DOCUMENT - Not in edit mode or no ID provided');
     }
   }, [searchParams]);
 
@@ -219,21 +212,15 @@ function DocumentPageContent() {
       ]);
       
       if (studentData) {
-        console.log('🔥 Loaded student data from API for edit:', studentData);
-        console.log('🔥 Student data ID field:', studentData.id);
-        console.log('🔥 Student data keys:', Object.keys(studentData));
         setEditData(studentData);
         populateFormWithDocumentData(studentData);
       } else {
-        console.log('❌ No student data available from API');
         setError('Could not load existing data. Please fill the form manually.');
       }
 
       if (docData) {
-        console.log('🔥 Loaded document data from API:', docData);
         setDocumentData(docData);
       } else {
-        console.log('❌ No document data available from API');
       }
     } catch (error) {
       console.error('❌ Error loading data from API:', error);
@@ -245,54 +232,35 @@ function DocumentPageContent() {
 
   // Function to populate form with document data
   const populateFormWithDocumentData = (data: any) => {
-    console.log('🔥 Populating form with document data:', data);
-    console.log('🔥 Available fields in student data:', Object.keys(data));
-    console.log('🔥 Family ID from API:', data.family_id);
-    console.log('🔥 NIK from API:', data.nik);
     
     // Populate text fields
     if (data.family_id) {
-      console.log('🔥 Setting family ID:', data.family_id);
       setFamilyId(data.family_id);
     } else {
-      console.log('🔥 No family_id found in API data');
     }
     
     if (data.nik) {
-      console.log('🔥 Setting NIK:', data.nik);
       setNik(data.nik);
     } else {
-      console.log('🔥 No nik found in API data');
     }
     
     // Note: For images, we would need to convert URLs to UploadedImage objects
     // This is complex as it involves downloading and converting images
     // For now, we'll just populate the text fields
-    console.log('🔥 Document data populated (images require special handling)');
-    console.log('🔥 Final form state - familyId:', familyId, 'nik:', nik);
   };
 
-  const handleSaveAndNext = async (e: React.MouseEvent) => {
-    e.preventDefault();
-
-    console.log('🔥 DOCUMENT - Form submission started');
-    console.log('🔥 DOCUMENT - Current form state:', {
-      familyId: familyId,
-      nik: nik,
-      isEditMode: isEditMode,
-      isAgreed: isAgreed
-    });
+    const handleSaveAndNext = async (e: React.MouseEvent) => {
+      e.preventDefault();
 
     // Validate form data
     const validationErrors = validateForm();
-    console.log('🔥 DOCUMENT - Validation errors:', validationErrors);
     if (validationErrors.length > 0) {
       setError(`Please fix the following errors:\n${validationErrors.join('\n')}`);
       return;
     }
 
     if (!isEditMode && !isAgreed) {
-      setShowError(true);
+      showError('Agreement Required', 'Please agree to the Privacy Policy & Terms of Use to continue.');
       // Scroll to agreement section
       const agreementElement = document.getElementById('agree');
       if (agreementElement) {
@@ -307,7 +275,6 @@ function DocumentPageContent() {
     try {
       if (isEditMode) {
         // In edit mode, update the data to database and go back to summary
-        console.log('🔥 Edit mode - updating document data to database and returning to summary');
         
         try {
           // Get SSO session first
@@ -351,10 +318,6 @@ function DocumentPageContent() {
           // Get student ID from editData or URL params as fallback
           const studentId = editData?.id || searchParams.get('id');
           
-          console.log('🔥 Getting student ID for API call:');
-          console.log('  - editData?.id:', editData?.id);
-          console.log('  - searchParams.get("id"):', searchParams.get('id'));
-          console.log('  - Final studentId:', studentId);
           
           if (!studentId) {
             throw new Error('No valid student ID found. Please go back to selection page and try again.');
@@ -380,12 +343,7 @@ function DocumentPageContent() {
             return;
           }
 
-          console.log('🔥 Document update data being sent:', updateData);
-          console.log('🔥 API URL:', `${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`);
-          console.log('🔥 Using studentId as id parameter:', studentId);
-          console.log('🔥 Access token available:', !!accessToken);
-          console.log('🔥 Request body (JSON):', JSON.stringify(updateData));
-          console.log('🔥 Request headers:', {
+          console.log('Document API headers:', {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
             'access-token': accessToken ? 'Present' : 'Missing'
@@ -403,8 +361,6 @@ function DocumentPageContent() {
             mode: 'cors'
           });
 
-          console.log('🔥 Update API response status:', response.status);
-          console.log('🔥 Update API response headers:', Object.fromEntries(response.headers.entries()));
 
           if (!response.ok) {
             const errorText = await response.text();
@@ -434,18 +390,17 @@ function DocumentPageContent() {
             throw new Error(errorMessage);
           }
 
-          const result = await response.json();
-          console.log('✅ Document data updated successfully:', result);
-          console.log('🔥 Full API response:', {
-            status: response.status,
-            statusText: response.statusText,
-            data: result
-          });
+              const result = await response.json();
+              console.log('Document API success response:', {
+                status: response.status,
+                statusText: response.statusText,
+                data: result
+              });
 
           // Check if the response indicates success
           if (result.statusCode === 200 || result.success || response.status === 200) {
-          // Show success message
-          alert('Document data updated successfully!');
+            // Show success message
+            showSuccess('Success', 'Document data updated successfully!');
           
           // Navigate back to summary with timestamp to force refresh
           router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
@@ -460,7 +415,6 @@ function DocumentPageContent() {
         }
       } else {
         // In create mode, save data and go to next page
-        console.log('🔥 Create mode - saving document data and going to next page');
         
         // For create mode, we would typically save to localStorage or handle differently
         // For now, just proceed to next page
@@ -486,9 +440,6 @@ function DocumentPageContent() {
 
   const handleAgreementChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setIsAgreed(e.target.checked);
-    if (e.target.checked) {
-      setShowError(false);
-    }
   };
 
   // Function to render existing document from base64
@@ -520,8 +471,16 @@ function DocumentPageContent() {
   };
 
 
-  return (
-    <div className="min-h-screen flex flex-col bg-white">
+    return (
+        <>
+            <Modal
+                isOpen={modalState.isOpen}
+                onClose={hideModal}
+                title={modalState.title}
+                message={modalState.message}
+                type={modalState.type}
+            />
+            <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
                 <Link href="/bank" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
@@ -703,7 +662,7 @@ function DocumentPageContent() {
                   type="checkbox"
                   checked={isAgreed}
                   onChange={handleAgreementChange}
-                  className={`mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${showError && !isAgreed ? 'border-red-500' : ''}`}
+                  className={`mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${!isAgreed ? 'border-red-500' : ''}`}
                 />
                 <label htmlFor="agree" className="text-sm text-gray-700">
                   I agree to Sekolah Juara
@@ -712,7 +671,7 @@ function DocumentPageContent() {
                   </span>
                 </label>
               </div>
-              {showError && !isAgreed && (
+              {!isAgreed && (
                 <div className="mt-2 flex items-center gap-2 text-red-600">
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -761,9 +720,10 @@ function DocumentPageContent() {
         </section>
 
         <div className="hidden md:block bg-[#F4F6FA]" />
-      </main>
-    </div>
-  );
+        </main>
+      </div>
+        </>
+    );
 }
 
 // Main component with Suspense wrapper
