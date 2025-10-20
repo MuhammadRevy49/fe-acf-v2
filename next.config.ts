@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   // Enable standalone output for production
   output: 'standalone',
   
+  // SECURITY NOTE: This configuration has been hardened for production use
+  // - Image remotePatterns restricted to specific trusted domains only
+  // - CORS headers restricted to specific origins
+  // - No wildcard (*) patterns that could pose security risks
+  
   // Proxy external API calls to avoid CORS
   async rewrites() {
     return [
@@ -15,7 +20,7 @@ const nextConfig: NextConfig = {
     ];
   },
   
-  // Add headers for CORS
+  // Add headers for CORS - SECURE: Restrict to specific origins
   async headers() {
     return [
       {
@@ -24,7 +29,9 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Access-Control-Allow-Origin',
-            value: '*',
+            value: process.env.NODE_ENV === 'production' 
+              ? 'https://yourdomain.com' // Ganti dengan domain production yang sebenarnya
+              : 'http://localhost:3000', // Development only
           },
           {
             key: 'Access-Control-Allow-Methods',
@@ -34,23 +41,38 @@ const nextConfig: NextConfig = {
             key: 'Access-Control-Allow-Headers',
             value: 'Content-Type, Authorization, X-Requested-With, access-token',
           },
+          {
+            key: 'Access-Control-Allow-Credentials',
+            value: 'true',
+          },
         ],
       },
     ];
   },
   
-  // Image configuration
+  // Image configuration - SECURE: Only allow specific trusted domains
   images: {
-    // Allow external images from specific domains
+    // Allow external images from specific trusted domains only
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: '**',
+        hostname: 'api-acf-admission-v1.cinte.id',
+        port: '',
+        pathname: '/**',
       },
       {
-        protocol: 'http',
-        hostname: '**',
+        protocol: 'https',
+        hostname: 'cdn.cinte.id',
+        port: '',
+        pathname: '/**',
       },
+      // Tambahkan domain lain yang dipercaya jika diperlukan
+      // {
+      //   protocol: 'https',
+      //   hostname: 's3.amazonaws.com',
+      //   port: '',
+      //   pathname: '/your-bucket/**',
+      // },
     ],
     // Image optimization settings
     formats: ['image/webp', 'image/avif'],

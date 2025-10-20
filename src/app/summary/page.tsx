@@ -669,7 +669,7 @@ function SummaryPageContent() {
     };
 
     loadStudentData();
-  }, [studentId]);
+  }, [studentId, searchParams]); // Re-run when searchParams change (for force refresh)
 
   // Listen for data updates from edit pages via localStorage
   useEffect(() => {

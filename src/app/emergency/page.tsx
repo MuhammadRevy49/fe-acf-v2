@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import Modal from '@/components/Modal';
+import { useModal } from '@/hooks/useModal';
 import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
@@ -9,6 +11,7 @@ import { getApiUrl, getSsoToken } from '@/utils/api-config';
 function EmergencyPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { modalState, showSuccess, showError, hideModal } = useModal();
     
     // Edit mode state
     const [isEditMode, setIsEditMode] = useState(false);
@@ -29,7 +32,6 @@ function EmergencyPageContent() {
         const section = searchParams.get('section');
         
         if (editMode === 'true') {
-            console.log('🔥 Emergency page in EDIT MODE for section:', section);
             setIsEditMode(true);
             
             // Load edit data from localStorage
@@ -44,7 +46,6 @@ function EmergencyPageContent() {
                     try {
                         const parsedData = JSON.parse(storedEditData);
                         setEditData(parsedData);
-                        console.log('✅ Loaded edit data for emergency page:', parsedData);
                         
                         // Pre-fill form with static data
                         if (parsedData.emergency_contact) {
@@ -67,7 +68,6 @@ function EmergencyPageContent() {
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log('🔥 Emergency form submitted');
         
         try {
             // Prepare updated data for summary page
@@ -80,7 +80,6 @@ function EmergencyPageContent() {
 
             if (isEditMode) {
                 // In edit mode, update the data to database and go back to summary
-                console.log('🔥 Edit mode - updating emergency data to database and returning to summary');
                 
                 try {
                     // Get SSO session first
@@ -132,7 +131,6 @@ function EmergencyPageContent() {
                         throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
                     }
                     
-                    console.log('🔥 EMERGENCY - Using student ID:', studentId);
                     
                     // Prepare data for API update
                     const updateData = {
@@ -142,7 +140,6 @@ function EmergencyPageContent() {
                         emergency_relationship: emergencyRelationship
                     };
 
-                    console.log('🔥 Sending emergency update data to API:', updateData);
 
                     // Call update API with query parameter
                     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
@@ -156,7 +153,6 @@ function EmergencyPageContent() {
                         mode: 'cors'
                     });
 
-                    console.log('🔥 Update API response status:', response.status);
 
                     if (!response.ok) {
                         const errorText = await response.text();
@@ -165,7 +161,6 @@ function EmergencyPageContent() {
                     }
 
                     const result = await response.json();
-                    console.log('✅ Emergency data updated successfully:', result);
 
                     // Save updated data to localStorage for summary page to pick up
                     const editDataWithTimestamp = {
@@ -179,22 +174,19 @@ function EmergencyPageContent() {
                     localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
                     localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
                     
-                    console.log('✅ Updated emergency data saved to localStorage');
                     
                     // Show success message
-                    alert('Emergency data updated successfully!');
+                    showSuccess('Success', 'Emergency data updated successfully!');
                     
-                    // Navigate back to summary
-                    router.push(`/summary?id=${studentId}`);
+                    // Navigate back to summary with timestamp to force refresh
+                    router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
                     
                 } catch (error) {
-                    console.error('❌ Error updating emergency data:', error);
-                    alert(`Failed to update emergency data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                    showError('Error', `Failed to update emergency data: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
                 
             } else {
                 // In create mode, save data and go to next page
-                console.log('🔥 Create mode - saving emergency data and going to next page');
                 
                 // Save the data to localStorage for next pages
                 const createdData = {
@@ -216,7 +208,15 @@ function EmergencyPageContent() {
     };
 
     return (
-        <div className="min-h-screen flex flex-col bg-white">
+        <>
+            <Modal
+                isOpen={modalState.isOpen}
+                onClose={hideModal}
+                title={modalState.title}
+                message={modalState.message}
+                type={modalState.type}
+            />
+            <div className="min-h-screen flex flex-col bg-white">
             {/* Top bar */}
             <header className="flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
                 <Link 
@@ -344,6 +344,7 @@ function EmergencyPageContent() {
                 <div className="hidden md:block bg-[#F4F6FA]" />
             </main>
         </div>
+        </>
     );
 }
 
