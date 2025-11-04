@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { getApiUrl, getSsoToken } from "@/utils/api-config";
 import { useAutoTokenStorage } from "@/hooks/useAutoTokenStorage";
+import { fetchAndCacheImage } from "@/utils/image-cache";
+import { useImageCache } from "@/hooks/useImageCache";
 
 // Interface untuk response API yang baru
 interface ApiStudentResponse {
@@ -34,6 +36,9 @@ export default function SelectionPage() {
   
   // Auto store token after SSO login
   useAutoTokenStorage();
+  
+  // Initialize image cache (cleans expired on mount)
+  useImageCache();
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -199,21 +204,20 @@ export default function SelectionPage() {
         console.log('✅ Selection page - Student data loaded from user/student endpoint:', students);
         console.log('🔥 Selection page - Available fields in first student:', students[0] ? Object.keys(students[0]) : 'No students');
         
-        // Fetch all student pictures with JWT token in header
+        // Fetch all student pictures with caching
         if (Array.isArray(students) && students.length > 0 && accessToken) {
           const imagePromises = students
             .filter((student: any) => student.student_picture)
             .map(async (student: any) => {
               try {
-                const imgResponse = await fetch(student.student_picture, {
-                  headers: {
-                    'access-token': accessToken as string,
-                  },
-                });
+                // Use cached version if available, otherwise fetch and cache
+                const blobUrl = await fetchAndCacheImage(
+                  student.id,
+                  student.student_picture,
+                  accessToken as string
+                );
                 
-                if (imgResponse.ok) {
-                  const blob = await imgResponse.blob();
-                  const blobUrl = URL.createObjectURL(blob);
+                if (blobUrl) {
                   return { id: student.id, url: blobUrl };
                 }
               } catch (error) {
@@ -277,16 +281,8 @@ export default function SelectionPage() {
     fetchStudentData();
   }, []);
 
-  // Cleanup blob URLs on unmount
-  useEffect(() => {
-    return () => {
-      Object.values(imageUrls).forEach(url => {
-        if (url.startsWith('blob:')) {
-          URL.revokeObjectURL(url);
-        }
-      });
-    };
-  }, [imageUrls]);
+  // Note: No need to cleanup blob URLs manually anymore
+  // The image cache manager handles blob URL lifecycle
 
   // Generate students data from API
   const students = studentData?.students.map(student => {
