@@ -173,6 +173,7 @@ function DocumentPageContent() {
 
   // State for document data from API
   const [documentData, setDocumentData] = useState<any>(null);
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
 
   // Loading states
   const [loading, setLoading] = useState({
@@ -182,6 +183,21 @@ function DocumentPageContent() {
 
   // Error state
   const [error, setError] = useState<string | null>(null);
+
+  // Helper function to convert File to base64
+  // Supports both raw base64 and data URI format (API accepts both)
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => {
+        // Remove data:image/jpeg;base64, prefix to get only raw base64 string
+        const base64String = (reader.result as string).split(',')[1];
+        resolve(base64String);
+      };
+      reader.onerror = reject;
+    });
+  };
 
   // Edit mode detection and data loading
   useEffect(() => {
@@ -199,12 +215,61 @@ function DocumentPageContent() {
     }
   }, [searchParams]);
 
+  // Cleanup blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(imageUrls).forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, [imageUrls]);
+
   // Function to load document data for edit mode
   const loadDocumentDataForEdit = async (studentId: string) => {
     setLoading(prev => ({ ...prev, loadingData: true }));
     setError(null);
     
     try {
+      // Get SSO session first
+      const sessionResponse = await fetch('/api/auth/me');
+      if (!sessionResponse.ok) {
+        throw new Error('Failed to get SSO session');
+      }
+      
+      const sessionData = await sessionResponse.json();
+      const userEmail = sessionData.user?.email;
+      
+      if (!userEmail) {
+        throw new Error('No email found in SSO session');
+      }
+      
+      // Get auth token
+      const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          email: userEmail,
+          token: getSsoToken()
+        }),
+        mode: 'cors'
+      });
+      
+      if (!authResponse.ok) {
+        throw new Error(`Auth failed: ${authResponse.status}`);
+      }
+      
+      const authData = await authResponse.json();
+      const accessToken = authData.data?.token || authData.token;
+      
+      if (!accessToken) {
+        throw new Error('No access token found');
+      }
+      
       // Load both student data and document data
       const [studentData, docData] = await Promise.all([
         getStudentDataById(studentId),
@@ -220,6 +285,52 @@ function DocumentPageContent() {
 
       if (docData) {
         setDocumentData(docData);
+        
+        // Fetch all document images with JWT token in header
+        const documents = docData.documents || {};
+        const fieldNames = [
+          'student_picture',
+          'birth_certificate',
+          'family_card',
+          'previous_school_report',
+          'payment_receipt',
+          'current_photo',
+          'top_award_attachment'
+        ];
+        
+        const imagePromises = fieldNames
+          .filter(fieldName => {
+            const doc = documents[fieldName];
+            return doc && typeof doc === 'object' && doc.url;
+          })
+          .map(async (fieldName) => {
+            try {
+              const doc = documents[fieldName];
+              const imgResponse = await fetch(doc.url, {
+                headers: {
+                  'access-token': accessToken,
+                },
+              });
+              
+              if (imgResponse.ok) {
+                const blob = await imgResponse.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                return { fieldName, url: blobUrl };
+              }
+            } catch (error) {
+              console.error(`Failed to fetch image for ${fieldName}:`, error);
+            }
+            return null;
+          });
+
+        const imageResults = await Promise.all(imagePromises);
+        const imageMap: Record<string, string> = {};
+        imageResults.forEach((result) => {
+          if (result) {
+            imageMap[result.fieldName] = result.url;
+          }
+        });
+        setImageUrls(imageMap);
       } else {
       }
     } catch (error) {
@@ -276,70 +387,137 @@ function DocumentPageContent() {
       if (isEditMode) {
         // In edit mode, update the data to database and go back to summary
         
-        try {
-          // Get SSO session first
-          const sessionResponse = await fetch('/api/auth/me');
-          if (!sessionResponse.ok) {
-            throw new Error('Failed to get SSO session');
-          }
-          
-          const sessionData = await sessionResponse.json();
-          const userEmail = sessionData.user?.email;
-          
-          if (!userEmail) {
-            throw new Error('No email found in SSO session');
-          }
+        // Get SSO session first
+        const sessionResponse = await fetch('/api/auth/me');
+        if (!sessionResponse.ok) {
+          throw new Error('Failed to get SSO session');
+        }
+        
+        const sessionData = await sessionResponse.json();
+        const userEmail = sessionData.user?.email;
+        
+        if (!userEmail) {
+          throw new Error('No email found in SSO session');
+        }
 
-          // Get auth token
-          const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-            method: 'POST',
+        // Get auth token
+        const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            email: userEmail,
+            token: getSsoToken()
+          }),
+          mode: 'cors'
+        });
+        
+        if (!authResponse.ok) {
+          throw new Error(`Auth failed: ${authResponse.status}`);
+        }
+        
+        const authData = await authResponse.json();
+        const accessToken = authData.data?.token || authData.token;
+        
+        if (!accessToken) {
+          throw new Error('No access token found');
+        }
+
+        // Get student ID from editData or URL params as fallback
+        const studentId = editData?.id || searchParams.get('id');
+        
+        
+        if (!studentId) {
+          throw new Error('No valid student ID found. Please go back to selection page and try again.');
+        }
+        
+        if (studentId === 'dummy-123') {
+          throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
+        }
+
+        // Prepare data for API update - only send non-empty values
+        const updateData: any = {};
+        
+        // Add family_id and nik to main form data
+        const formUpdateData: any = {};
+        if (familyId && familyId.trim()) {
+          formUpdateData.nkk = familyId.trim();
+        }
+        if (nik && nik.trim()) {
+          formUpdateData.nik = nik.trim();
+        }
+
+        // Convert uploaded images to base64 for document API
+        if (studentPicture.length > 0) {
+          updateData.student_picture = await fileToBase64(studentPicture[0].file);
+        }
+        if (birthCertificate.length > 0) {
+          updateData.birth_certificate = await fileToBase64(birthCertificate[0].file);
+        }
+        if (schoolReport.length > 0) {
+          updateData.previous_school_report = await fileToBase64(schoolReport[0].file);
+        }
+        if (familyCard.length > 0) {
+          updateData.family_card = await fileToBase64(familyCard[0].file);
+        }
+
+        // Update form data (family_id and nik) if any
+        if (Object.keys(formUpdateData).length > 0) {
+          console.log('📝 Updating form data (family_id/nik):', formUpdateData);
+          
+          const formResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+            method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
-              'Accept': 'application/json'
+              'Accept': 'application/json',
+              'access-token': accessToken
             },
-            body: JSON.stringify({
-              email: userEmail,
-              token: getSsoToken()
-            }),
+            body: JSON.stringify(formUpdateData),
             mode: 'cors'
           });
-          
-          if (!authResponse.ok) {
-            throw new Error(`Auth failed: ${authResponse.status}`);
-          }
-          
-          const authData = await authResponse.json();
-          const accessToken = authData.data?.token || authData.token;
-          
-          if (!accessToken) {
-            throw new Error('No access token found');
+
+          if (!formResponse.ok) {
+            const errorText = await formResponse.text();
+            console.error('❌ Form update error:', errorText);
+            throw new Error(`Failed to update form data: ${formResponse.status}`);
           }
 
-          // Get student ID from editData or URL params as fallback
-          const studentId = editData?.id || searchParams.get('id');
-          
-          
-          if (!studentId) {
-            throw new Error('No valid student ID found. Please go back to selection page and try again.');
-          }
-          
-          if (studentId === 'dummy-123') {
-            throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
-          }
+          const formResult = await formResponse.json();
+          console.log('✅ Form data updated:', formResult);
+        }
 
-          // Prepare data for API update - only send non-empty values
-          const updateData: any = {};
-          if (familyId && familyId.trim()) {
-            updateData.family_id = familyId.trim();
-          }
-          if (nik && nik.trim()) {
-            updateData.nik = nik.trim();
+        // Update documents if any
+        if (Object.keys(updateData).length > 0) {
+          console.log('📎 Updating documents via document API:', Object.keys(updateData));
+
+            // Use PUT method for document API to update documents
+            const docResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/document?id=${studentId}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': accessToken
+              },
+              body: JSON.stringify(updateData),
+              mode: 'cors'
+            });
+
+            if (!docResponse.ok) {
+              const errorText = await docResponse.text();
+              console.error('❌ Document API error:', errorText);
+              throw new Error(`Failed to update documents: ${docResponse.status}`);
+            }
+
+            const docResult = await docResponse.json();
+            console.log('✅ Documents updated:', docResult);
           }
 
           // Check if we have any data to update
-          if (Object.keys(updateData).length === 0) {
+          if (Object.keys(formUpdateData).length === 0 && Object.keys(updateData).length === 0) {
             console.warn('⚠️ No data to update - all fields are empty');
-            setError('No data to update. Please fill in at least one field.');
+            setError('No data to update. Please fill in at least one field or upload a document.');
             return;
           }
 
@@ -349,76 +527,45 @@ function DocumentPageContent() {
             'access-token': accessToken ? 'Present' : 'Missing'
           });
 
-          // Call update API with query parameter (like other working pages)
-          const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'access-token': accessToken
-            },
-            body: JSON.stringify(updateData),
-            mode: 'cors'
-          });
-
-
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error('❌ Update API error:', errorText);
-            console.error('❌ Error details:', {
-              status: response.status,
-              statusText: response.statusText,
-              url: `${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`,
-              requestBody: updateData,
-              responseText: errorText
-            });
-            
-            // Try to parse error response as JSON
-            let errorMessage = `Update API error: ${response.status}`;
-            try {
-              const errorJson = JSON.parse(errorText);
-              if (errorJson.message) {
-                errorMessage = errorJson.message;
-              } else if (errorJson.error) {
-                errorMessage = errorJson.error;
-              }
-            } catch (e) {
-              // If not JSON, use the raw text
-              errorMessage = errorText || `Update API error: ${response.status}`;
-            }
-            
-            throw new Error(errorMessage);
-          }
-
-              const result = await response.json();
-              console.log('Document API success response:', {
-                status: response.status,
-                statusText: response.statusText,
-                data: result
-              });
-
-          // Check if the response indicates success
-          if (result.statusCode === 200 || result.success || response.status === 200) {
-            // Show success message
-            showSuccess('Success', 'Document data updated successfully!');
+          // Show success message
+          showSuccess('Success', 'Document data updated successfully!');
           
           // Navigate back to summary with timestamp to force refresh
           router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
-          } else {
-            console.warn('⚠️ API returned success status but response indicates failure:', result);
-            throw new Error(`Update failed: ${result.message || 'Unknown error'}`);
-          }
           
-        } catch (error) {
-          console.error('❌ Error updating document data:', error);
-          setError(`Failed to update document data: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        }
       } else {
-        // In create mode, save data and go to next page
+        // In create mode, save data to localStorage and go to summary page
         
-        // For create mode, we would typically save to localStorage or handle differently
-        // For now, just proceed to next page
-        router.push("/emergency");
+        // Save document data to localStorage for summary to read
+        const documentData = {
+          familyId: familyId.trim(),
+          nik: nik.trim(),
+          studentPicture: studentPicture.length > 0 ? await fileToBase64(studentPicture[0].file) : null,
+          birthCertificate: birthCertificate.length > 0 ? await fileToBase64(birthCertificate[0].file) : null,
+          schoolReport: schoolReport.length > 0 ? await fileToBase64(schoolReport[0].file) : null,
+          familyCard: familyCard.length > 0 ? await fileToBase64(familyCard[0].file) : null,
+        };
+        
+        localStorage.setItem('documentData', JSON.stringify(documentData));
+        
+        // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
+        const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
+        
+        console.log('📍 Document page - Student ID:', currentId);
+        console.log('📍 From sessionStorage:', sessionStorage.getItem('admissionId'));
+        console.log('📍 From URL params:', searchParams.get('id'));
+        console.log('📍 From editData:', editData?.id);
+        
+        if (!currentId) {
+          throw new Error('No student ID found. Cannot proceed to summary page.');
+        }
+        
+        // Navigate to summary page
+        if (sessionStorage.getItem('registrationInProgress') === 'true') {
+            router.push(`/summary?id=${currentId}`);
+        } else {
+            router.push(`/summary?id=${currentId}`);
+        }
       }
     } catch (error) {
       console.error('❌ Error in document form submission:', error);
@@ -442,32 +589,69 @@ function DocumentPageContent() {
     setIsAgreed(e.target.checked);
   };
 
-  // Function to render existing document from base64
-  const renderExistingDocument = (base64Data: string, title: string, subtitle: string) => {
-    if (!base64Data || base64Data.trim() === '') {
+  // Function to render existing document from ir.attachment or binary field
+  const renderExistingDocument = (fieldName: string, title: string, subtitle: string) => {
+    if (!documentData || !documentData.documents) {
       return null;
     }
 
-    return (
-      <div className="mb-6">
-        <h3 className="text-sm font-medium text-gray-800 mb-1">{title}</h3>
-        <p className="text-[11px] text-gray-500 mb-3">{subtitle}</p>
-        <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
-          <div className="flex items-center justify-center">
-            <img
-              src={`data:image/jpeg;base64,${base64Data}`}
-              alt={title}
-              className="max-w-full max-h-64 object-contain rounded"
-              onError={(e) => {
-                console.error('Error loading image:', title);
-                e.currentTarget.style.display = 'none';
-              }}
-            />
+    const documents = documentData.documents;
+    const doc = documents[fieldName];
+    const blobUrl = imageUrls[fieldName];
+
+    // Check if we have attachment data
+    if (doc && typeof doc === 'object' && doc.url) {
+      // We have full attachment data from ir.attachment
+      return (
+        <div className="mb-6">
+          <h3 className="text-sm font-medium text-gray-800 mb-1">{title}</h3>
+          <p className="text-[11px] text-gray-500 mb-3">{subtitle}</p>
+          <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
+            {/* Thumbnail Image */}
+            {blobUrl ? (
+              <div className="flex items-center justify-center mb-3">
+                <img
+                  src={blobUrl}
+                  alt={title}
+                  className="max-w-full max-h-48 object-contain rounded shadow-sm"
+                  onError={(e) => {
+                    console.error('Error loading image:', title);
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="flex items-center justify-center mb-3 h-48 bg-gray-200 rounded">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto mb-2"></div>
+                  <p className="text-xs text-gray-500">Loading image...</p>
+                </div>
+              </div>
+            )}
+            
+            {/* Document Info */}
+            <div className="text-xs text-gray-600 space-y-1 border-t border-gray-200 pt-3">
+              <p><strong>Filename:</strong> {doc.filename || doc.name}</p>
+              <p><strong>Type:</strong> {doc.mimetype || 'Unknown'}</p>
+              <p><strong>Size:</strong> {doc.size ? (doc.size / 1024).toFixed(2) + ' KB' : 'Unknown'}</p>
+            </div>
+            
+            {/* Download Button Only */}
+            <div className="mt-3">
+              <a
+                href={doc.download_url || doc.odoo_url}
+                download
+                className="block w-full px-4 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700 text-center transition-colors"
+              >
+                📥 Download
+              </a>
+            </div>
           </div>
-          <p className="text-xs text-gray-600 text-center mt-2">Existing document from database</p>
         </div>
-      </div>
-    );
+      );
+    }
+
+    return null;
   };
 
 
@@ -545,44 +729,101 @@ function DocumentPageContent() {
             )}
 
             {/* Existing Documents from Database */}
-            {isEditMode && documentData && (
+            {isEditMode && documentData && documentData.documents && (
               <div className="mb-8">
                 <h2 className="text-lg font-medium text-gray-800 mb-4">Existing Documents</h2>
                 
                 {renderExistingDocument(
-                  documentData.base64_student_picture,
+                  "student_picture",
                   "Student Picture",
                   "Foto Siswa"
                 )}
                 
                 {renderExistingDocument(
-                  documentData.base64_birth_certificate,
+                  "birth_certificate",
                   "Birth Certificate",
                   "Akta Lahir"
                 )}
                 
                 {renderExistingDocument(
-                  documentData.base64_previous_school_report,
+                  "previous_school_report",
                   "Previous School Report",
                   "Ijazah Sekolah Sebelumnya"
                 )}
                 
                 {renderExistingDocument(
-                  documentData.base64_family_card,
+                  "family_card",
                   "Family Card",
                   "Kartu Keluarga"
                 )}
                 
                 {renderExistingDocument(
-                  documentData.base64_top_award_attachment,
+                  "top_award_attachment",
                   "Top Award Attachment",
                   "Lampiran Prestasi Tertinggi"
                 )}
                 
                 {renderExistingDocument(
-                  documentData.base64_payment_receipt,
+                  "payment_receipt",
                   "Payment Receipt",
                   "Bukti Pembayaran"
+                )}
+                
+                {renderExistingDocument(
+                  "current_photo",
+                  "Current Photo",
+                  "Foto Terkini"
+                )}
+                
+                {renderExistingDocument(
+                  "acceptence_letter",
+                  "Acceptance Letter",
+                  "Surat Penerimaan"
+                )}
+                
+                {renderExistingDocument(
+                  "confirmation_letter",
+                  "Confirmation Letter",
+                  "Surat Konfirmasi"
+                )}
+                
+                {renderExistingDocument(
+                  "letter_of_concent",
+                  "Letter of Consent",
+                  "Surat Persetujuan"
+                )}
+                
+                {/* Show other documents if any */}
+                {documentData.documents.other_documents && documentData.documents.other_documents.length > 0 && (
+                  <div className="mb-6">
+                    <h3 className="text-sm font-medium text-gray-800 mb-3">Other Documents</h3>
+                    <div className="space-y-3">
+                      {documentData.documents.other_documents.map((doc: any, index: number) => (
+                        <div key={index} className="border border-gray-300 rounded-lg p-4 bg-gray-50">
+                          <p className="text-sm font-medium text-gray-800 mb-2">{doc.name || doc.filename}</p>
+                          <p className="text-xs text-gray-500 mb-3">{doc.mimetype} • {doc.size ? (doc.size / 1024).toFixed(2) + ' KB' : 'Unknown size'}</p>
+                          
+                          {/* Download Button Only */}
+                          <a
+                            href={doc.download_url || doc.url}
+                            download
+                            className="block w-full px-4 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700 text-center transition-colors"
+                          >
+                            📥 Download
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Show total attachments info */}
+                {documentData.total_attachments > 0 && (
+                  <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-800">
+                      📎 Total {documentData.total_attachments} document(s) found in ir.attachment
+                    </p>
+                  </div>
                 )}
               </div>
             )}

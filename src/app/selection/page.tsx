@@ -15,7 +15,7 @@ interface ApiStudentResponse {
   level?: string;
   student_name?: string;
   name?: string; // Alternative field name
-  base64_student_picture?: string;
+  student_picture?: string | null; // URL from API
   [key: string]: any; // Allow additional fields
 }
 
@@ -30,6 +30,7 @@ export default function SelectionPage() {
   const [studentData, setStudentData] = useState<StudentData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   
   // Auto store token after SSO login
   useAutoTokenStorage();
@@ -91,34 +92,60 @@ export default function SelectionPage() {
 
       console.log('🔥 Selection page - Fetching student data from user/student endpoint with email:', userEmail);
 
-      // Get auth token
-      const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-          email: userEmail,
-          token: getSsoToken()
-        }),
-        mode: 'cors'
-      });
+      // Try to use cached token first
+      let accessToken = localStorage.getItem('app_access_token');
+      const tokenTimestamp = localStorage.getItem('app_access_token_timestamp');
       
-      if (!authResponse.ok) {
-        throw new Error(`Auth failed: ${authResponse.status}`);
+      // Check if token is still valid (within 1 hour)
+      let tokenValid = false;
+      if (accessToken && tokenTimestamp) {
+        const now = new Date();
+        const storedTime = new Date(tokenTimestamp);
+        const EXPIRATION_THRESHOLD_MS = 60 * 60 * 1000; // 1 hour
+        tokenValid = (now.getTime() - storedTime.getTime()) < EXPIRATION_THRESHOLD_MS;
       }
       
-      const authData = await authResponse.json();
-      const accessToken = authData.data?.token || authData.token;
-      
-      if (!accessToken) {
-        throw new Error('No access token found');
+      // Only fetch new token if cached token is invalid or missing
+      if (!tokenValid) {
+        console.log('🔥 Selection page - Getting new auth token...');
+        const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            email: userEmail,
+            token: getSsoToken()
+          }),
+          mode: 'cors'
+        });
+        
+        if (!authResponse.ok) {
+          throw new Error(`Auth failed: ${authResponse.status}`);
+        }
+        
+        const authData = await authResponse.json();
+        accessToken = authData.data?.token || authData.token;
+        
+        if (!accessToken) {
+          throw new Error('No access token found');
+        }
+        
+        // Cache the new token
+        localStorage.setItem('app_access_token', accessToken);
+        localStorage.setItem('app_access_token_timestamp', new Date().toISOString());
+      } else {
+        console.log('✅ Selection page - Using cached auth token');
       }
 
       // Fetch student data from database using user/student endpoint with email parameter
       const apiUrl = `${getApiUrl()}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`;
       console.log('🔥 Selection page - API URL:', apiUrl);
+      
+      if (!accessToken) {
+        throw new Error('No access token available');
+      }
       
       const response = await fetch(apiUrl, {
         method: 'GET',
@@ -172,6 +199,39 @@ export default function SelectionPage() {
         console.log('✅ Selection page - Student data loaded from user/student endpoint:', students);
         console.log('🔥 Selection page - Available fields in first student:', students[0] ? Object.keys(students[0]) : 'No students');
         
+        // Fetch all student pictures with JWT token in header
+        if (Array.isArray(students) && students.length > 0 && accessToken) {
+          const imagePromises = students
+            .filter((student: any) => student.student_picture)
+            .map(async (student: any) => {
+              try {
+                const imgResponse = await fetch(student.student_picture, {
+                  headers: {
+                    'access-token': accessToken as string,
+                  },
+                });
+                
+                if (imgResponse.ok) {
+                  const blob = await imgResponse.blob();
+                  const blobUrl = URL.createObjectURL(blob);
+                  return { id: student.id, url: blobUrl };
+                }
+              } catch (error) {
+                console.error(`Failed to fetch image for student ${student.id}:`, error);
+              }
+              return null;
+            });
+
+          const imageResults = await Promise.all(imagePromises);
+          const imageMap: Record<string, string> = {};
+          imageResults.forEach((result) => {
+            if (result) {
+              imageMap[result.id] = result.url;
+            }
+          });
+          setImageUrls(imageMap);
+        }
+        
         // Debug each student individually
         students.forEach((student: any, index: number) => {
           console.log(`🔥 Student ${index}:`, {
@@ -217,28 +277,16 @@ export default function SelectionPage() {
     fetchStudentData();
   }, []);
 
-  // Auto-refresh when window becomes visible (e.g., returning from edit pages)
+  // Cleanup blob URLs on unmount
   useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        console.log('🔥 SELECTION - Page visible, refreshing data...');
-        fetchStudentData();
-      }
-    };
-
-    const handleFocus = () => {
-      console.log('🔥 SELECTION - Window focused, refreshing data...');
-      fetchStudentData();
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('focus', handleFocus);
-
     return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('focus', handleFocus);
+      Object.values(imageUrls).forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
     };
-  }, []);
+  }, [imageUrls]);
 
   // Generate students data from API
   const students = studentData?.students.map(student => {
@@ -246,11 +294,15 @@ export default function SelectionPage() {
     console.log('🔥 Student name:', student.student_name);
     console.log('🔥 School:', student.school);
     console.log('🔥 Level:', student.level);
+    console.log('🔥 Student picture URL:', student.student_picture);
     
     // Handle different possible data structures
     const studentName = student.student_name || student.name || 'Unknown Student';
     const schoolName = student.school || `School ID: ${student.school_id || 'N/A'}`;
     const levelName = student.level || `Level ID: ${student.level_id || 'N/A'}`;
+    
+    // Use blob URL from imageUrls state if available, otherwise use null
+    const avatarUrl = imageUrls[student.id] || null;
     
     return {
       name: studentName,
@@ -258,8 +310,8 @@ export default function SelectionPage() {
       registrationNumber: 'N/A', // Not available in new API response
       idAdmission: 'N/A', // Not available in new API response
       fee: 0, // Not available in new API response
-      hasAvatar: !!student.base64_student_picture && student.base64_student_picture.trim() !== '',
-      avatar: student.base64_student_picture || '',
+      hasAvatar: !!avatarUrl,
+      avatar: avatarUrl || '', // This is blob URL from fetch
       email: studentData.ssoEmail || "",
       studentId: student.id
     };
@@ -335,11 +387,11 @@ export default function SelectionPage() {
                       className="w-full rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-blue-300 transition-all duration-200 shadow-sm hover:shadow-lg cursor-pointer group"
                     >
                       <div className="flex items-center gap-3 sm:gap-4 p-4 sm:p-5">
-                        {/* Avatar or Logo */}
+                        {/* Avatar - Display from Odoo URL */}
                         <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                           {student.hasAvatar && student.avatar ? (
                             <img
-                              src={`data:image/jpeg;base64,${student.avatar}`}
+                              src={student.avatar}
                               alt={student.name}
                               className="h-12 w-12 sm:h-14 sm:w-14 rounded-full object-cover"
                               onError={(e) => {

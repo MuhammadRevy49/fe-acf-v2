@@ -547,9 +547,18 @@ function ParentsPageContent() {
         localStorage.setItem('latestStudentData', JSON.stringify(createData));
         localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
         
+        // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
+        const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
         
-        // Navigate to next page
-        router.push('/emergency');
+        console.log('📍 Parents page - Student ID:', currentId);
+        console.log('📍 sessionStorage admissionId:', sessionStorage.getItem('admissionId'));
+        
+        // Navigate to next page (parents -> document, skip emergency)
+        if (sessionStorage.getItem('registrationInProgress') === 'true') {
+            router.push('/document');
+        } else {
+            router.push(`/document?id=${currentId}`);
+        }
       }
     } catch (error) {
       console.error('❌ Error in parents form submission:', error);

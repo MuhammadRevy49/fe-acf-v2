@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
 import Link from 'next/link';
 import { useSession } from "next-auth/react";
-import { 
+import {
   fetchSchoolsDirect, 
   fetchLevelsDirect, 
   fetchAcademicYearsDirect, 
@@ -801,22 +801,57 @@ function StudentPageContent() {
             throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
           }
 
-          // Prepare data for API update - send all fields with safe defaults
-          const schoolIdValue = (companyId ? parseInt(String(companyId)) : 0) || editData?.company_id || editData?.school_id || 1;
-          
+          // Prepare data for API update - only send fields that have values
           const updateData: any = {
-            id: currentId, // Required field for API
             fullname: formData.registeredBy || editData?.fullname || 'Unknown',
             student_name: formData.registeredBy || editData?.student_name || 'Unknown',
             email: formData.email || editData?.email || 'unknown@email.com',
             phone: formData.whatsapp || editData?.phone || '0000000000',
-            whatsapp: formData.whatsapp || editData?.whatsapp || '0000000000',
-            level_id: parseInt(formData.levelId) || editData?.level_id || 1,
-            company_id: schoolIdValue,
-            school_id: schoolIdValue,
             message: formData.message || editData?.message || 'No message',
             agree: isAgreed
           };
+          
+          // Debug: Check school_id values
+          console.log('🔍 DEBUG school_id values:', {
+            companyId,
+            'editData?.company_id': editData?.company_id,
+            'editData?.school_id': editData?.school_id,
+            'formData.schoolId': formData.schoolId
+          });
+          
+          // Only add school_id if it has a valid value (don't send 0 or 1 as fallback)
+          // Priority: formData.schoolId (user selected) > companyId > editData values
+          const selectedSchoolId = formData.schoolId ? parseInt(formData.schoolId) : 0;
+          const companyIdNum = companyId ? (typeof companyId === 'string' ? parseInt(companyId) : companyId) : 0;
+          const editCompanyId = editData?.company_id || 0;
+          const editSchoolId = editData?.school_id || 0;
+          
+          const schoolIdValue = (selectedSchoolId > 0) 
+            ? selectedSchoolId
+            : (companyIdNum > 0)
+              ? companyIdNum
+              : (editCompanyId > 0)
+                ? editCompanyId
+                : (editSchoolId > 0)
+                  ? editSchoolId
+                  : null;
+          
+          console.log('🔍 Calculated schoolIdValue:', schoolIdValue);
+          
+          // IMPORTANT: Do NOT send school_id if value is invalid (0, 1, or null)
+          if (schoolIdValue && schoolIdValue > 1) {
+            updateData.school_id = schoolIdValue;
+            console.log('✅ Adding school_id to update:', schoolIdValue);
+          } else {
+            console.warn('⚠️ Skipping school_id - invalid value:', schoolIdValue);
+          }
+          
+          // Only add level_id if it has a valid value
+          if (formData.levelId && parseInt(formData.levelId) > 0) {
+            updateData.level_id = parseInt(formData.levelId);
+          } else if (editData?.level_id) {
+            updateData.level_id = editData.level_id;
+          }
           
           // Add academic_year_id if available
           if (formData.academicYearId) {

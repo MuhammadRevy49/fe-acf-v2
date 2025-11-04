@@ -136,7 +136,7 @@ function AddressPageContent() {
     useEffect(() => {
         const fromSummary = searchParams.get('fromSummary');
         const studentDataParam = searchParams.get('studentData');
-        const studentId = searchParams.get('studentId');
+        const studentId = searchParams.get('studentId') || searchParams.get('id'); // Support both parameters
         
         if (fromSummary === 'true' && studentDataParam) {
             try {
@@ -165,11 +165,14 @@ function AddressPageContent() {
         } else if (fromSummary === 'true' && studentId) {
             // If no data in URL but have studentId, fetch from API
             setIsEditMode(true);
-            setEditData({ id: studentId });
+            setEditData({ id: studentId }); // Set edit data with student ID
             
             setLoading(prev => ({ ...prev, loadingData: true }));
             getStudentDataById(studentId).then(studentData => {
                 if (studentData) {
+                    // Update editData with full student data
+                    setEditData(studentData);
+                    
                     setFormData(prev => ({
                         ...prev,
                         completeAddress: studentData.address || '',
@@ -209,8 +212,11 @@ function AddressPageContent() {
                 try {
                     const studentData = JSON.parse(latestData);
                     
-                    // Set edit mode
-                    setIsEditMode(true);
+                    // Only set edit mode if explicitly marked OR if coming from summary page
+                    // For registration flow (new student), keep isEditMode = false
+                    if (studentData.editMode === true || searchParams.get('fromSummary') === 'true') {
+                        setIsEditMode(true);
+                    }
                     
                     const formDataToSet = {
                         completeAddress: studentData.address || '',
@@ -690,7 +696,6 @@ function AddressPageContent() {
                     
                     // Prepare data for API update
                     const updateData = {
-                        id: studentId, // Required field for API
                         address: formData.completeAddress,
                         rt: parseInt(formData.rt) || 0,
                         rw: parseInt(formData.rw) || 0,
@@ -701,6 +706,11 @@ function AddressPageContent() {
                         sub_district_id: parseInt(formData.subdistrictId) || 0
                     };
 
+                    console.log('📤 Sending UPDATE data:', {
+                        studentId,
+                        updateData,
+                        formData
+                    });
 
                     // Call update API with query parameter
                     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
@@ -715,6 +725,8 @@ function AddressPageContent() {
                     });
 
 
+                    console.log('📡 Response status:', response.status, response.statusText);
+
                     if (!response.ok) {
                         const errorText = await response.text();
                         console.error('❌ Update API error:', errorText);
@@ -722,6 +734,7 @@ function AddressPageContent() {
                     }
 
                     const result = await response.json();
+                    console.log('✅ Update API response:', result);
 
                     // Save updated data to localStorage for summary page to pick up
                     const editDataWithTimestamp = {
@@ -761,8 +774,18 @@ function AddressPageContent() {
                 localStorage.setItem('latestStudentData', JSON.stringify(createdData));
                 localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
                 
-                // Navigate to next page
-                router.push('/parents');
+                // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
+                const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
+                
+                console.log('📍 Address page - Student ID:', currentId);
+                console.log('📍 sessionStorage admissionId:', sessionStorage.getItem('admissionId'));
+                
+                // Navigate to next page (ID in sessionStorage for create mode)
+                if (sessionStorage.getItem('registrationInProgress') === 'true') {
+                    router.push('/parents');
+                } else {
+                    router.push(`/parents?id=${currentId}`);
+                }
             }
         } catch (error) {
             console.error('❌ Error in address form submission:', error);

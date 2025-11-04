@@ -3,18 +3,32 @@
 import { useEffect, useRef } from 'react';
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
 
+// Global flag untuk mencegah multiple simultaneous calls
+let isGloballyFetching = false;
+let globalTokenPromise: Promise<void> | null = null;
+
 // Hook untuk otomatis menyimpan token setelah login SSO
 export const useAutoTokenStorage = () => {
   // Pake useRef biar gak terlalu sering ngecek localStorage
   const hasCheckedToken = useRef(false);
-  const isCheckingToken = useRef(false);
 
   useEffect(() => {
-    // Kalo udah pernah ngecek token atau sedang ngecek, ya udah gak usah ngecek lagi
-    if (hasCheckedToken.current || isCheckingToken.current) return;
+    // Kalo udah pernah ngecek token, ya udah gak usah ngecek lagi
+    if (hasCheckedToken.current) return;
+    
+    // Jika ada proses fetching yang sedang berjalan, tunggu itu selesai
+    if (isGloballyFetching && globalTokenPromise) {
+      globalTokenPromise.then(() => {
+        hasCheckedToken.current = true;
+      });
+      return;
+    }
 
     const storeTokenAfterLogin = async () => {
-      isCheckingToken.current = true;
+      // Double check untuk mencegah race condition
+      if (isGloballyFetching) return;
+      
+      isGloballyFetching = true;
       
       try {
         if (process.env.NODE_ENV === 'development') {
@@ -122,13 +136,21 @@ export const useAutoTokenStorage = () => {
           console.error('❌ Auto token storage - Error:', error);
         }
       } finally {
-        isCheckingToken.current = false;
+        isGloballyFetching = false;
+        globalTokenPromise = null;
       }
     };
     
-    // Coba langsung tanpa delay, atau dengan delay yang lebih pendek
-    const timeoutId = setTimeout(storeTokenAfterLogin, 500);
+    // Simpan promise agar component lain bisa menunggu
+    globalTokenPromise = storeTokenAfterLogin();
+    
+    // Coba langsung tanpa delay
+    globalTokenPromise.then(() => {
+      hasCheckedToken.current = true;
+    });
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      // Cleanup tidak perlu cancel promise karena sudah ada global flag
+    };
   }, []); // Cukup sekali jalan aja pas component mount
 };

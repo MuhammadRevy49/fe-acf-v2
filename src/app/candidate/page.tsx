@@ -512,11 +512,19 @@ function CandidatePageContent() {
         const result = await createCandidateData(formData);
         
           if (result.success) {
+            console.log('✅ Candidate API Response:', result);
+            console.log('📋 result.data:', result.data);
+            console.log('🆔 result.data.id:', result.data.id);
+            console.log('🆔 result.data.id_admission:', result.data.id_admission);
+            
             showSuccess('Registration Successful', `Candidate created successfully!\nRegistration Number: ${result.data.registration_number}\nID Admission: ${result.data.id_admission}\nFee: Rp${result.data.fee?.toLocaleString()}`);
           
           // Save the created data to localStorage for next pages
+          // Use id_admission if id is not available
+          const admissionId = result.data.id || result.data.id_admission;
+          
           const createdData = {
-            id: result.data.id,
+            id: admissionId,
             registration_number: result.data.registration_number,
             admission_fee: result.data.fee,
             student_name: formData.fullName,
@@ -536,7 +544,14 @@ function CandidatePageContent() {
           localStorage.setItem('latestStudentData', JSON.stringify(createdData));
           localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
           
-          // Navigate to next page
+          // Save admission ID to sessionStorage for registration flow
+          console.log('✅ Candidate created - Saving ID to sessionStorage:', admissionId);
+          sessionStorage.setItem('admissionId', admissionId);
+          sessionStorage.setItem('registrationInProgress', 'true');
+          console.log('📍 sessionStorage admissionId:', sessionStorage.getItem('admissionId'));
+          console.log('📍 sessionStorage registrationInProgress:', sessionStorage.getItem('registrationInProgress'));
+          
+          // Navigate to next page (ID in sessionStorage, not URL)
           router.push('/address');
           } else {
             showError('Error', `Failed to create candidate: ${result.error}`);

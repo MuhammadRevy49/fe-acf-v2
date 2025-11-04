@@ -465,13 +465,18 @@ interface StudentData {
 function SummaryPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const studentId = searchParams.get('id');
+  
+  // Get student ID from URL params OR sessionStorage (for new registration flow)
+  const urlStudentId = searchParams.get('id');
+  const sessionStudentId = typeof window !== 'undefined' ? sessionStorage.getItem('admissionId') : null;
+  const studentId = urlStudentId || sessionStudentId;
   
   const [studentData, setStudentData] = useState<StudentData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [documentImages, setDocumentImages] = useState<Record<string, string>>({});
 
   // Handle data updates from edit pages
   const handleDataUpdate = async (updatedData: Partial<StudentData>) => {
@@ -585,6 +590,14 @@ function SummaryPageContent() {
     console.log('🔥 Summary page mode:', isEdit ? 'EDIT MODE' : 'CREATE MODE');
   }, [searchParams]);
 
+  // Update URL with student ID if it came from sessionStorage
+  useEffect(() => {
+    if (studentId && !urlStudentId && sessionStudentId) {
+      console.log('📍 Updating URL with student ID from sessionStorage:', studentId);
+      router.replace(`/summary?id=${studentId}`, { scroll: false });
+    }
+  }, [studentId, urlStudentId, sessionStudentId, router]);
+
   useEffect(() => {
     const loadStudentData = async () => {
       try {
@@ -596,6 +609,45 @@ function SummaryPageContent() {
           setError('No student ID provided. Please go back to selection page.');
           return;
         }
+        
+        // Check if this is a new registration (data in localStorage, not yet in DB)
+        const isNewRegistration = sessionStorage.getItem('registrationInProgress') === 'true';
+        console.log('📍 isNewRegistration:', isNewRegistration);
+        console.log('📍 registrationInProgress value:', sessionStorage.getItem('registrationInProgress'));
+        
+        if (isNewRegistration) {
+          console.log('📝 New registration detected - Loading data from localStorage');
+          
+          // Load data from localStorage
+          const latestData = localStorage.getItem('latestStudentData');
+          const documentData = localStorage.getItem('documentData');
+          
+          console.log('📦 latestData from localStorage:', latestData ? 'exists' : 'null');
+          console.log('📦 documentData from localStorage:', documentData ? 'exists' : 'null');
+          
+          if (latestData) {
+            const parsedData = JSON.parse(latestData);
+            const parsedDocData = documentData ? JSON.parse(documentData) : {};
+            
+            // Combine all data from localStorage
+            const combinedData = {
+              ...parsedData,
+              ...parsedDocData,
+              id: studentId
+            };
+            
+            console.log('✅ Loaded data from localStorage:', combinedData);
+            setStudentData(combinedData);
+            setError(null);
+            setLoading(false);
+            return; // Don't fetch from API for new registration
+          } else {
+            console.warn('⚠️ New registration but no localStorage data found');
+          }
+        }
+        
+        // For existing students, fetch from API
+        console.log('🌐 Fetching existing student data from API');
         
         // Get SSO session first
         const sessionResponse = await fetch('/api/auth/me');
@@ -636,6 +688,9 @@ function SummaryPageContent() {
         }
         
         // Get student data using correct endpoint
+        console.log('📡 Fetching student data with ID:', studentId);
+        console.log('📡 API URL:', `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`);
+        
         const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
           method: 'GET',
           headers: {
@@ -646,8 +701,12 @@ function SummaryPageContent() {
           mode: 'cors'
         });
         
+        console.log('📡 Response status:', response.status, response.statusText);
+        
         if (!response.ok) {
-          throw new Error(`API failed: ${response.status}`);
+          const errorText = await response.text();
+          console.error('❌ API error response:', errorText);
+          throw new Error(`API failed: ${response.status} - ${errorText}`);
         }
         
         const result = await response.json();
@@ -656,6 +715,64 @@ function SummaryPageContent() {
         if (result.statusCode === 200 && result.data) {
           setStudentData(result.data);
           setError(null);
+          
+          // Fetch document images with JWT token
+          const fetchDocumentImages = async () => {
+            try {
+              const documentResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/document?id=${encodeURIComponent(studentId)}`, {
+                method: 'GET',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json',
+                  'access-token': accessToken
+                },
+                mode: 'cors'
+              });
+
+              if (documentResponse.ok) {
+                const docData = await documentResponse.json();
+                const documents = docData.data?.documents || {};
+                
+                // Fetch all document images
+                const fieldNames = ['student_picture', 'birth_certificate', 'family_card', 'previous_school_report'];
+                const imagePromises = fieldNames
+                  .filter(fieldName => {
+                    const doc = documents[fieldName];
+                    return doc && typeof doc === 'object' && doc.url;
+                  })
+                  .map(async (fieldName) => {
+                    try {
+                      const doc = documents[fieldName];
+                      const imgResponse = await fetch(doc.url, {
+                        headers: { 'access-token': accessToken },
+                      });
+                      
+                      if (imgResponse.ok) {
+                        const blob = await imgResponse.blob();
+                        const blobUrl = URL.createObjectURL(blob);
+                        return { fieldName, url: blobUrl };
+                      }
+                    } catch (error) {
+                      console.error(`Failed to fetch image for ${fieldName}:`, error);
+                    }
+                    return null;
+                  });
+
+                const imageResults = await Promise.all(imagePromises);
+                const imageMap: Record<string, string> = {};
+                imageResults.forEach((result) => {
+                  if (result) {
+                    imageMap[result.fieldName] = result.url;
+                  }
+                });
+                setDocumentImages(imageMap);
+              }
+            } catch (error) {
+              console.error('Error fetching document images:', error);
+            }
+          };
+          
+          fetchDocumentImages();
         } else {
           throw new Error('Invalid API response format');
         }
@@ -670,6 +787,26 @@ function SummaryPageContent() {
 
     loadStudentData();
   }, [studentId, searchParams]); // Re-run when searchParams change (for force refresh)
+
+  // Clear registration session after successful load (registration complete)
+  useEffect(() => {
+    if (studentData && sessionStorage.getItem('registrationInProgress') === 'true') {
+      console.log('✅ Registration completed - clearing session storage');
+      sessionStorage.removeItem('admissionId');
+      sessionStorage.removeItem('registrationInProgress');
+    }
+  }, [studentData]);
+
+  // Cleanup blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(documentImages).forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, [documentImages]);
 
   // Listen for data updates from edit pages via localStorage
   useEffect(() => {
@@ -994,13 +1131,19 @@ function SummaryPageContent() {
                 <div className="col-span-1 text-gray-500">Student Picture :</div>
                 <div className="col-span-2 flex items-center justify-end">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                    <Image
-                      src="/acfff.webp"
-                      alt="Student Picture"
-                      width={48}
-                      height={48}
-                      className="w-full h-full object-cover"
-                    />
+                    {documentImages.student_picture ? (
+                      <img
+                        src={documentImages.student_picture}
+                        alt="Student Picture"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1008,13 +1151,19 @@ function SummaryPageContent() {
                 <div className="col-span-1 text-gray-500">Birth Certificate :</div>
                 <div className="col-span-2 flex items-center justify-end">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                    <Image
-                      src="/acfff.webp"
-                      alt="Birth Certificate"
-                      width={48}
-                      height={48}
-                      className="w-full h-full object-cover"
-                    />
+                    {documentImages.birth_certificate ? (
+                      <img
+                        src={documentImages.birth_certificate}
+                        alt="Birth Certificate"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1023,28 +1172,40 @@ function SummaryPageContent() {
                 <div className="col-span-1 text-gray-500">Family Card :</div>
                 <div className="col-span-2 flex items-center justify-end">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                    <Image
-                      src="/acfff.webp"
-                      alt="Family Card"
-                      width={48}
-                      height={48}
-                      className="w-full h-full object-cover"
-                    />
+                    {documentImages.family_card ? (
+                      <img
+                        src={documentImages.family_card}
+                        alt="Family Card"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3 px-4 py-2 text-sm">
-                <div className="col-span-1 text-gray-500">Letter of Consent :</div>
+                <div className="col-span-1 text-gray-500">Previous School Report :</div>
                 <div className="col-span-2 flex items-center justify-end">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                    <Image
-                      src="/acfff.webp"
-                      alt="Letter of Consent"
-                      width={48}
-                      height={48}
-                      className="w-full h-full object-cover"
-                    />
+                    {documentImages.previous_school_report ? (
+                      <img
+                        src={documentImages.previous_school_report}
+                        alt="Previous School Report"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
