@@ -11,7 +11,8 @@ export default function FlowBackButton({ className = "" }: FlowBackButtonProps) 
   const router = useRouter();
 
   const handleBack = () => {
-    const currentPath = window.location.pathname;
+    // Include query params to detect edit mode
+    const currentPath = window.location.pathname + window.location.search;
     const prevPath = getPreviousPath(currentPath);
     if (prevPath) {
       router.push(prevPath);

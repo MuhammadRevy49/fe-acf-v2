@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
+import FlowBackButton from '@/components/FlowBackButton';
 // Direct API calls without internal routes
 
 // Dummy data function removed - now using real API data
@@ -969,11 +970,7 @@ function SummaryPageContent() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <Link href="/other" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </Link>
+                <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
         <div className="flex flex-col">
           <h1 className="text-base font-medium text-gray-800">Summary</h1>
           {isEditMode && (
@@ -1224,11 +1221,7 @@ function SummaryPageContent() {
                 {/* Footer actions - only show in create mode */}
                 {!isEditMode && (
                   <div className="pt-2 flex items-center gap-3">
-                    <Link href="/student" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </Link>
+                    <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
 
                     <Link
                       href="/home"

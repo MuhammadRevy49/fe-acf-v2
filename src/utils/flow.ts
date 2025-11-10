@@ -1,20 +1,34 @@
 // Explicit previous-route map so Back works even if history is empty
 // and to support skipping certain steps like /bank.
-const PREVIOUS_BY_ROUTE: Record<string, string> = {
-  "/bank": "/registration", // skip bank on back
 
-  "/registration": "/summary",
-  "/document": "/registration",
-  "/emergency": "/document",
-  "/other": "/emergency",
-  "/selection": "/home",
-
-  // Extended flow for forms before summary
-  "/candidate": "/student",
-  "/address": "/candidate", 
+// NEW STUDENT FLOW (sequential, no ?id parameter)
+const NEW_STUDENT_FLOW: Record<string, string> = {
   "/student": "/selection",
+  "/candidate": "/student",
+  "/address": "/candidate",
   "/parents": "/address",
   "/summary": "/parents",
+  "/document": "/summary",
+  "/emergency": "/document",
+  "/other": "/emergency",
+  "/registration": "/other",
+  "/bank": "/registration",
+  "/selection": "/home",
+};
+
+// EDIT EXISTING STUDENT FLOW (with ?id parameter, always back to summary)
+const EDIT_STUDENT_FLOW: Record<string, string> = {
+  "/student": "/summary",
+  "/candidate": "/summary",
+  "/address": "/summary",
+  "/parents": "/summary",
+  "/document": "/summary",
+  "/emergency": "/summary",
+  "/other": "/summary",
+  "/registration": "/summary",
+  "/bank": "/summary",
+  "/selection": "/home",
+  "/summary": "/selection", // From summary, back to selection to choose another student
 };
 
 export function normalizePath(path: string): string {
@@ -34,8 +48,28 @@ export function normalizePath(path: string): string {
 
 export function getPreviousPath(currentPath: string): string | null {
   const normalized = normalizePath(currentPath);
-  if (PREVIOUS_BY_ROUTE[normalized]) return PREVIOUS_BY_ROUTE[normalized];
-  return "/registration"; // safe fallback
+  
+  // Check if this is edit mode (has ?id= or ?edit=true or &id= or &edit=true)
+  const hasIdParam = currentPath.includes('?id=') || currentPath.includes('&id=');
+  const hasEditParam = currentPath.includes('?edit=') || currentPath.includes('&edit=');
+  const isEditMode = hasIdParam || hasEditParam;
+  
+  // Use appropriate flow map
+  const flowMap = isEditMode ? EDIT_STUDENT_FLOW : NEW_STUDENT_FLOW;
+  
+  if (flowMap[normalized]) {
+    // If editing and going back to summary, preserve the id parameter
+    if (isEditMode && flowMap[normalized] === '/summary') {
+      // Try to extract id from URL
+      const idMatch = currentPath.match(/[?&]id=([^&]+)/);
+      if (idMatch) {
+        return `/summary?id=${idMatch[1]}`;
+      }
+    }
+    return flowMap[normalized];
+  }
+  
+  return "/selection"; // safe fallback
 }
 
 
