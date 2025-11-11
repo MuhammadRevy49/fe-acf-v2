@@ -63,7 +63,7 @@ export default function SelectionPage() {
 
   // Handle student card click to navigate to summary page for editing
   const handleStudentClick = (studentId: string) => {
-    console.log('🔥 Student card clicked, navigating to summary page for student ID:', studentId);
+    
     router.push(`/summary?id=${studentId}`);
   };
 
@@ -95,7 +95,7 @@ export default function SelectionPage() {
         throw new Error('No email found in SSO session');
       }
 
-      console.log('🔥 Selection page - Fetching student data from user/student endpoint with email:', userEmail);
+      
 
       // Try to use cached token first
       let accessToken = localStorage.getItem('app_access_token');
@@ -112,7 +112,7 @@ export default function SelectionPage() {
       
       // Only fetch new token if cached token is invalid or missing
       if (!tokenValid) {
-        console.log('🔥 Selection page - Getting new auth token...');
+        
         const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
           method: 'POST',
           headers: {
@@ -141,12 +141,12 @@ export default function SelectionPage() {
         localStorage.setItem('app_access_token', accessToken);
         localStorage.setItem('app_access_token_timestamp', new Date().toISOString());
       } else {
-        console.log('✅ Selection page - Using cached auth token');
+        
       }
 
       // Fetch student data from database using user/student endpoint with email parameter
       const apiUrl = `${getApiUrl()}/api/eduhub/v1/user/student?email=${encodeURIComponent(userEmail)}`;
-      console.log('🔥 Selection page - API URL:', apiUrl);
+      
       
       if (!accessToken) {
         throw new Error('No access token available');
@@ -176,17 +176,17 @@ export default function SelectionPage() {
         }
         
         // Only log errors for actual problems (not 404)
-        console.log('🔥 Selection page - API response status:', response.status);
+        
         console.error('❌ Selection page - API error:', errorText);
         throw new Error(`API error: ${response.status} - ${errorText}`);
       }
       
-      console.log('🔥 Selection page - API response status:', response.status);
+      
 
       const result = await response.json();
-      console.log('🔥 Selection page - API response:', result);
-      console.log('🔥 Selection page - First student data structure:', result.data?.[0]);
-      console.log('🔥 Selection page - Full data array:', result.data);
+      
+      
+      
 
       if (result.statusCode === 200 && result.data) {
         // Handle both single student and array of students
@@ -201,8 +201,8 @@ export default function SelectionPage() {
           students: students as ApiStudentResponse[],
           ssoEmail: userEmail
         });
-        console.log('✅ Selection page - Student data loaded from user/student endpoint:', students);
-        console.log('🔥 Selection page - Available fields in first student:', students[0] ? Object.keys(students[0]) : 'No students');
+        
+        
         
         // Fetch all student pictures with caching
         if (Array.isArray(students) && students.length > 0 && accessToken) {
@@ -236,30 +236,12 @@ export default function SelectionPage() {
           setImageUrls(imageMap);
         }
         
-        // Debug each student individually
-        students.forEach((student: any, index: number) => {
-          console.log(`🔥 Student ${index}:`, {
-            id: student.id,
-            student_name: student.student_name,
-            school: student.school,
-            level: student.level,
-            school_id: student.school_id,
-            level_id: student.level_id
-          });
-        });
-        
         // Log school and level names for first student
         if (students[0]) {
           const firstStudent = students[0] as ApiStudentResponse;
-          console.log('🔥 Selection page - First student school info:', {
-            schoolId: firstStudent.school_id,
-            schoolName: firstStudent.school,
-            levelId: firstStudent.level_id,
-            levelName: firstStudent.level
-          });
         }
         } else {
-        console.log('ℹ️ Selection page - No student data found in response');
+        
           setStudentData({
           students: [],
           ssoEmail: userEmail
@@ -286,11 +268,11 @@ export default function SelectionPage() {
 
   // Generate students data from API
   const students = studentData?.students.map(student => {
-    console.log('🔥 Mapping student data:', student);
-    console.log('🔥 Student name:', student.student_name);
-    console.log('🔥 School:', student.school);
-    console.log('🔥 Level:', student.level);
-    console.log('🔥 Student picture URL:', student.student_picture);
+    
+    
+    
+    
+    
     
     // Handle different possible data structures
     const studentName = student.student_name || student.name || 'Unknown Student';

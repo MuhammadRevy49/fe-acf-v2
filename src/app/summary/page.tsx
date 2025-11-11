@@ -114,7 +114,7 @@ const createDummyStudentData = (studentId?: string): StudentData => ({
 // Use external API directly to get student data by ID
 const getStudentDataDirect = async (studentId: string) => {
   try {
-    console.log('🔥🔥🔥 EXTERNAL API CALL - Getting student data by ID:', studentId);
+    
     
     // Get SSO session first to get user email
     const sessionResponse = await fetch('/api/auth/me');
@@ -129,7 +129,7 @@ const getStudentDataDirect = async (studentId: string) => {
       throw new Error('No email found in SSO session');
     }
     
-    console.log('✅ Got user email from SSO:', userEmail);
+    
     
     // Get auth token using SSO email
     const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
@@ -156,23 +156,23 @@ const getStudentDataDirect = async (studentId: string) => {
       throw new Error('No access token found');
     }
     
-    console.log('✅ Got access token via SSO');
-    console.log('🔑 SUMMARY ACCESS TOKEN:', accessToken);
-    console.log('🔑 SUMMARY ACCESS TOKEN (first 20 chars):', accessToken.substring(0, 20) + '...');
-    console.log('🔑 SUMMARY ACCESS TOKEN (last 20 chars):', '...' + accessToken.substring(accessToken.length - 20));
-    console.log('🔑 SUMMARY ACCESS TOKEN (length):', accessToken.length);
-    console.log('🔑 SUMMARY ACCESS TOKEN (full):', accessToken);
+    
+    
+    
+    
+    
+    
     
     // Store access token in localStorage for debugging
     if (typeof window !== 'undefined') {
       localStorage.setItem('debug_summary_access_token', accessToken);
       localStorage.setItem('debug_summary_access_token_timestamp', new Date().toISOString());
-      console.log('🔑 SUMMARY ACCESS TOKEN stored in localStorage for debugging');
+      
     }
     
     // Call external form API to get student data by ID
-    console.log('🔥 Calling external form API directly with ID:', studentId);
-    console.log('🔥 Access Token:', accessToken ? 'Present' : 'Missing');
+    
+    
     
     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
       method: 'GET',
@@ -184,8 +184,8 @@ const getStudentDataDirect = async (studentId: string) => {
       mode: 'cors'
     });
 
-    console.log('🔥 External API response status:', response.status);
-    console.log('🔥 External API response headers:', Object.fromEntries(response.headers.entries()));
+    
+    
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -197,26 +197,20 @@ const getStudentDataDirect = async (studentId: string) => {
       });
       
       // No fallback available - user endpoint requires matching email/token
-      console.log('❌ Form endpoint failed, no fallback available');
+      
       
       throw new Error(`External API error: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-    console.log('🔥 External API response:', data);
+    
 
     // Handle student API response format
     let formData = null;
     let isSuccess = false;
 
-    console.log('🔥 Processing student API response');
-    console.log('🔥 Response data structure:', {
-      statusCode: data.statusCode,
-      success: data.success,
-      data: data.data,
-      dataType: typeof data.data,
-      isArray: Array.isArray(data.data)
-    });
+    
+    ;
 
     // Handle student endpoint response formats
     if (data.success && Array.isArray(data.students)) {
@@ -235,13 +229,13 @@ const getStudentDataDirect = async (studentId: string) => {
     }
 
     if (isSuccess && formData) {
-      console.log(`✅ Found student data: ${formData.registration_number || formData.id || formData.student_name || 'N/A'}`);
-      console.log('🔥 Student data:', formData);
+      
+      
       
       // Ensure email from SSO session is used if not present in API response
       if (!formData.email && userEmail) {
         formData.email = userEmail;
-        console.log('✅ Using SSO email for form data:', userEmail);
+        
       }
       
       return {
@@ -250,7 +244,7 @@ const getStudentDataDirect = async (studentId: string) => {
         ssoEmail: userEmail
       };
     } else {
-      console.log('❌ Invalid student API response format:', data);
+      
       return {
         success: false,
         error: data.error || data.message || 'Invalid response format'
@@ -268,7 +262,7 @@ const getStudentDataDirect = async (studentId: string) => {
 // Function to update student data via API
 const updateStudentData = async (studentId: string, updatedData: Partial<StudentData>) => {
   try {
-    console.log('🔥🔥🔥 UPDATE API CALL - Updating student data:', studentId, updatedData);
+    
     
     // Get SSO session first to get user email
     const sessionResponse = await fetch('/api/auth/me');
@@ -283,7 +277,7 @@ const updateStudentData = async (studentId: string, updatedData: Partial<Student
       throw new Error('No email found in SSO session');
     }
     
-    console.log('✅ Got user email from SSO for update:', userEmail);
+    
     
     // Get auth token using SSO email
     const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
@@ -310,7 +304,7 @@ const updateStudentData = async (studentId: string, updatedData: Partial<Student
       throw new Error('No access token found');
     }
     
-    console.log('✅ Got access token for update');
+    
     
     // Call update API
     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form/${studentId}`, {
@@ -324,7 +318,7 @@ const updateStudentData = async (studentId: string, updatedData: Partial<Student
       mode: 'cors'
     });
 
-    console.log('🔥 Update API response status:', response.status);
+    
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -333,7 +327,7 @@ const updateStudentData = async (studentId: string, updatedData: Partial<Student
     }
 
     const data = await response.json();
-    console.log('🔥 Update API response:', data);
+    
 
     return {
       success: true,
@@ -488,7 +482,7 @@ function SummaryPageContent() {
 
     try {
       setSaving(true);
-      console.log('🔥 Updating student data:', updatedData);
+      
       
       // Update local state immediately for better UX
       setStudentData(prev => prev ? { ...prev, ...updatedData } : null);
@@ -497,10 +491,10 @@ function SummaryPageContent() {
       const result = await updateStudentData(studentData.id, updatedData);
       
       if (result.success) {
-        console.log('✅ Successfully updated student data via API');
+        
         // Optionally show success message
       } else {
-        console.log('⚠️ Failed to update via API, data saved locally only:', result.error);
+        
         // Data is already updated locally, so user can continue
       }
     } catch (error) {
@@ -513,10 +507,10 @@ function SummaryPageContent() {
 
   // Handle edit functionality - navigate to specific page based on section
   const handleEdit = (section: string) => {
-    console.log('🔥 Edit button clicked for section:', section);
-    console.log('🔥 Current studentData:', studentData);
-    console.log('🔥 studentData.id:', studentData?.id);
-    console.log('🔥 studentData.id type:', typeof studentData?.id);
+    
+    
+    
+    
     
     if (!studentData?.id) {
       console.error('No student ID found for editing');
@@ -555,8 +549,8 @@ function SummaryPageContent() {
         break;
     }
     
-    console.log('🔥 Navigating to page:', targetPage);
-    console.log('🔥 Sending current student data:', studentData);
+    
+    
     
     // Store the complete student data in localStorage for edit pages to use
     const editData = {
@@ -588,13 +582,13 @@ function SummaryPageContent() {
     const editMode = searchParams.get('edit');
     const isEdit = editMode === 'true';
     setIsEditMode(isEdit);
-    console.log('🔥 Summary page mode:', isEdit ? 'EDIT MODE' : 'CREATE MODE');
+    
   }, [searchParams]);
 
   // Update URL with student ID if it came from sessionStorage
   useEffect(() => {
     if (studentId && !urlStudentId && sessionStudentId) {
-      console.log('📍 Updating URL with student ID from sessionStorage:', studentId);
+      
       router.replace(`/summary?id=${studentId}`, { scroll: false });
     }
   }, [studentId, urlStudentId, sessionStudentId, router]);
@@ -603,7 +597,7 @@ function SummaryPageContent() {
     const loadStudentData = async () => {
       try {
         setLoading(true);
-        console.log('🔥🔥🔥 LOADING STUDENT DATA - Using API for summary, studentId:', studentId);
+        
         
         if (!studentId) {
           console.error('No student ID provided');
@@ -613,18 +607,18 @@ function SummaryPageContent() {
         
         // Check if this is a new registration (data in localStorage, not yet in DB)
         const isNewRegistration = sessionStorage.getItem('registrationInProgress') === 'true';
-        console.log('📍 isNewRegistration:', isNewRegistration);
-        console.log('📍 registrationInProgress value:', sessionStorage.getItem('registrationInProgress'));
+        
+        
         
         if (isNewRegistration) {
-          console.log('📝 New registration detected - Loading data from localStorage');
+          
           
           // Load data from localStorage
           const latestData = localStorage.getItem('latestStudentData');
           const documentData = localStorage.getItem('documentData');
           
-          console.log('📦 latestData from localStorage:', latestData ? 'exists' : 'null');
-          console.log('📦 documentData from localStorage:', documentData ? 'exists' : 'null');
+          
+          
           
           if (latestData) {
             const parsedData = JSON.parse(latestData);
@@ -637,7 +631,7 @@ function SummaryPageContent() {
               id: studentId
             };
             
-            console.log('✅ Loaded data from localStorage:', combinedData);
+            
             setStudentData(combinedData);
             setError(null);
             setLoading(false);
@@ -648,7 +642,7 @@ function SummaryPageContent() {
         }
         
         // For existing students, fetch from API
-        console.log('🌐 Fetching existing student data from API');
+        
         
         // Get SSO session first
         const sessionResponse = await fetch('/api/auth/me');
@@ -689,8 +683,8 @@ function SummaryPageContent() {
         }
         
         // Get student data using correct endpoint
-        console.log('📡 Fetching student data with ID:', studentId);
-        console.log('📡 API URL:', `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`);
+        
+        
         
         const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
           method: 'GET',
@@ -702,7 +696,7 @@ function SummaryPageContent() {
           mode: 'cors'
         });
         
-        console.log('📡 Response status:', response.status, response.statusText);
+        
         
         if (!response.ok) {
           const errorText = await response.text();
@@ -711,7 +705,7 @@ function SummaryPageContent() {
         }
         
         const result = await response.json();
-        console.log('✅ Got student data from API:', result);
+        
         
         if (result.statusCode === 200 && result.data) {
           setStudentData(result.data);
@@ -792,7 +786,7 @@ function SummaryPageContent() {
   // Clear registration session after successful load (registration complete)
   useEffect(() => {
     if (studentData && sessionStorage.getItem('registrationInProgress') === 'true') {
-      console.log('✅ Registration completed - clearing session storage');
+      
       sessionStorage.removeItem('admissionId');
       sessionStorage.removeItem('registrationInProgress');
     }
@@ -815,12 +809,12 @@ function SummaryPageContent() {
       if (e.key === 'editStudentData' && e.newValue) {
         try {
           const updatedData = JSON.parse(e.newValue);
-          console.log('🔥 Received updated data from edit page:', updatedData);
+          
           
           // Update the current student data with the new data
           if (updatedData.editMode && updatedData.fromSummary) {
             setStudentData(updatedData);
-            console.log('✅ Updated student data from edit page');
+            
           }
         } catch (error) {
           console.error('❌ Error parsing updated data from localStorage:', error);
@@ -838,7 +832,7 @@ function SummaryPageContent() {
             // Check if this data is recent (within last 5 minutes)
             const fiveMinutesAgo = Date.now() - (5 * 60 * 1000);
             if (parsedData.timestamp > fiveMinutesAgo) {
-              console.log('🔥 Found recent updated data from edit page:', parsedData);
+              
               setStudentData(parsedData);
               // Clear the stored data to prevent re-applying
               localStorage.removeItem('editStudentData');
@@ -866,7 +860,7 @@ function SummaryPageContent() {
     const loadStudentData = async () => {
       try {
         setLoading(true);
-        console.log('🔥 REFRESH - Using API for summary, studentId:', studentId);
+        
         
         if (!studentId) {
           console.error('No student ID for refresh');
@@ -928,7 +922,7 @@ function SummaryPageContent() {
         }
         
         const result = await response.json();
-        console.log('✅ REFRESH - Got student data from API:', result);
+        
         
         if (result.statusCode === 200 && result.data) {
           setStudentData(result.data);
@@ -946,13 +940,13 @@ function SummaryPageContent() {
     };
 
     const handleFocus = () => {
-      console.log('🔥 Window focused - refreshing student data');
+      
       loadStudentData();
     };
 
     const handleVisibilityChange = () => {
       if (!document.hidden) {
-        console.log('🔥 Page visible - refreshing student data');
+        
         loadStudentData();
       }
     };
@@ -988,7 +982,7 @@ function SummaryPageContent() {
           )}
           <button 
             onClick={() => {
-              console.log('🔥 Manual refresh button clicked');
+              
               window.location.reload();
             }}
             className="text-xs text-blue-600 hover:underline cursor-pointer"
@@ -1260,7 +1254,7 @@ function SummarySection({
   children: React.ReactNode;
   onEdit?: () => void;
 }) {
-  console.log('🔥 SummarySection render:', { title, actionLabel, onEdit: !!onEdit });
+  
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100">
@@ -1268,8 +1262,8 @@ function SummarySection({
         {actionLabel ? (
           <button 
             onClick={(event) => {
-              console.log('🔥 Edit button clicked in SummarySection');
-              console.log('🔥 Button element:', event.target);
+              
+              
               onEdit?.();
             }}
             className="text-xs text-blue-600 hover:underline cursor-pointer"

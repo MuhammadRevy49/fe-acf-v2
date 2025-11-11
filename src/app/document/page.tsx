@@ -8,6 +8,7 @@ import { useState, useEffect, Suspense } from "react";
 import ImageUpload from "@/components/ImageUpload";
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
+import { fetchAndCacheImage } from "@/utils/image-cache";
 
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
@@ -287,7 +288,7 @@ function DocumentPageContent() {
       if (docData) {
         setDocumentData(docData);
         
-        // Fetch all document images with JWT token in header
+        // Fetch all document images with JWT token using cache
         const documents = docData.documents || {};
         const fieldNames = [
           'student_picture',
@@ -307,15 +308,15 @@ function DocumentPageContent() {
           .map(async (fieldName) => {
             try {
               const doc = documents[fieldName];
-              const imgResponse = await fetch(doc.url, {
-                headers: {
-                  'access-token': accessToken,
-                },
-              });
+              // Use cache utility with studentId + fieldName as cache key
+              const cacheKey = `${studentId}_${fieldName}`;
+              const blobUrl = await fetchAndCacheImage(
+                cacheKey,
+                doc.url,
+                accessToken
+              );
               
-              if (imgResponse.ok) {
-                const blob = await imgResponse.blob();
-                const blobUrl = URL.createObjectURL(blob);
+              if (blobUrl) {
                 return { fieldName, url: blobUrl };
               }
             } catch (error) {
@@ -466,7 +467,7 @@ function DocumentPageContent() {
 
         // Update form data (family_id and nik) if any
         if (Object.keys(formUpdateData).length > 0) {
-          console.log('📝 Updating form data (family_id/nik):', formUpdateData);
+          
           
           const formResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
             method: 'PUT',
@@ -486,12 +487,12 @@ function DocumentPageContent() {
           }
 
           const formResult = await formResponse.json();
-          console.log('✅ Form data updated:', formResult);
+          
         }
 
         // Update documents if any
         if (Object.keys(updateData).length > 0) {
-          console.log('📎 Updating documents via document API:', Object.keys(updateData));
+          
 
             // Use PUT method for document API to update documents
             const docResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/document?id=${studentId}`, {
@@ -512,7 +513,7 @@ function DocumentPageContent() {
             }
 
             const docResult = await docResponse.json();
-            console.log('✅ Documents updated:', docResult);
+            
           }
 
           // Check if we have any data to update
@@ -521,12 +522,6 @@ function DocumentPageContent() {
             setError('No data to update. Please fill in at least one field or upload a document.');
             return;
           }
-
-          console.log('Document API headers:', {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'access-token': accessToken ? 'Present' : 'Missing'
-          });
 
           // Show success message
           showSuccess('Success', 'Document data updated successfully!');
@@ -552,10 +547,10 @@ function DocumentPageContent() {
         // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
         const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
         
-        console.log('📍 Document page - Student ID:', currentId);
-        console.log('📍 From sessionStorage:', sessionStorage.getItem('admissionId'));
-        console.log('📍 From URL params:', searchParams.get('id'));
-        console.log('📍 From editData:', editData?.id);
+        
+        
+        
+        
         
         if (!currentId) {
           throw new Error('No student ID found. Cannot proceed to summary page.');

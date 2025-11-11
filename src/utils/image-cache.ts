@@ -55,7 +55,7 @@ class ImageCacheManager {
   async get(studentId: string): Promise<string | null> {
     // Check memory cache first (fastest)
     if (this.memoryCache.has(studentId)) {
-      console.log(`✅ Image cache HIT (memory): ${studentId}`);
+      
       return this.memoryCache.get(studentId)!;
     }
 
@@ -70,7 +70,7 @@ class ImageCacheManager {
         if (cachedImage) {
           const blobUrl = URL.createObjectURL(cachedImage.blob);
           this.memoryCache.set(studentId, blobUrl);
-          console.log(`✅ Image cache HIT (IndexedDB): ${studentId}`);
+          
           return blobUrl;
         }
       } else {
@@ -79,7 +79,7 @@ class ImageCacheManager {
       }
     }
 
-    console.log(`❌ Image cache MISS: ${studentId}`);
+    
     return null;
   }
 
@@ -113,7 +113,7 @@ class ImageCacheManager {
       };
       this.saveMetadataToLocalStorage(studentId, metadata);
       
-      console.log(`✅ Image cached: ${studentId}`);
+      
     } catch (error) {
       console.error(`❌ Failed to cache image: ${studentId}`, error);
     }
@@ -167,7 +167,7 @@ class ImageCacheManager {
             localStorage.removeItem(key);
           }
         });
-        console.log('✅ All image cache cleared');
+        
         resolve();
       };
       request.onerror = () => reject(request.error);
@@ -201,7 +201,7 @@ class ImageCacheManager {
     }
 
     if (expiredKeys.length > 0) {
-      console.log(`🗑️ Cleaned ${expiredKeys.length} expired cache entries`);
+      
     }
   }
 

@@ -551,8 +551,8 @@ function ParentsPageContent() {
         // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
         const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
         
-        console.log('📍 Parents page - Student ID:', currentId);
-        console.log('📍 sessionStorage admissionId:', sessionStorage.getItem('admissionId'));
+        
+        
         
         // Navigate to next page (parents -> document, skip emergency)
         if (sessionStorage.getItem('registrationInProgress') === 'true') {

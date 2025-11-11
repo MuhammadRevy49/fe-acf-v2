@@ -299,12 +299,7 @@ function CandidatePageContent() {
       }
 
           const result = await response.json();
-          console.log('Candidate API response:', {
-            statusCode: result.statusCode,
-            message: result.message,
-            hasData: !!result.data,
-            dataKeys: result.data ? Object.keys(result.data) : 'no data'
-          });
+
 
       // Check for success in multiple possible formats
       const isSuccess = (
@@ -513,11 +508,6 @@ function CandidatePageContent() {
         const result = await createCandidateData(formData);
         
           if (result.success) {
-            console.log('✅ Candidate API Response:', result);
-            console.log('📋 result.data:', result.data);
-            console.log('🆔 result.data.id:', result.data.id);
-            console.log('🆔 result.data.id_admission:', result.data.id_admission);
-            
             showSuccess('Registration Successful', `Candidate created successfully!\nRegistration Number: ${result.data.registration_number}\nID Admission: ${result.data.id_admission}\nFee: Rp${result.data.fee?.toLocaleString()}`);
           
           // Save the created data to localStorage for next pages
@@ -546,11 +536,8 @@ function CandidatePageContent() {
           localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
           
           // Save admission ID to sessionStorage for registration flow
-          console.log('✅ Candidate created - Saving ID to sessionStorage:', admissionId);
           sessionStorage.setItem('admissionId', admissionId);
           sessionStorage.setItem('registrationInProgress', 'true');
-          console.log('📍 sessionStorage admissionId:', sessionStorage.getItem('admissionId'));
-          console.log('📍 sessionStorage registrationInProgress:', sessionStorage.getItem('registrationInProgress'));
           
           // Navigate to next page (ID in sessionStorage, not URL)
           router.push('/address');

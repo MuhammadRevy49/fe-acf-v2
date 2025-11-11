@@ -28,7 +28,7 @@ export function useImageCache() {
     try {
       const cache = await getImageCache();
       await cache.clearAll();
-      console.log('✅ All image cache cleared');
+      
     } catch (error) {
       console.error('Failed to clear cache:', error);
     }
@@ -41,7 +41,7 @@ export function useImageCache() {
     try {
       const cache = await getImageCache();
       await cache.delete(studentId);
-      console.log(`✅ Image cache cleared for student: ${studentId}`);
+      
     } catch (error) {
       console.error(`Failed to delete cache for student ${studentId}:`, error);
     }

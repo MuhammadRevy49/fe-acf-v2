@@ -32,7 +32,7 @@ export const useAutoTokenStorage = () => {
       
       try {
         if (process.env.NODE_ENV === 'development') {
-          console.log('🔥 Auto token storage - Checking SSO session...');
+          
         }
         
         // Cek dulu apakah token sudah ada dan valid (misal, belum expired)
@@ -47,13 +47,13 @@ export const useAutoTokenStorage = () => {
 
           if (now.getTime() - storedTime.getTime() < EXPIRATION_THRESHOLD_MS) {
             if (process.env.NODE_ENV === 'development') {
-              console.log('✅ Auto token storage - Token already exists and is valid');
+              
             }
             hasCheckedToken.current = true;
             return;
           } else {
             if (process.env.NODE_ENV === 'development') {
-              console.log('⚠️ Auto token storage - Token might be expired, attempting refresh');
+              
             }
             // Clear expired token
             localStorage.removeItem('app_access_token');
@@ -81,12 +81,12 @@ export const useAutoTokenStorage = () => {
         }
         
         if (process.env.NODE_ENV === 'development') {
-          console.log('✅ Auto token storage - SSO email found:', userEmail);
+          
         }
         
         // Get new token
         if (process.env.NODE_ENV === 'development') {
-          console.log('🔥 Auto token storage - Getting new token...');
+          
         }
         const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
           method: 'POST',
@@ -108,7 +108,7 @@ export const useAutoTokenStorage = () => {
             
             // Log ini hanya di development
             if (process.env.NODE_ENV === 'development') {
-              console.log('✅ Auto token storage - Got access token:', accessToken.substring(0, 20) + '...');
+              
             }
             
             // Store token pake nama key yang lebih proper
@@ -116,7 +116,7 @@ export const useAutoTokenStorage = () => {
             localStorage.setItem('app_access_token_timestamp', new Date().toISOString());
             
             if (process.env.NODE_ENV === 'development') {
-              console.log('✅ Auto token storage - Token stored successfully');
+              
             }
             
             hasCheckedToken.current = true;

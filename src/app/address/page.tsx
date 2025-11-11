@@ -707,12 +707,6 @@ function AddressPageContent() {
                         sub_district_id: parseInt(formData.subdistrictId) || 0
                     };
 
-                    console.log('📤 Sending UPDATE data:', {
-                        studentId,
-                        updateData,
-                        formData
-                    });
-
                     // Call update API with query parameter
                     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
                         method: 'PUT',
@@ -725,9 +719,6 @@ function AddressPageContent() {
                         mode: 'cors'
                     });
 
-
-                    console.log('📡 Response status:', response.status, response.statusText);
-
                     if (!response.ok) {
                         const errorText = await response.text();
                         console.error('❌ Update API error:', errorText);
@@ -735,7 +726,6 @@ function AddressPageContent() {
                     }
 
                     const result = await response.json();
-                    console.log('✅ Update API response:', result);
 
                     // Save updated data to localStorage for summary page to pick up
                     const editDataWithTimestamp = {
@@ -778,8 +768,6 @@ function AddressPageContent() {
                 // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
                 const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
                 
-                console.log('📍 Address page - Student ID:', currentId);
-                console.log('📍 sessionStorage admissionId:', sessionStorage.getItem('admissionId'));
                 
                 // Navigate to next page (ID in sessionStorage for create mode)
                 if (sessionStorage.getItem('registrationInProgress') === 'true') {
