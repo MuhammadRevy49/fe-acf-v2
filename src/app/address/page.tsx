@@ -6,6 +6,7 @@ import { useModal } from '@/hooks/useModal';
 import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
 import { fetchProvincesDirect, fetchCitiesDirect, fetchDistrictsDirect, fetchSubdistrictsDirect, getApiUrl, getSsoToken } from '@/utils/api-config';
+import FlowBackButton from '@/components/FlowBackButton';
 
 
 interface City {
@@ -136,7 +137,7 @@ function AddressPageContent() {
     useEffect(() => {
         const fromSummary = searchParams.get('fromSummary');
         const studentDataParam = searchParams.get('studentData');
-        const studentId = searchParams.get('studentId');
+        const studentId = searchParams.get('studentId') || searchParams.get('id'); // Support both parameters
         
         if (fromSummary === 'true' && studentDataParam) {
             try {
@@ -165,11 +166,14 @@ function AddressPageContent() {
         } else if (fromSummary === 'true' && studentId) {
             // If no data in URL but have studentId, fetch from API
             setIsEditMode(true);
-            setEditData({ id: studentId });
+            setEditData({ id: studentId }); // Set edit data with student ID
             
             setLoading(prev => ({ ...prev, loadingData: true }));
             getStudentDataById(studentId).then(studentData => {
                 if (studentData) {
+                    // Update editData with full student data
+                    setEditData(studentData);
+                    
                     setFormData(prev => ({
                         ...prev,
                         completeAddress: studentData.address || '',
@@ -209,8 +213,11 @@ function AddressPageContent() {
                 try {
                     const studentData = JSON.parse(latestData);
                     
-                    // Set edit mode
-                    setIsEditMode(true);
+                    // Only set edit mode if explicitly marked OR if coming from summary page
+                    // For registration flow (new student), keep isEditMode = false
+                    if (studentData.editMode === true || searchParams.get('fromSummary') === 'true') {
+                        setIsEditMode(true);
+                    }
                     
                     const formDataToSet = {
                         completeAddress: studentData.address || '',
@@ -690,7 +697,6 @@ function AddressPageContent() {
                     
                     // Prepare data for API update
                     const updateData = {
-                        id: studentId, // Required field for API
                         address: formData.completeAddress,
                         rt: parseInt(formData.rt) || 0,
                         rw: parseInt(formData.rw) || 0,
@@ -700,7 +706,6 @@ function AddressPageContent() {
                         district_id: parseInt(formData.districtId) || 0,
                         sub_district_id: parseInt(formData.subdistrictId) || 0
                     };
-
 
                     // Call update API with query parameter
                     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
@@ -713,7 +718,6 @@ function AddressPageContent() {
                         body: JSON.stringify(updateData),
                         mode: 'cors'
                     });
-
 
                     if (!response.ok) {
                         const errorText = await response.text();
@@ -761,8 +765,16 @@ function AddressPageContent() {
                 localStorage.setItem('latestStudentData', JSON.stringify(createdData));
                 localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
                 
-                // Navigate to next page
-                router.push('/parents');
+                // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
+                const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
+                
+                
+                // Navigate to next page (ID in sessionStorage for create mode)
+                if (sessionStorage.getItem('registrationInProgress') === 'true') {
+                    router.push('/parents');
+                } else {
+                    router.push(`/parents?id=${currentId}`);
+                }
             }
         } catch (error) {
             console.error('❌ Error in address form submission:', error);
@@ -801,15 +813,7 @@ function AddressPageContent() {
             <div className="min-h-screen flex flex-col bg-white">
             {/* Top bar */}
             <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <Link 
-                    href={isEditMode ? `/summary?id=${editData?.id}` : "/candidate"} 
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" 
-                    aria-label="Back"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </Link>
+                <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
                 <h1 className="text-base font-medium text-gray-800">
                     {isEditMode ? 'Edit Address' : 'Address'}
                 </h1>

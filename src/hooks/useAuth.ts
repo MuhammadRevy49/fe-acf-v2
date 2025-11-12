@@ -82,12 +82,24 @@ export function useAuth() {
 
   const logout = async () => {
     try {
+      // Clear image cache before logout
+      const { getImageCache } = await import('@/utils/image-cache');
+      const cache = await getImageCache();
+      await cache.clearAll();
+      
+      // Clear localStorage
+      localStorage.clear();
+      
+      // Clear sessionStorage
+      sessionStorage.clear();
+      
       // Call logout API to clear server-side session
       await fetch('/api/auth/logout', {
         method: 'POST',
         credentials: 'include',
       });
     } catch (error) {
+      console.error('Error during logout:', error);
     } finally {
       // Clear local state and redirect
       setAuthState({

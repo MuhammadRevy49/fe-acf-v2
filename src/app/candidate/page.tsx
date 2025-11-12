@@ -7,6 +7,7 @@ import { useMemo, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import ImageUpload from "@/components/ImageUpload";
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
+import FlowBackButton from '@/components/FlowBackButton';
 
 // Component that uses useSearchParams
 function CandidatePageContent() {
@@ -298,12 +299,7 @@ function CandidatePageContent() {
       }
 
           const result = await response.json();
-          console.log('Candidate API response:', {
-            statusCode: result.statusCode,
-            message: result.message,
-            hasData: !!result.data,
-            dataKeys: result.data ? Object.keys(result.data) : 'no data'
-          });
+
 
       // Check for success in multiple possible formats
       const isSuccess = (
@@ -515,8 +511,11 @@ function CandidatePageContent() {
             showSuccess('Registration Successful', `Candidate created successfully!\nRegistration Number: ${result.data.registration_number}\nID Admission: ${result.data.id_admission}\nFee: Rp${result.data.fee?.toLocaleString()}`);
           
           // Save the created data to localStorage for next pages
+          // Use id_admission if id is not available
+          const admissionId = result.data.id || result.data.id_admission;
+          
           const createdData = {
-            id: result.data.id,
+            id: admissionId,
             registration_number: result.data.registration_number,
             admission_fee: result.data.fee,
             student_name: formData.fullName,
@@ -536,7 +535,11 @@ function CandidatePageContent() {
           localStorage.setItem('latestStudentData', JSON.stringify(createdData));
           localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
           
-          // Navigate to next page
+          // Save admission ID to sessionStorage for registration flow
+          sessionStorage.setItem('admissionId', admissionId);
+          sessionStorage.setItem('registrationInProgress', 'true');
+          
+          // Navigate to next page (ID in sessionStorage, not URL)
           router.push('/address');
           } else {
             showError('Error', `Failed to create candidate: ${result.error}`);
@@ -562,15 +565,7 @@ function CandidatePageContent() {
             <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <Link 
-          href={isEditMode ? `/summary?id=${studentId}` : "/student"} 
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" 
-          aria-label="Back"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
+        <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
         <h1 className="text-base font-medium text-gray-800">Student Candidate</h1>
       </header>
 

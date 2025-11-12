@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
+import FlowBackButton from '@/components/FlowBackButton';
 // Direct API calls without internal routes
 
 // Dummy data function removed - now using real API data
@@ -113,7 +114,7 @@ const createDummyStudentData = (studentId?: string): StudentData => ({
 // Use external API directly to get student data by ID
 const getStudentDataDirect = async (studentId: string) => {
   try {
-    console.log('🔥🔥🔥 EXTERNAL API CALL - Getting student data by ID:', studentId);
+    
     
     // Get SSO session first to get user email
     const sessionResponse = await fetch('/api/auth/me');
@@ -128,7 +129,7 @@ const getStudentDataDirect = async (studentId: string) => {
       throw new Error('No email found in SSO session');
     }
     
-    console.log('✅ Got user email from SSO:', userEmail);
+    
     
     // Get auth token using SSO email
     const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
@@ -155,23 +156,23 @@ const getStudentDataDirect = async (studentId: string) => {
       throw new Error('No access token found');
     }
     
-    console.log('✅ Got access token via SSO');
-    console.log('🔑 SUMMARY ACCESS TOKEN:', accessToken);
-    console.log('🔑 SUMMARY ACCESS TOKEN (first 20 chars):', accessToken.substring(0, 20) + '...');
-    console.log('🔑 SUMMARY ACCESS TOKEN (last 20 chars):', '...' + accessToken.substring(accessToken.length - 20));
-    console.log('🔑 SUMMARY ACCESS TOKEN (length):', accessToken.length);
-    console.log('🔑 SUMMARY ACCESS TOKEN (full):', accessToken);
+    
+    
+    
+    
+    
+    
     
     // Store access token in localStorage for debugging
     if (typeof window !== 'undefined') {
       localStorage.setItem('debug_summary_access_token', accessToken);
       localStorage.setItem('debug_summary_access_token_timestamp', new Date().toISOString());
-      console.log('🔑 SUMMARY ACCESS TOKEN stored in localStorage for debugging');
+      
     }
     
     // Call external form API to get student data by ID
-    console.log('🔥 Calling external form API directly with ID:', studentId);
-    console.log('🔥 Access Token:', accessToken ? 'Present' : 'Missing');
+    
+    
     
     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
       method: 'GET',
@@ -183,8 +184,8 @@ const getStudentDataDirect = async (studentId: string) => {
       mode: 'cors'
     });
 
-    console.log('🔥 External API response status:', response.status);
-    console.log('🔥 External API response headers:', Object.fromEntries(response.headers.entries()));
+    
+    
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -196,26 +197,20 @@ const getStudentDataDirect = async (studentId: string) => {
       });
       
       // No fallback available - user endpoint requires matching email/token
-      console.log('❌ Form endpoint failed, no fallback available');
+      
       
       throw new Error(`External API error: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-    console.log('🔥 External API response:', data);
+    
 
     // Handle student API response format
     let formData = null;
     let isSuccess = false;
 
-    console.log('🔥 Processing student API response');
-    console.log('🔥 Response data structure:', {
-      statusCode: data.statusCode,
-      success: data.success,
-      data: data.data,
-      dataType: typeof data.data,
-      isArray: Array.isArray(data.data)
-    });
+    
+    ;
 
     // Handle student endpoint response formats
     if (data.success && Array.isArray(data.students)) {
@@ -234,13 +229,13 @@ const getStudentDataDirect = async (studentId: string) => {
     }
 
     if (isSuccess && formData) {
-      console.log(`✅ Found student data: ${formData.registration_number || formData.id || formData.student_name || 'N/A'}`);
-      console.log('🔥 Student data:', formData);
+      
+      
       
       // Ensure email from SSO session is used if not present in API response
       if (!formData.email && userEmail) {
         formData.email = userEmail;
-        console.log('✅ Using SSO email for form data:', userEmail);
+        
       }
       
       return {
@@ -249,7 +244,7 @@ const getStudentDataDirect = async (studentId: string) => {
         ssoEmail: userEmail
       };
     } else {
-      console.log('❌ Invalid student API response format:', data);
+      
       return {
         success: false,
         error: data.error || data.message || 'Invalid response format'
@@ -267,7 +262,7 @@ const getStudentDataDirect = async (studentId: string) => {
 // Function to update student data via API
 const updateStudentData = async (studentId: string, updatedData: Partial<StudentData>) => {
   try {
-    console.log('🔥🔥🔥 UPDATE API CALL - Updating student data:', studentId, updatedData);
+    
     
     // Get SSO session first to get user email
     const sessionResponse = await fetch('/api/auth/me');
@@ -282,7 +277,7 @@ const updateStudentData = async (studentId: string, updatedData: Partial<Student
       throw new Error('No email found in SSO session');
     }
     
-    console.log('✅ Got user email from SSO for update:', userEmail);
+    
     
     // Get auth token using SSO email
     const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
@@ -309,7 +304,7 @@ const updateStudentData = async (studentId: string, updatedData: Partial<Student
       throw new Error('No access token found');
     }
     
-    console.log('✅ Got access token for update');
+    
     
     // Call update API
     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form/${studentId}`, {
@@ -323,7 +318,7 @@ const updateStudentData = async (studentId: string, updatedData: Partial<Student
       mode: 'cors'
     });
 
-    console.log('🔥 Update API response status:', response.status);
+    
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -332,7 +327,7 @@ const updateStudentData = async (studentId: string, updatedData: Partial<Student
     }
 
     const data = await response.json();
-    console.log('🔥 Update API response:', data);
+    
 
     return {
       success: true,
@@ -465,13 +460,18 @@ interface StudentData {
 function SummaryPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const studentId = searchParams.get('id');
+  
+  // Get student ID from URL params OR sessionStorage (for new registration flow)
+  const urlStudentId = searchParams.get('id');
+  const sessionStudentId = typeof window !== 'undefined' ? sessionStorage.getItem('admissionId') : null;
+  const studentId = urlStudentId || sessionStudentId;
   
   const [studentData, setStudentData] = useState<StudentData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [documentImages, setDocumentImages] = useState<Record<string, string>>({});
 
   // Handle data updates from edit pages
   const handleDataUpdate = async (updatedData: Partial<StudentData>) => {
@@ -482,7 +482,7 @@ function SummaryPageContent() {
 
     try {
       setSaving(true);
-      console.log('🔥 Updating student data:', updatedData);
+      
       
       // Update local state immediately for better UX
       setStudentData(prev => prev ? { ...prev, ...updatedData } : null);
@@ -491,10 +491,10 @@ function SummaryPageContent() {
       const result = await updateStudentData(studentData.id, updatedData);
       
       if (result.success) {
-        console.log('✅ Successfully updated student data via API');
+        
         // Optionally show success message
       } else {
-        console.log('⚠️ Failed to update via API, data saved locally only:', result.error);
+        
         // Data is already updated locally, so user can continue
       }
     } catch (error) {
@@ -507,10 +507,10 @@ function SummaryPageContent() {
 
   // Handle edit functionality - navigate to specific page based on section
   const handleEdit = (section: string) => {
-    console.log('🔥 Edit button clicked for section:', section);
-    console.log('🔥 Current studentData:', studentData);
-    console.log('🔥 studentData.id:', studentData?.id);
-    console.log('🔥 studentData.id type:', typeof studentData?.id);
+    
+    
+    
+    
     
     if (!studentData?.id) {
       console.error('No student ID found for editing');
@@ -549,8 +549,8 @@ function SummaryPageContent() {
         break;
     }
     
-    console.log('🔥 Navigating to page:', targetPage);
-    console.log('🔥 Sending current student data:', studentData);
+    
+    
     
     // Store the complete student data in localStorage for edit pages to use
     const editData = {
@@ -582,20 +582,67 @@ function SummaryPageContent() {
     const editMode = searchParams.get('edit');
     const isEdit = editMode === 'true';
     setIsEditMode(isEdit);
-    console.log('🔥 Summary page mode:', isEdit ? 'EDIT MODE' : 'CREATE MODE');
+    
   }, [searchParams]);
+
+  // Update URL with student ID if it came from sessionStorage
+  useEffect(() => {
+    if (studentId && !urlStudentId && sessionStudentId) {
+      
+      router.replace(`/summary?id=${studentId}`, { scroll: false });
+    }
+  }, [studentId, urlStudentId, sessionStudentId, router]);
 
   useEffect(() => {
     const loadStudentData = async () => {
       try {
         setLoading(true);
-        console.log('🔥🔥🔥 LOADING STUDENT DATA - Using API for summary, studentId:', studentId);
+        
         
         if (!studentId) {
           console.error('No student ID provided');
           setError('No student ID provided. Please go back to selection page.');
           return;
         }
+        
+        // Check if this is a new registration (data in localStorage, not yet in DB)
+        const isNewRegistration = sessionStorage.getItem('registrationInProgress') === 'true';
+        
+        
+        
+        if (isNewRegistration) {
+          
+          
+          // Load data from localStorage
+          const latestData = localStorage.getItem('latestStudentData');
+          const documentData = localStorage.getItem('documentData');
+          
+          
+          
+          
+          if (latestData) {
+            const parsedData = JSON.parse(latestData);
+            const parsedDocData = documentData ? JSON.parse(documentData) : {};
+            
+            // Combine all data from localStorage
+            const combinedData = {
+              ...parsedData,
+              ...parsedDocData,
+              id: studentId
+            };
+            
+            
+            setStudentData(combinedData);
+            setError(null);
+            setLoading(false);
+            return; // Don't fetch from API for new registration
+          } else {
+            console.warn('⚠️ New registration but no localStorage data found');
+          }
+        }
+        
+        // For existing students, fetch from API
+        
         
         // Get SSO session first
         const sessionResponse = await fetch('/api/auth/me');
@@ -636,6 +683,9 @@ function SummaryPageContent() {
         }
         
         // Get student data using correct endpoint
+        
+        
+        
         const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
           method: 'GET',
           headers: {
@@ -646,16 +696,78 @@ function SummaryPageContent() {
           mode: 'cors'
         });
         
+        
+        
         if (!response.ok) {
-          throw new Error(`API failed: ${response.status}`);
+          const errorText = await response.text();
+          console.error('❌ API error response:', errorText);
+          throw new Error(`API failed: ${response.status} - ${errorText}`);
         }
         
         const result = await response.json();
-        console.log('✅ Got student data from API:', result);
+        
         
         if (result.statusCode === 200 && result.data) {
           setStudentData(result.data);
           setError(null);
+          
+          // Fetch document images with JWT token
+          const fetchDocumentImages = async () => {
+            try {
+              const documentResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/document?id=${encodeURIComponent(studentId)}`, {
+                method: 'GET',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json',
+                  'access-token': accessToken
+                },
+                mode: 'cors'
+              });
+
+              if (documentResponse.ok) {
+                const docData = await documentResponse.json();
+                const documents = docData.data?.documents || {};
+                
+                // Fetch all document images
+                const fieldNames = ['student_picture', 'birth_certificate', 'family_card', 'previous_school_report'];
+                const imagePromises = fieldNames
+                  .filter(fieldName => {
+                    const doc = documents[fieldName];
+                    return doc && typeof doc === 'object' && doc.url;
+                  })
+                  .map(async (fieldName) => {
+                    try {
+                      const doc = documents[fieldName];
+                      const imgResponse = await fetch(doc.url, {
+                        headers: { 'access-token': accessToken },
+                      });
+                      
+                      if (imgResponse.ok) {
+                        const blob = await imgResponse.blob();
+                        const blobUrl = URL.createObjectURL(blob);
+                        return { fieldName, url: blobUrl };
+                      }
+                    } catch (error) {
+                      console.error(`Failed to fetch image for ${fieldName}:`, error);
+                    }
+                    return null;
+                  });
+
+                const imageResults = await Promise.all(imagePromises);
+                const imageMap: Record<string, string> = {};
+                imageResults.forEach((result) => {
+                  if (result) {
+                    imageMap[result.fieldName] = result.url;
+                  }
+                });
+                setDocumentImages(imageMap);
+              }
+            } catch (error) {
+              console.error('Error fetching document images:', error);
+            }
+          };
+          
+          fetchDocumentImages();
         } else {
           throw new Error('Invalid API response format');
         }
@@ -671,18 +783,38 @@ function SummaryPageContent() {
     loadStudentData();
   }, [studentId, searchParams]); // Re-run when searchParams change (for force refresh)
 
+  // Clear registration session after successful load (registration complete)
+  useEffect(() => {
+    if (studentData && sessionStorage.getItem('registrationInProgress') === 'true') {
+      
+      sessionStorage.removeItem('admissionId');
+      sessionStorage.removeItem('registrationInProgress');
+    }
+  }, [studentData]);
+
+  // Cleanup blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(documentImages).forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, [documentImages]);
+
   // Listen for data updates from edit pages via localStorage
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'editStudentData' && e.newValue) {
         try {
           const updatedData = JSON.parse(e.newValue);
-          console.log('🔥 Received updated data from edit page:', updatedData);
+          
           
           // Update the current student data with the new data
           if (updatedData.editMode && updatedData.fromSummary) {
             setStudentData(updatedData);
-            console.log('✅ Updated student data from edit page');
+            
           }
         } catch (error) {
           console.error('❌ Error parsing updated data from localStorage:', error);
@@ -700,7 +832,7 @@ function SummaryPageContent() {
             // Check if this data is recent (within last 5 minutes)
             const fiveMinutesAgo = Date.now() - (5 * 60 * 1000);
             if (parsedData.timestamp > fiveMinutesAgo) {
-              console.log('🔥 Found recent updated data from edit page:', parsedData);
+              
               setStudentData(parsedData);
               // Clear the stored data to prevent re-applying
               localStorage.removeItem('editStudentData');
@@ -728,7 +860,7 @@ function SummaryPageContent() {
     const loadStudentData = async () => {
       try {
         setLoading(true);
-        console.log('🔥 REFRESH - Using API for summary, studentId:', studentId);
+        
         
         if (!studentId) {
           console.error('No student ID for refresh');
@@ -790,7 +922,7 @@ function SummaryPageContent() {
         }
         
         const result = await response.json();
-        console.log('✅ REFRESH - Got student data from API:', result);
+        
         
         if (result.statusCode === 200 && result.data) {
           setStudentData(result.data);
@@ -808,13 +940,13 @@ function SummaryPageContent() {
     };
 
     const handleFocus = () => {
-      console.log('🔥 Window focused - refreshing student data');
+      
       loadStudentData();
     };
 
     const handleVisibilityChange = () => {
       if (!document.hidden) {
-        console.log('🔥 Page visible - refreshing student data');
+        
         loadStudentData();
       }
     };
@@ -832,11 +964,7 @@ function SummaryPageContent() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <Link href="/other" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </Link>
+                <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
         <div className="flex flex-col">
           <h1 className="text-base font-medium text-gray-800">Summary</h1>
           {isEditMode && (
@@ -854,7 +982,7 @@ function SummaryPageContent() {
           )}
           <button 
             onClick={() => {
-              console.log('🔥 Manual refresh button clicked');
+              
               window.location.reload();
             }}
             className="text-xs text-blue-600 hover:underline cursor-pointer"
@@ -994,13 +1122,19 @@ function SummaryPageContent() {
                 <div className="col-span-1 text-gray-500">Student Picture :</div>
                 <div className="col-span-2 flex items-center justify-end">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                    <Image
-                      src="/acfff.webp"
-                      alt="Student Picture"
-                      width={48}
-                      height={48}
-                      className="w-full h-full object-cover"
-                    />
+                    {documentImages.student_picture ? (
+                      <img
+                        src={documentImages.student_picture}
+                        alt="Student Picture"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1008,13 +1142,19 @@ function SummaryPageContent() {
                 <div className="col-span-1 text-gray-500">Birth Certificate :</div>
                 <div className="col-span-2 flex items-center justify-end">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                    <Image
-                      src="/acfff.webp"
-                      alt="Birth Certificate"
-                      width={48}
-                      height={48}
-                      className="w-full h-full object-cover"
-                    />
+                    {documentImages.birth_certificate ? (
+                      <img
+                        src={documentImages.birth_certificate}
+                        alt="Birth Certificate"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1023,28 +1163,40 @@ function SummaryPageContent() {
                 <div className="col-span-1 text-gray-500">Family Card :</div>
                 <div className="col-span-2 flex items-center justify-end">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                    <Image
-                      src="/acfff.webp"
-                      alt="Family Card"
-                      width={48}
-                      height={48}
-                      className="w-full h-full object-cover"
-                    />
+                    {documentImages.family_card ? (
+                      <img
+                        src={documentImages.family_card}
+                        alt="Family Card"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3 px-4 py-2 text-sm">
-                <div className="col-span-1 text-gray-500">Letter of Consent :</div>
+                <div className="col-span-1 text-gray-500">Previous School Report :</div>
                 <div className="col-span-2 flex items-center justify-end">
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                    <Image
-                      src="/acfff.webp"
-                      alt="Letter of Consent"
-                      width={48}
-                      height={48}
-                      className="w-full h-full object-cover"
-                    />
+                    {documentImages.previous_school_report ? (
+                      <img
+                        src={documentImages.previous_school_report}
+                        alt="Previous School Report"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1063,11 +1215,7 @@ function SummaryPageContent() {
                 {/* Footer actions - only show in create mode */}
                 {!isEditMode && (
                   <div className="pt-2 flex items-center gap-3">
-                    <Link href="/student" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
-                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </Link>
+                    <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
 
                     <Link
                       href="/home"
@@ -1106,7 +1254,7 @@ function SummarySection({
   children: React.ReactNode;
   onEdit?: () => void;
 }) {
-  console.log('🔥 SummarySection render:', { title, actionLabel, onEdit: !!onEdit });
+  
   return (
     <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2 border-b border-gray-100">
@@ -1114,8 +1262,8 @@ function SummarySection({
         {actionLabel ? (
           <button 
             onClick={(event) => {
-              console.log('🔥 Edit button clicked in SummarySection');
-              console.log('🔥 Button element:', event.target);
+              
+              
               onEdit?.();
             }}
             className="text-xs text-blue-600 hover:underline cursor-pointer"

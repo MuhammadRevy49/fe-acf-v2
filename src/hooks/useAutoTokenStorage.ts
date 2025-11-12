@@ -3,22 +3,36 @@
 import { useEffect, useRef } from 'react';
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
 
+// Global flag untuk mencegah multiple simultaneous calls
+let isGloballyFetching = false;
+let globalTokenPromise: Promise<void> | null = null;
+
 // Hook untuk otomatis menyimpan token setelah login SSO
 export const useAutoTokenStorage = () => {
   // Pake useRef biar gak terlalu sering ngecek localStorage
   const hasCheckedToken = useRef(false);
-  const isCheckingToken = useRef(false);
 
   useEffect(() => {
-    // Kalo udah pernah ngecek token atau sedang ngecek, ya udah gak usah ngecek lagi
-    if (hasCheckedToken.current || isCheckingToken.current) return;
+    // Kalo udah pernah ngecek token, ya udah gak usah ngecek lagi
+    if (hasCheckedToken.current) return;
+    
+    // Jika ada proses fetching yang sedang berjalan, tunggu itu selesai
+    if (isGloballyFetching && globalTokenPromise) {
+      globalTokenPromise.then(() => {
+        hasCheckedToken.current = true;
+      });
+      return;
+    }
 
     const storeTokenAfterLogin = async () => {
-      isCheckingToken.current = true;
+      // Double check untuk mencegah race condition
+      if (isGloballyFetching) return;
+      
+      isGloballyFetching = true;
       
       try {
         if (process.env.NODE_ENV === 'development') {
-          console.log('🔥 Auto token storage - Checking SSO session...');
+          
         }
         
         // Cek dulu apakah token sudah ada dan valid (misal, belum expired)
@@ -33,13 +47,13 @@ export const useAutoTokenStorage = () => {
 
           if (now.getTime() - storedTime.getTime() < EXPIRATION_THRESHOLD_MS) {
             if (process.env.NODE_ENV === 'development') {
-              console.log('✅ Auto token storage - Token already exists and is valid');
+              
             }
             hasCheckedToken.current = true;
             return;
           } else {
             if (process.env.NODE_ENV === 'development') {
-              console.log('⚠️ Auto token storage - Token might be expired, attempting refresh');
+              
             }
             // Clear expired token
             localStorage.removeItem('app_access_token');
@@ -67,12 +81,12 @@ export const useAutoTokenStorage = () => {
         }
         
         if (process.env.NODE_ENV === 'development') {
-          console.log('✅ Auto token storage - SSO email found:', userEmail);
+          
         }
         
         // Get new token
         if (process.env.NODE_ENV === 'development') {
-          console.log('🔥 Auto token storage - Getting new token...');
+          
         }
         const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
           method: 'POST',
@@ -94,7 +108,7 @@ export const useAutoTokenStorage = () => {
             
             // Log ini hanya di development
             if (process.env.NODE_ENV === 'development') {
-              console.log('✅ Auto token storage - Got access token:', accessToken.substring(0, 20) + '...');
+              
             }
             
             // Store token pake nama key yang lebih proper
@@ -102,7 +116,7 @@ export const useAutoTokenStorage = () => {
             localStorage.setItem('app_access_token_timestamp', new Date().toISOString());
             
             if (process.env.NODE_ENV === 'development') {
-              console.log('✅ Auto token storage - Token stored successfully');
+              
             }
             
             hasCheckedToken.current = true;
@@ -122,13 +136,21 @@ export const useAutoTokenStorage = () => {
           console.error('❌ Auto token storage - Error:', error);
         }
       } finally {
-        isCheckingToken.current = false;
+        isGloballyFetching = false;
+        globalTokenPromise = null;
       }
     };
     
-    // Coba langsung tanpa delay, atau dengan delay yang lebih pendek
-    const timeoutId = setTimeout(storeTokenAfterLogin, 500);
+    // Simpan promise agar component lain bisa menunggu
+    globalTokenPromise = storeTokenAfterLogin();
+    
+    // Coba langsung tanpa delay
+    globalTokenPromise.then(() => {
+      hasCheckedToken.current = true;
+    });
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      // Cleanup tidak perlu cancel promise karena sudah ada global flag
+    };
   }, []); // Cukup sekali jalan aja pas component mount
 };

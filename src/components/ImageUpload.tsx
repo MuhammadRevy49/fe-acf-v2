@@ -39,7 +39,12 @@ export default function ImageUpload({
     };
   }, []); // Only on mount/unmount to avoid revoking active URLs during updates
 
-  // Note: onImageChange is now called directly in setUploadedImages to avoid stale state
+  // Call onImageChange when uploadedImages changes
+  useEffect(() => {
+    if (onImageChange) {
+      onImageChange(uploadedImages);
+    }
+  }, [uploadedImages, onImageChange]);
 
   // Image validation functions
   const validateImage = (file: File) => {
@@ -168,16 +173,13 @@ export default function ImageUpload({
           updatedImages = [...prev, ...processedNewImages];
         }
         
-        // Panggil onImageChange di sini, memastikan state-nya sudah paling baru
-        if (onImageChange) {
-          onImageChange(updatedImages);
-        }
+        // onImageChange will be called by useEffect when state updates
         return updatedImages;
       });
     }
 
     setIsProcessing(false);
-  }, [maxImages, uploadedImages, onImageChange]); // Dependencies for useCallback
+  }, [maxImages, uploadedImages]); // Remove onImageChange from dependencies
 
   const handleClick = () => {
     fileInputRef.current?.click();

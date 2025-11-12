@@ -6,6 +6,7 @@ import { useModal } from '@/hooks/useModal';
 import { useMemo, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { fetchJobsDirect, fetchIncomesDirect, fetchEducationsDirect, getApiUrl, getSsoToken } from '@/utils/api-config';
+import FlowBackButton from '@/components/FlowBackButton';
 
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
@@ -547,9 +548,18 @@ function ParentsPageContent() {
         localStorage.setItem('latestStudentData', JSON.stringify(createData));
         localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
         
+        // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
+        const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
         
-        // Navigate to next page
-        router.push('/emergency');
+        
+        
+        
+        // Navigate to next page (parents -> document, skip emergency)
+        if (sessionStorage.getItem('registrationInProgress') === 'true') {
+            router.push('/document');
+        } else {
+            router.push(`/document?id=${currentId}`);
+        }
       }
     } catch (error) {
       console.error('❌ Error in parents form submission:', error);
@@ -571,11 +581,7 @@ function ParentsPageContent() {
             <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <Link href={isEditMode ? "/summary" : "/candidate"} className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
+        <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
         <h1 className="text-base font-medium text-gray-800">
           {isEditMode ? 'Edit Parents Data' : 'Parents'}
         </h1>

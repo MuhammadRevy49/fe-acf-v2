@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
 import ImageUpload from "@/components/ImageUpload";
 import { getApiUrl, getSsoToken } from '@/utils/api-config';
+import FlowBackButton from '@/components/FlowBackButton';
+import { fetchAndCacheImage } from "@/utils/image-cache";
 
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
@@ -173,6 +175,7 @@ function DocumentPageContent() {
 
   // State for document data from API
   const [documentData, setDocumentData] = useState<any>(null);
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
 
   // Loading states
   const [loading, setLoading] = useState({
@@ -183,21 +186,50 @@ function DocumentPageContent() {
   // Error state
   const [error, setError] = useState<string | null>(null);
 
+  // Helper function to convert File to base64
+  // Supports both raw base64 and data URI format (API accepts both)
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => {
+        // Remove data:image/jpeg;base64, prefix to get only raw base64 string
+        const base64String = (reader.result as string).split(',')[1];
+        resolve(base64String);
+      };
+      reader.onerror = reject;
+    });
+  };
+
   // Edit mode detection and data loading
   useEffect(() => {
     const edit = searchParams.get('edit');
     const id = searchParams.get('id');
     
+    console.log('🔥 Document page - URL params changed:', { edit, id });
     
     if (edit === 'true' && id) {
       setIsEditMode(true);
       setEditData({ id: id });
       
       // Load data from API for edit mode
+      console.log('🔥 Document page - Loading data for edit mode, student ID:', id);
       loadDocumentDataForEdit(id);
     } else {
+      console.log('⚠️ Document page - Not in edit mode or no ID');
     }
   }, [searchParams]);
+
+  // Cleanup blob URLs on unmount
+  useEffect(() => {
+    return () => {
+      Object.values(imageUrls).forEach(url => {
+        if (url.startsWith('blob:')) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, [imageUrls]);
 
   // Function to load document data for edit mode
   const loadDocumentDataForEdit = async (studentId: string) => {
@@ -205,11 +237,52 @@ function DocumentPageContent() {
     setError(null);
     
     try {
+      // Get SSO session first
+      const sessionResponse = await fetch('/api/auth/me');
+      if (!sessionResponse.ok) {
+        throw new Error('Failed to get SSO session');
+      }
+      
+      const sessionData = await sessionResponse.json();
+      const userEmail = sessionData.user?.email;
+      
+      if (!userEmail) {
+        throw new Error('No email found in SSO session');
+      }
+      
+      // Get auth token
+      const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          email: userEmail,
+          token: getSsoToken()
+        }),
+        mode: 'cors'
+      });
+      
+      if (!authResponse.ok) {
+        throw new Error(`Auth failed: ${authResponse.status}`);
+      }
+      
+      const authData = await authResponse.json();
+      const accessToken = authData.data?.token || authData.token;
+      
+      if (!accessToken) {
+        throw new Error('No access token found');
+      }
+      
       // Load both student data and document data
       const [studentData, docData] = await Promise.all([
         getStudentDataById(studentId),
         getDocumentDataById(studentId)
       ]);
+      
+      console.log('🔥 Document page - Loaded student data:', studentData);
+      console.log('🔥 Document page - Loaded document data:', docData);
       
       if (studentData) {
         setEditData(studentData);
@@ -220,6 +293,52 @@ function DocumentPageContent() {
 
       if (docData) {
         setDocumentData(docData);
+        
+        // Fetch all document images with JWT token using cache
+        const documents = docData.documents || {};
+        const fieldNames = [
+          'student_picture',
+          'birth_certificate',
+          'family_card',
+          'previous_school_report',
+          'payment_receipt',
+          'current_photo',
+          'top_award_attachment'
+        ];
+        
+        const imagePromises = fieldNames
+          .filter(fieldName => {
+            const doc = documents[fieldName];
+            return doc && typeof doc === 'object' && doc.url;
+          })
+          .map(async (fieldName) => {
+            try {
+              const doc = documents[fieldName];
+              // Use cache utility with studentId + fieldName as cache key
+              const cacheKey = `${studentId}_${fieldName}`;
+              const blobUrl = await fetchAndCacheImage(
+                cacheKey,
+                doc.url,
+                accessToken
+              );
+              
+              if (blobUrl) {
+                return { fieldName, url: blobUrl };
+              }
+            } catch (error) {
+              console.error(`Failed to fetch image for ${fieldName}:`, error);
+            }
+            return null;
+          });
+
+        const imageResults = await Promise.all(imagePromises);
+        const imageMap: Record<string, string> = {};
+        imageResults.forEach((result) => {
+          if (result) {
+            imageMap[result.fieldName] = result.url;
+          }
+        });
+        setImageUrls(imageMap);
       } else {
       }
     } catch (error) {
@@ -233,15 +352,23 @@ function DocumentPageContent() {
   // Function to populate form with document data
   const populateFormWithDocumentData = (data: any) => {
     
-    // Populate text fields
-    if (data.family_id) {
+    // Populate text fields - try both field names
+    // API might use 'nkk' (Nomor Kartu Keluarga) or 'family_id'
+    if (data.nkk) {
+      console.log('✅ Setting Family ID from nkk:', data.nkk);
+      setFamilyId(data.nkk);
+    } else if (data.family_id) {
+      console.log('✅ Setting Family ID from family_id:', data.family_id);
       setFamilyId(data.family_id);
     } else {
+      console.log('⚠️ No family_id or nkk found in data');
     }
     
     if (data.nik) {
+      console.log('✅ Setting NIK:', data.nik);
       setNik(data.nik);
     } else {
+      console.log('⚠️ No nik found in data');
     }
     
     // Note: For images, we would need to convert URLs to UploadedImage objects
@@ -249,7 +376,177 @@ function DocumentPageContent() {
     // For now, we'll just populate the text fields
   };
 
-    const handleSaveAndNext = async (e: React.MouseEvent) => {
+  // Core save function that can be reused
+  const saveDocumentData = async (shouldRedirect: boolean = true) => {
+    if (!isEditMode) {
+      throw new Error('Save without redirect only works in edit mode');
+    }
+
+    // Get SSO session first
+    const sessionResponse = await fetch('/api/auth/me');
+    if (!sessionResponse.ok) {
+      throw new Error('Failed to get SSO session');
+    }
+    
+    const sessionData = await sessionResponse.json();
+    const userEmail = sessionData.user?.email;
+    
+    if (!userEmail) {
+      throw new Error('No email found in SSO session');
+    }
+
+    // Get auth token
+    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        email: userEmail,
+        token: getSsoToken()
+      }),
+      mode: 'cors'
+    });
+    
+    if (!authResponse.ok) {
+      throw new Error(`Auth failed: ${authResponse.status}`);
+    }
+    
+    const authData = await authResponse.json();
+    const accessToken = authData.data?.token || authData.token;
+    
+    if (!accessToken) {
+      throw new Error('No access token found');
+    }
+
+    // Get student ID from editData or URL params as fallback
+    const studentId = editData?.id || searchParams.get('id');
+    
+    if (!studentId) {
+      throw new Error('No valid student ID found. Please go back to selection page and try again.');
+    }
+
+    // Prepare data for API update
+    const updateData: any = {};
+    
+    // Add family_id and nik to main form data
+    const formUpdateData: any = {};
+    if (familyId && familyId.trim()) {
+      formUpdateData.nkk = familyId.trim();
+    }
+    if (nik && nik.trim()) {
+      formUpdateData.nik = nik.trim();
+    }
+
+    // Convert uploaded images to base64 for document API
+    if (studentPicture.length > 0) {
+      updateData.student_picture = await fileToBase64(studentPicture[0].file);
+    }
+    if (birthCertificate.length > 0) {
+      updateData.birth_certificate = await fileToBase64(birthCertificate[0].file);
+    }
+    if (schoolReport.length > 0) {
+      updateData.previous_school_report = await fileToBase64(schoolReport[0].file);
+    }
+    if (familyCard.length > 0) {
+      updateData.family_card = await fileToBase64(familyCard[0].file);
+    }
+
+    // Update form data (family_id and nik) if any
+    if (Object.keys(formUpdateData).length > 0) {
+      const formResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'access-token': accessToken
+        },
+        body: JSON.stringify(formUpdateData),
+        mode: 'cors'
+      });
+
+      if (!formResponse.ok) {
+        const errorText = await formResponse.text();
+        console.error('❌ Form update error:', errorText);
+        throw new Error(`Failed to update form data: ${formResponse.status}`);
+      }
+
+      const formResult = await formResponse.json();
+      console.log('✅ Form data updated:', formResult);
+    }
+
+    // Update documents if any
+    if (Object.keys(updateData).length > 0) {
+      console.log('📎 Updating documents via document API:', Object.keys(updateData));
+
+      const docResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/document?id=${studentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'access-token': accessToken
+        },
+        body: JSON.stringify(updateData),
+        mode: 'cors'
+      });
+
+      if (!docResponse.ok) {
+        const errorText = await docResponse.text();
+        console.error('❌ Document API error:', errorText);
+        throw new Error(`Failed to update documents: ${docResponse.status}`);
+      }
+
+      const docResult = await docResponse.json();
+      console.log('✅ Documents updated:', docResult);
+    }
+
+    // Check if we have any data to update
+    if (Object.keys(formUpdateData).length === 0 && Object.keys(updateData).length === 0) {
+      console.warn('⚠️ No data to update - all fields are empty');
+      throw new Error('No data to update. Please fill in at least one field or upload a document.');
+    }
+
+    // Redirect if needed
+    if (shouldRedirect) {
+      router.push(`/summary?id=${studentId}`);
+    }
+  };
+
+  // Handle save without redirect (stay on current page)
+  const handleSave = async (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    // Validate form data
+    const validationErrors = validateForm();
+    if (validationErrors.length > 0) {
+      setError(`Please fix the following errors:\n${validationErrors.join('\n')}`);
+      return;
+    }
+
+    setLoading(prev => ({ ...prev, submitting: true }));
+    setError(null);
+
+    try {
+      await saveDocumentData(false); // false = don't redirect
+      showSuccess('Success', 'Document data saved successfully!');
+      
+      // Reload data to refresh the page
+      const id = searchParams.get('id');
+      if (id) {
+        await loadDocumentDataForEdit(id);
+      }
+    } catch (error) {
+      console.error('❌ Error saving document:', error);
+      setError(error instanceof Error ? error.message : 'An error occurred while saving');
+      showError('Error', error instanceof Error ? error.message : 'An error occurred while saving');
+    } finally {
+      setLoading(prev => ({ ...prev, submitting: false }));
+    }
+  };
+
+  // Handle save and navigate to next page
+  const handleSaveAndNext = async (e: React.MouseEvent) => {
       e.preventDefault();
 
     // Validate form data
@@ -274,151 +571,41 @@ function DocumentPageContent() {
 
     try {
       if (isEditMode) {
-        // In edit mode, update the data to database and go back to summary
-        
-        try {
-          // Get SSO session first
-          const sessionResponse = await fetch('/api/auth/me');
-          if (!sessionResponse.ok) {
-            throw new Error('Failed to get SSO session');
-          }
-          
-          const sessionData = await sessionResponse.json();
-          const userEmail = sessionData.user?.email;
-          
-          if (!userEmail) {
-            throw new Error('No email found in SSO session');
-          }
-
-          // Get auth token
-          const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-              email: userEmail,
-              token: getSsoToken()
-            }),
-            mode: 'cors'
-          });
-          
-          if (!authResponse.ok) {
-            throw new Error(`Auth failed: ${authResponse.status}`);
-          }
-          
-          const authData = await authResponse.json();
-          const accessToken = authData.data?.token || authData.token;
-          
-          if (!accessToken) {
-            throw new Error('No access token found');
-          }
-
-          // Get student ID from editData or URL params as fallback
-          const studentId = editData?.id || searchParams.get('id');
-          
-          
-          if (!studentId) {
-            throw new Error('No valid student ID found. Please go back to selection page and try again.');
-          }
-          
-          if (studentId === 'dummy-123') {
-            throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
-          }
-
-          // Prepare data for API update - only send non-empty values
-          const updateData: any = {};
-          if (familyId && familyId.trim()) {
-            updateData.family_id = familyId.trim();
-          }
-          if (nik && nik.trim()) {
-            updateData.nik = nik.trim();
-          }
-
-          // Check if we have any data to update
-          if (Object.keys(updateData).length === 0) {
-            console.warn('⚠️ No data to update - all fields are empty');
-            setError('No data to update. Please fill in at least one field.');
-            return;
-          }
-
-          console.log('Document API headers:', {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'access-token': accessToken ? 'Present' : 'Missing'
-          });
-
-          // Call update API with query parameter (like other working pages)
-          const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'access-token': accessToken
-            },
-            body: JSON.stringify(updateData),
-            mode: 'cors'
-          });
-
-
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error('❌ Update API error:', errorText);
-            console.error('❌ Error details:', {
-              status: response.status,
-              statusText: response.statusText,
-              url: `${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`,
-              requestBody: updateData,
-              responseText: errorText
-            });
-            
-            // Try to parse error response as JSON
-            let errorMessage = `Update API error: ${response.status}`;
-            try {
-              const errorJson = JSON.parse(errorText);
-              if (errorJson.message) {
-                errorMessage = errorJson.message;
-              } else if (errorJson.error) {
-                errorMessage = errorJson.error;
-              }
-            } catch (e) {
-              // If not JSON, use the raw text
-              errorMessage = errorText || `Update API error: ${response.status}`;
-            }
-            
-            throw new Error(errorMessage);
-          }
-
-              const result = await response.json();
-              console.log('Document API success response:', {
-                status: response.status,
-                statusText: response.statusText,
-                data: result
-              });
-
-          // Check if the response indicates success
-          if (result.statusCode === 200 || result.success || response.status === 200) {
-            // Show success message
-            showSuccess('Success', 'Document data updated successfully!');
-          
-          // Navigate back to summary with timestamp to force refresh
-          router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
-          } else {
-            console.warn('⚠️ API returned success status but response indicates failure:', result);
-            throw new Error(`Update failed: ${result.message || 'Unknown error'}`);
-          }
-          
-        } catch (error) {
-          console.error('❌ Error updating document data:', error);
-          setError(`Failed to update document data: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        }
+        // In edit mode, save and redirect to summary
+        await saveDocumentData(true);
       } else {
-        // In create mode, save data and go to next page
+        // In create mode, save data to localStorage and go to summary page
         
-        // For create mode, we would typically save to localStorage or handle differently
-        // For now, just proceed to next page
-        router.push("/emergency");
+        // Save document data to localStorage for summary to read
+        const documentData = {
+          familyId: familyId.trim(),
+          nik: nik.trim(),
+          studentPicture: studentPicture.length > 0 ? await fileToBase64(studentPicture[0].file) : null,
+          birthCertificate: birthCertificate.length > 0 ? await fileToBase64(birthCertificate[0].file) : null,
+          schoolReport: schoolReport.length > 0 ? await fileToBase64(schoolReport[0].file) : null,
+          familyCard: familyCard.length > 0 ? await fileToBase64(familyCard[0].file) : null,
+        };
+        
+        localStorage.setItem('documentData', JSON.stringify(documentData));
+        
+        // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
+        const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
+        
+        
+        
+        
+        
+        
+        if (!currentId) {
+          throw new Error('No student ID found. Cannot proceed to summary page.');
+        }
+        
+        // Navigate to summary page
+        if (sessionStorage.getItem('registrationInProgress') === 'true') {
+            router.push(`/summary?id=${currentId}`);
+        } else {
+            router.push(`/summary?id=${currentId}`);
+        }
       }
     } catch (error) {
       console.error('❌ Error in document form submission:', error);
@@ -442,30 +629,114 @@ function DocumentPageContent() {
     setIsAgreed(e.target.checked);
   };
 
-  // Function to render existing document from base64
-  const renderExistingDocument = (base64Data: string, title: string, subtitle: string) => {
-    if (!base64Data || base64Data.trim() === '') {
-      return null;
+  // Function to render document field with conditional display
+  const renderDocumentField = (
+    fieldName: string, 
+    title: string, 
+    subtitle: string,
+    uploadedImages: UploadedImage[],
+    setUploadedImages: (images: UploadedImage[]) => void
+  ) => {
+    const documents = documentData?.documents || {};
+    const doc = documents[fieldName];
+    const blobUrl = imageUrls[fieldName];
+    const hasExistingDocument = doc && typeof doc === 'object' && doc.url;
+    const hasUploadedImage = uploadedImages.length > 0;
+
+    // If has existing document, show preview with Edit and Download buttons
+    if (hasExistingDocument) {
+      return (
+        <div className="mb-8">
+          <h3 className="text-sm font-medium text-gray-800 mb-1">{title}</h3>
+          <p className="text-[11px] text-gray-500 mb-3">{subtitle}</p>
+          <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
+            {/* Preview Image */}
+            {blobUrl ? (
+              <div className="flex items-center justify-center mb-3">
+                <img
+                  src={blobUrl}
+                  alt={title}
+                  className="max-w-full max-h-48 object-contain rounded shadow-sm"
+                  onError={(e) => {
+                    // Silently hide broken image and show fallback
+                    const imgElement = e.currentTarget;
+                    const parent = imgElement.parentElement;
+                    if (parent) {
+                      parent.innerHTML = `
+                        <div class="flex items-center justify-center h-48 bg-gray-100 rounded">
+                          <div class="text-center text-gray-400">
+                            <svg class="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <p class="text-xs">Preview unavailable</p>
+                          </div>
+                        </div>
+                      `;
+                    }
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="flex items-center justify-center mb-3 h-48 bg-gray-200 rounded">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto mb-2"></div>
+                  <p className="text-xs text-gray-500">Loading image...</p>
+                </div>
+              </div>
+            )}
+            
+            {/* Document Info */}
+            <div className="text-xs text-gray-600 space-y-1 border-t border-gray-200 pt-3 mb-3">
+              <p><strong>Filename:</strong> {doc.filename || doc.name}</p>
+              <p><strong>Type:</strong> {doc.mimetype || 'Unknown'}</p>
+              <p><strong>Size:</strong> {doc.size ? (doc.size / 1024).toFixed(2) + ' KB' : 'Unknown'}</p>
+            </div>
+            
+            {/* Edit and Download Buttons */}
+            <div className="flex gap-2">
+              <label className="flex-1 px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 text-center transition-colors cursor-pointer">
+                ✏️ Edit
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const preview = URL.createObjectURL(file);
+                      setUploadedImages([{
+                        file,
+                        preview,
+                        name: file.name,
+                        size: file.size,
+                        formattedSize: `${(file.size / 1024).toFixed(2)} KB`
+                      }]);
+                    }
+                  }}
+                />
+              </label>
+              <a
+                href={doc.download_url || doc.odoo_url}
+                download
+                className="flex-1 px-4 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700 text-center transition-colors"
+              >
+                📥 Download
+              </a>
+            </div>
+          </div>
+        </div>
+      );
     }
 
+    // If no existing document, show upload component
     return (
-      <div className="mb-6">
-        <h3 className="text-sm font-medium text-gray-800 mb-1">{title}</h3>
-        <p className="text-[11px] text-gray-500 mb-3">{subtitle}</p>
-        <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
-          <div className="flex items-center justify-center">
-            <img
-              src={`data:image/jpeg;base64,${base64Data}`}
-              alt={title}
-              className="max-w-full max-h-64 object-contain rounded"
-              onError={(e) => {
-                console.error('Error loading image:', title);
-                e.currentTarget.style.display = 'none';
-              }}
-            />
-          </div>
-          <p className="text-xs text-gray-600 text-center mt-2">Existing document from database</p>
-        </div>
+      <div className="mb-8">
+        <ImageUpload
+          title={title}
+          subtitle={subtitle}
+          onImageChange={setUploadedImages}
+          maxImages={1}
+        />
       </div>
     );
   };
@@ -483,11 +754,7 @@ function DocumentPageContent() {
             <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-                <Link href="/bank" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" aria-label="Back">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </Link>
+                <FlowBackButton />
         <h1 className="text-base font-medium text-gray-800">
           {isEditMode ? 'Edit Document' : 'Document'}
         </h1>
@@ -544,83 +811,43 @@ function DocumentPageContent() {
               </div>
             )}
 
-            {/* Existing Documents from Database */}
-            {isEditMode && documentData && (
-              <div className="mb-8">
-                <h2 className="text-lg font-medium text-gray-800 mb-4">Existing Documents</h2>
-                
-                {renderExistingDocument(
-                  documentData.base64_student_picture,
-                  "Student Picture",
-                  "Foto Siswa"
-                )}
-                
-                {renderExistingDocument(
-                  documentData.base64_birth_certificate,
-                  "Birth Certificate",
-                  "Akta Lahir"
-                )}
-                
-                {renderExistingDocument(
-                  documentData.base64_previous_school_report,
-                  "Previous School Report",
-                  "Ijazah Sekolah Sebelumnya"
-                )}
-                
-                {renderExistingDocument(
-                  documentData.base64_family_card,
-                  "Family Card",
-                  "Kartu Keluarga"
-                )}
-                
-                {renderExistingDocument(
-                  documentData.base64_top_award_attachment,
-                  "Top Award Attachment",
-                  "Lampiran Prestasi Tertinggi"
-                )}
-                
-                {renderExistingDocument(
-                  documentData.base64_payment_receipt,
-                  "Payment Receipt",
-                  "Bukti Pembayaran"
-                )}
-              </div>
+            {/* Document Fields - only show 4 required documents */}
+            
+            {/* Student Picture */}
+            {renderDocumentField(
+              "student_picture",
+              "Student Picture",
+              "Foto Siswa",
+              studentPicture,
+              setStudentPicture
             )}
 
-            {/* Upload Student Picture */}
-            <ImageUpload
-              title="Student Picture"
-              subtitle="Foto Siswa"
-              onImageChange={setStudentPicture}
-              maxImages={1}
-            />
+            {/* Birth Certificate */}
+            {renderDocumentField(
+              "birth_certificate",
+              "Birth Certificate",
+              "Akta Lahir",
+              birthCertificate,
+              setBirthCertificate
+            )}
 
-            {/* Upload Birth Certificate */}
-            <ImageUpload
-              title="Birth Certificate"
-              subtitle="Akta Lahir"
-              onImageChange={setBirthCertificate}
-              maxImages={1}
-              className="mt-8"
-            />
+            {/* Previous School Report */}
+            {renderDocumentField(
+              "previous_school_report",
+              "Previous School Report",
+              "Ijazah Sekolah Sebelumnya",
+              schoolReport,
+              setSchoolReport
+            )}
 
-            {/* Upload Previous School Report */}
-            <ImageUpload
-              title="Previous School Report"
-              subtitle="Ijazah Sekolah Sebelumnya"
-              onImageChange={setSchoolReport}
-              maxImages={1}
-              className="mt-8"
-            />
-
-            {/* Upload Family Card */}
-            <ImageUpload
-              title="Family Card"
-              subtitle="Kartu Keluarga"
-              onImageChange={setFamilyCard}
-              maxImages={1}
-              className="mt-8"
-            />
+            {/* Family Card */}
+            {renderDocumentField(
+              "family_card",
+              "Family Card",
+              "Kartu Keluarga",
+              familyCard,
+              setFamilyCard
+            )}
 
             {/* Family ID */}
             <div className="mt-8">
@@ -683,24 +910,36 @@ function DocumentPageContent() {
 
             {/* Actions */}
             <div className="mt-8 flex items-center gap-3">
-              <Link href="/registration" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" aria-label="Back">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-                  <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </Link>
+              <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
 
-              <button
-                type="button"
-                className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
-              >
-                Save
-              </button>
+              {/* Save button (edit mode only) - saves without redirecting */}
+              {isEditMode && (
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={loading.submitting}
+                  className={`flex-1 inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
+                    !loading.submitting
+                      ? 'bg-green-600 text-white hover:bg-green-700'
+                      : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  }`}
+                >
+                  {loading.submitting ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Saving...
+                    </>
+                  ) : (
+                    'Save'
+                  )}
+                </button>
+              )}
 
               <button
                 type="button"
                 onClick={handleSaveAndNext}
                 disabled={loading.submitting}
-                className={`inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
+                className={`flex-1 inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
                   (!loading.submitting && (isEditMode || isAgreed))
                     ? 'bg-blue-600 text-white hover:bg-blue-700'
                     : 'bg-gray-300 text-gray-500 cursor-not-allowed'

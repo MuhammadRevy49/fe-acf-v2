@@ -2,12 +2,32 @@
 
 import { useEffect } from "react";
 import { signOut } from "next-auth/react";
+import { getImageCache } from "@/utils/image-cache";
 
 export default function LogoutPage() {
   useEffect(() => {
-    signOut({ 
-      callbackUrl: "/login"
-    });
+    const handleLogout = async () => {
+      try {
+        // Clear image cache
+        const cache = await getImageCache();
+        await cache.clearAll();
+        
+        // Clear localStorage
+        localStorage.clear();
+        
+        // Clear sessionStorage
+        sessionStorage.clear();
+      } catch (error) {
+        console.error('Error clearing cache on logout:', error);
+      } finally {
+        // Sign out from NextAuth
+        signOut({ 
+          callbackUrl: "/login"
+        });
+      }
+    };
+    
+    handleLogout();
   }, []);
 
   return (
