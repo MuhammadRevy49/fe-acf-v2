@@ -6,7 +6,7 @@ import { useModal } from '@/hooks/useModal';
 import { useMemo, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import ImageUpload from "@/components/ImageUpload";
-import { getApiUrl, getSsoToken } from '@/utils/api-config';
+import { getApiUrl, getSsoToken, getOrFetchAccessToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
 
 // Component that uses useSearchParams
@@ -202,9 +202,7 @@ function CandidatePageContent() {
     }));
   };
 
-  // Create candidate data function
-  const createCandidateData = async (formData: CandidateFormData) => {
-    
+  const updateCandidateData = async (formData: CandidateFormData) => {
     try {
       setLoading(true);
       setError(null);
@@ -247,21 +245,15 @@ function CandidatePageContent() {
         throw new Error('No access token found');
       }
 
-      // Try to get existing data from localStorage for required fields
-      let existingData = null;
-      try {
-        const storedData = localStorage.getItem('latestStudentData');
-        if (storedData) {
-          existingData = JSON.parse(storedData);
-        }
-      } catch (error) {
+      // Get admission ID from sessionStorage (created in student page)
+      const admissionId = sessionStorage.getItem('admissionId');
+      
+      if (!admissionId) {
+        throw new Error('No admission ID found. Please complete student page first.');
       }
 
-      // Prepare form data for API - using same format as student page with required fields
+      // Prepare candidate data for UPDATE via PUT
       const candidateData = {
-        fullname: formData.fullName,
-        email: userEmail,
-        phone: '0000000000', // Default phone
         student_name: formData.fullName,
         student_gender: formData.gender,
         student_place_of_birth: formData.placeOfBirth,
@@ -271,17 +263,10 @@ function CandidatePageContent() {
         special_needs: formData.specialNeeds === 'yes' ? 'Yes' : 'No',
         top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
         previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
-        agree: 't', // Convert to 't' format
-        // Required fields for API - use existing data if available, otherwise use defaults
-        school_id: existingData?.school_id || existingData?.company_id || 1, // Use existing school ID or default
-        grade_id: existingData?.level_id || 1, // Use existing level ID or default
-        info_id: existingData?.information_source_id || existingData?.info_id || 1 // Use existing info ID or default
-        // Note: academic_year_id is handled in student page, not candidate page
-        };
+      };
 
-      // Call create form API
-      const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form`, {
-        method: 'POST',
+      const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${admissionId}`, {
+        method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -291,49 +276,53 @@ function CandidatePageContent() {
         mode: 'cors'
       });
 
-
       if (!response.ok) {
         const errorText = await response.text();
         console.error('❌ API error:', errorText);
         throw new Error(`API error: ${response.status} - ${errorText}`);
       }
 
-          const result = await response.json();
+      const result = await response.json();
 
-
-      // Check for success in multiple possible formats
-      const isSuccess = (
-        result.statusCode === 200 || 
-        result.status === 200 || 
-        result.success === true ||
-        (result.data && (result.data.registration_number || result.data.id_admission))
-      );
-      
-      // Handle cases where data might be in different locations
-      const responseData = result.data || result || {};
-      
-      if (isSuccess && (responseData.registration_number || responseData.id_admission)) {
-        return {
-          success: true,
-          data: responseData,
-          message: result.message || 'Candidate created successfully'
-        };
-      } else {
-        console.error('❌ Invalid API response format:', {
-          statusCode: result.statusCode,
-          message: result.message,
-          data: result.data,
-          fullResponse: result
-        });
-        throw new Error(`Invalid API response format. Status: ${result.statusCode}, Message: ${result.message}`);
+      // Get existing data from student page
+      let existingData = null;
+      try {
+        const storedData = localStorage.getItem('latestStudentData');
+        if (storedData) {
+          existingData = JSON.parse(storedData);
+        }
+      } catch (error) {
+        console.error('Error parsing localStorage:', error);
       }
 
+      // Merge and save data to localStorage
+      const createdData = {
+        ...existingData,
+        student_name: formData.fullName,
+        student_gender: formData.gender,
+        student_place_of_birth: formData.placeOfBirth,
+        student_birth_date: formData.birthDate,
+        student_status: formData.studentStatus,
+        daily_language: formData.dailyLanguage,
+        special_needs: formData.specialNeeds === 'yes' ? 'Yes' : 'No',
+        special_needs_details: formData.specialNeeds === 'yes' ? formData.specialNeedsDetails : null,
+        top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
+        previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
+        editMode: false,
+        fromSummary: false,
+        timestamp: Date.now()
+      };
+      
+      localStorage.setItem('latestStudentData', JSON.stringify(createdData));
+      localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+
+      return { success: true, data: result };
+      
     } catch (error) {
-      console.error('❌ Error creating candidate:', error);
-      setError(error instanceof Error ? error.message : 'Failed to create candidate');
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error'
+      console.error('❌ Error updating candidate data:', error);
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Unknown error' 
       };
     } finally {
       setLoading(false);
@@ -504,20 +493,26 @@ function CandidatePageContent() {
         }
         
       } else {
-        // In create mode, call API to create new candidate
-        const result = await createCandidateData(formData);
+        // In register mode, UPDATE existing student data (not create new)
+        // Student was already created in student page, we just update with candidate details
+        const result = await updateCandidateData(formData);
         
           if (result.success) {
-            showSuccess('Registration Successful', `Candidate created successfully!\nRegistration Number: ${result.data.registration_number}\nID Admission: ${result.data.id_admission}\nFee: Rp${result.data.fee?.toLocaleString()}`);
+            const admissionId = sessionStorage.getItem('admissionId');
+            
+            if (!admissionId) {
+              showError('Error', 'No admission ID found. Please start from student page.');
+              return;
+            }
+            
+            showSuccess('Registration Successful', 'Candidate data updated successfully!');
           
-          // Save the created data to localStorage for next pages
-          // Use id_admission if id is not available
-          const admissionId = result.data.id || result.data.id_admission;
+          const existingData = localStorage.getItem('latestStudentData');
+          const parsedExisting = existingData ? JSON.parse(existingData) : {};
           
-          const createdData = {
+          const updatedData = {
+            ...parsedExisting,  // Keep existing student data
             id: admissionId,
-            registration_number: result.data.registration_number,
-            admission_fee: result.data.fee,
             student_name: formData.fullName,
             student_gender: formData.gender,
             student_place_of_birth: formData.placeOfBirth,
@@ -527,22 +522,16 @@ function CandidatePageContent() {
             special_needs: formData.specialNeeds === 'yes' ? 'Yes' : 'No',
             top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
             previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
-            editMode: false,
-            fromSummary: false,
             timestamp: Date.now()
           };
           
-          localStorage.setItem('latestStudentData', JSON.stringify(createdData));
+          localStorage.setItem('latestStudentData', JSON.stringify(updatedData));
           localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
-          
-          // Save admission ID to sessionStorage for registration flow
-          sessionStorage.setItem('admissionId', admissionId);
-          sessionStorage.setItem('registrationInProgress', 'true');
           
           // Navigate to next page (ID in sessionStorage, not URL)
           router.push('/address');
           } else {
-            showError('Error', `Failed to create candidate: ${result.error}`);
+            showError('Error', `Failed to update candidate: ${result.error}`);
           }
       }
     } catch (error) {
@@ -617,8 +606,9 @@ function CandidatePageContent() {
                     onChange={(e) => handleInputChange('gender', e.target.value)}
                     className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                   >
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
+                    <option value="">Choose Gender</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">

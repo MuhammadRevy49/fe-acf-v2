@@ -296,10 +296,13 @@ export async function fetchAndCacheImage(
 
   // Fetch from API
   try {
-    const response = await fetch(url, {
+    // Add timestamp to bust browser cache
+    const urlWithCacheBust = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+    const response = await fetch(urlWithCacheBust, {
       headers: {
         'access-token': accessToken,
       },
+      cache: 'no-store',
     });
 
     if (!response.ok) {

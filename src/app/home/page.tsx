@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { getApiUrl, getSsoToken, loginUserNew } from "@/utils/api-config";
+import { loginUserNew } from "@/utils/api-config";
 
 export default function Home() {
   const { data: session, status } = useSession();

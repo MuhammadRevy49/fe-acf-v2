@@ -1,5 +1,4 @@
 // Explicit previous-route map so Back works even if history is empty
-// and to support skipping certain steps like /bank.
 
 // NEW STUDENT FLOW (sequential, no ?id parameter)
 const NEW_STUDENT_FLOW: Record<string, string> = {
@@ -32,18 +31,15 @@ const EDIT_STUDENT_FLOW: Record<string, string> = {
 };
 
 export function normalizePath(path: string): string {
-  try {
-    // Remove query/hash and trailing slash (except root)
-    const url = new URL(path, 'http://dummy');
-    let clean = url.pathname;
-    if (clean.length > 1 && clean.endsWith('/')) clean = clean.slice(0, -1);
-    return clean;
-  } catch {
-    // If not a full URL, treat as pathname
-    let clean = path.split('?')[0].split('#')[0];
-    if (clean.length > 1 && clean.endsWith('/')) clean = clean.slice(0, -1);
-    return clean || '/';
+  // Remove query string and hash
+  let clean = path.split('?')[0].split('#')[0];
+  
+  // Remove trailing slash (except for root path)
+  if (clean.length > 1 && clean.endsWith('/')) {
+    clean = clean.slice(0, -1);
   }
+  
+  return clean || '/';
 }
 
 export function getPreviousPath(currentPath: string): string | null {
@@ -70,6 +66,42 @@ export function getPreviousPath(currentPath: string): string | null {
   }
   
   return "/selection"; // safe fallback
+}
+
+export function getNextPath(currentPath: string): string | null {
+  const normalized = normalizePath(currentPath);
+  
+  // Check if this is edit mode
+  const hasIdParam = currentPath.includes('?id=') || currentPath.includes('&id=');
+  const hasEditParam = currentPath.includes('?edit=') || currentPath.includes('&edit=');
+  const isEditMode = hasIdParam || hasEditParam;
+  
+  // Extract ID if exists
+  const idMatch = currentPath.match(/[?&]id=([^&]+)/);
+  const studentId = idMatch ? idMatch[1] : null;
+  
+  // In edit mode, always return to summary
+  if (isEditMode) {
+    return studentId ? `/summary?id=${studentId}` : '/summary';
+  }
+  
+  // For new student flow, find next page
+  // Reverse the flow map to get next path
+  const nextPageMap: Record<string, string> = {
+    "/selection": "/student",
+    "/student": "/candidate",
+    "/candidate": "/address",
+    "/address": "/parents",
+    "/parents": "/summary",
+    "/summary": "/document",
+    "/document": "/emergency",
+    "/emergency": "/other",
+    "/other": "/registration",
+    "/registration": "/summary", // After registration, go to summary
+    "/bank": "/registration",
+  };
+  
+  return nextPageMap[normalized] || "/summary";
 }
 
 

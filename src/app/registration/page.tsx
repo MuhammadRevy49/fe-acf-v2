@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useRef, Suspense } from "react";
 import { usePathname } from "next/navigation";
-import { getPreviousPath } from "@/utils/flow";
+import { getPreviousPath, getNextPath } from "@/utils/flow";
 import FlowBackButton from '@/components/FlowBackButton';
+import { getApiUrl, getOrFetchAccessToken } from "@/utils/api-config";
 
 // Wrap the main component content in Suspense to handle useSearchParams
 function RegistrationFeeContent() {
@@ -15,24 +16,86 @@ function RegistrationFeeContent() {
   const [selectedBank, setSelectedBank] = useState("");
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const [registrationData, setRegistrationData] = useState<any>(null);
+  const [dataLoading, setDataLoading] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const hasFetchedRef = useRef(false);
 
-  // Ensure component is mounted before using browser APIs
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
+  // Extract studentId dari URL atau sessionStorage
+  const studentId = searchParams.get("id") || sessionStorage.getItem('admissionId') || '';
 
+  // Set payment method dari URL params
   useEffect(() => {
-    if (!isMounted) return;
-    
     const payment = searchParams.get("payment");
     const method = searchParams.get("method");
-    
     if (payment && method) {
       setSelectedBank(method);
     }
-  }, [searchParams, isMounted]);
+  }, [searchParams]);
+
+  // Fetch registration data - Pattern dari summary page
+  useEffect(() => {
+    if (!studentId) {
+      console.error('❌ No student ID found');
+      setDataLoading(false);
+      return;
+    }
+
+    // Jika data sudah ada dan sudah pernah fetch untuk ID ini, skip
+    if (hasFetchedRef.current && registrationData) {
+      
+      setDataLoading(false);
+      return;
+    }
+
+    const fetchData = async () => {
+      try {
+        setDataLoading(true);
+        
+
+        const accessToken = await getOrFetchAccessToken();
+        const response = await fetch(
+          `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'access-token': accessToken
+            },
+            mode: 'cors'
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const result = await response.json();
+        
+
+        // Handle response structure dari summary pattern
+        if (result.statusCode === 200 && result.data) {
+          setRegistrationData(result.data);
+          hasFetchedRef.current = true;
+        } else if (result.data) {
+          // Fallback jika tidak ada statusCode
+          setRegistrationData(result.data);
+          hasFetchedRef.current = true;
+        } else {
+          // Direct data tanpa wrapper
+          setRegistrationData(result);
+          hasFetchedRef.current = true;
+        }
+      } catch (error) {
+        console.error('❌ Error fetching registration data:', error);
+      } finally {
+        setDataLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [studentId, registrationData]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -64,11 +127,28 @@ function RegistrationFeeContent() {
   const handleChangePaymentMethod = () => {
     setSelectedBank("");
     setUploadedImage(null);
-    router.push("/bank");
+    
+    // Build URL dengan preserve semua params yang penting
+    const params = new URLSearchParams();
+    
+    // Preserve student ID
+    if (studentId) {
+      params.set('id', studentId);
+    }
+    
+    // Preserve edit mode jika ada
+    const editMode = searchParams.get('edit');
+    const section = searchParams.get('section');
+    if (editMode) params.set('edit', editMode);
+    if (section) params.set('section', section);
+    
+    const targetUrl = `/bank${params.toString() ? '?' + params.toString() : ''}`;
+    
+    router.push(targetUrl);
   };
 
   const copyToClipboard = async (text: string) => {
-    if (!isMounted || typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return;
     
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -92,15 +172,25 @@ function RegistrationFeeContent() {
   };
 
   const handleNext = () => {
-    // Add validation logic here if needed
+    // Validation
     if (selectedBank === "Cash Payment at School" && !uploadedImage) {
       alert("Please upload payment proof before proceeding");
       return;
     }
     
     setIsLoading(true);
-    // Navigate to next page
-    router.push("/document");
+    
+    // Use flow system untuk determine next page
+    const currentFullPath = `${pathname}${window.location.search}`;
+    const nextPath = getNextPath(currentFullPath);
+    
+    if (nextPath) {
+      router.push(nextPath);
+    } else {
+      // Fallback ke summary
+      const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
+      router.push(admissionId ? `/summary?id=${admissionId}` : '/summary');
+    }
   };
 
   const handleBackFlow = () => {
@@ -113,8 +203,8 @@ function RegistrationFeeContent() {
     }
   };
 
-  // Don't render until mounted to avoid hydration issues
-  if (!isMounted) {
+  // Show loading saat fetch data dari API
+  if (dataLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -142,17 +232,21 @@ function RegistrationFeeContent() {
           <div className="w-full max-w-[560px] px-5 py-6 space-y-5">
             {/* Summary list */}
             <div className="bg-white rounded-md border border-gray-200 divide-y divide-gray-200">
-              <SummaryLine label="Registration Number" value="null" />
-              <SummaryLine label="Student Candidate Name" value="null" />
-              <SummaryLine label="Father's / Guardian's Name" value="null" />
+              <SummaryLine label="Registration Number" value={registrationData?.registration_number || 'N/A'} />
+              <SummaryLine label="Student Candidate Name" value={registrationData?.student_name || 'N/A'} />
+              <SummaryLine label="Father's / Guardian's Name" value={registrationData?.guardian_name || 'N/A'} />
               <div className="flex items-center justify-between px-3 py-2 text-sm">
                 <span className="text-gray-700">Admission Fee</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-gray-900">Rp0</span>
+                  <span className="text-gray-900">
+                    {registrationData?.admission_fee 
+                      ? `Rp${registrationData.admission_fee.toLocaleString('id-ID')}` 
+                      : 'Rp0'}
+                  </span>
                   <button
                     type="button"
                     className="text-xs text-blue-600 hover:underline transition-colors"
-                    onClick={() => copyToClipboard("Rp0")}
+                    onClick={() => copyToClipboard(registrationData?.admission_fee?.toString() || '0')}
                   >
                     copy
                   </button>
@@ -160,7 +254,11 @@ function RegistrationFeeContent() {
               </div>
               <SummaryLine 
                 label="Payment Status" 
-                valueNode={<span className="text-rose-500 font-medium">Incomplete</span>} 
+                valueNode={
+                  <span className={registrationData?.payment_status === 'completed' ? 'text-green-600 font-medium' : 'text-rose-500 font-medium'}>
+                    {registrationData?.payment_status === 'completed' ? 'Complete' : 'Incomplete'}
+                  </span>
+                } 
               />
             </div>
 
@@ -179,7 +277,9 @@ function RegistrationFeeContent() {
                   page.
                 </p>
                 <p className="mt-3 font-medium">
-                  Registration and psychological test fees: Rp0
+                  Registration and psychological test fees: {registrationData?.admission_fee 
+                    ? `Rp${registrationData.admission_fee.toLocaleString('id-ID')}` 
+                    : 'Rp0'}
                 </p>
               </div>
             </div>
@@ -208,7 +308,7 @@ function RegistrationFeeContent() {
                 // Show choose button
                 <div className="relative mt-2">
                   <button
-                    onClick={() => router.push("/bank")}
+                    onClick={handleChangePaymentMethod}
                     className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-500 text-left hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-colors"
                   >
                     Choose payment method

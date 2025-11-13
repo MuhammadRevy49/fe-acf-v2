@@ -179,19 +179,22 @@ function EmergencyPageContent() {
                     // Show success message
                     showSuccess('Success', 'Emergency data updated successfully!');
                     
-                    // Navigate back to summary with timestamp to force refresh
-                    router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
+                    // Navigate back to summary
+                    router.push(`/summary?id=${studentId}`);
                     
                 } catch (error) {
                     showError('Error', `Failed to update emergency data: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
                 
             } else {
-                // In create mode, save data and go to next page
+                // In create mode, save data and go to next page                
+                const existingData = localStorage.getItem('latestStudentData');
+                const parsedExisting = existingData ? JSON.parse(existingData) : {};
                 
                 // Save the data to localStorage for next pages
                 const createdData = {
-                    ...updatedData,
+                    ...parsedExisting,  // Keep existing data
+                    ...updatedData,     // Merge with new emergency data
                     editMode: false,
                     fromSummary: false,
                     timestamp: Date.now()
@@ -291,8 +294,15 @@ function EmergencyPageContent() {
                                         className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                                     >
                                         <option value="">Choose</option>
-                                        <option value="saudara kandung">saudara kandung</option>
-                                        <option value="Ayah ibu">Ayah ibu</option>
+                                        <option value="Father">Father</option>
+                                        <option value="Mother">Mother</option>
+                                        <option value="Sibling">Sibling</option>
+                                        <option value="Grandfather">Grandfather</option>
+                                        <option value="Grandmother">Grandmother</option>
+                                        <option value="Uncle">Uncle</option>
+                                        <option value="Aunt">Aunt</option>
+                                        <option value="Guardian">Guardian</option>
+                                        <option value="Other">Other</option>
                                     </select>
                                     <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">

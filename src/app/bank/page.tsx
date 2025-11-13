@@ -1,14 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import FlowBackButton from '@/components/FlowBackButton';
 
-export default function BankPage() {
+function BankPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [failedImages, setFailedImages] = useState(new Set());
+  
+  // Get all important params
+  const urlId = searchParams.get("id");
+  const editMode = searchParams.get("edit");
+  const section = searchParams.get("section");
+  const sessionId = typeof window !== 'undefined' ? sessionStorage.getItem('admissionId') : null;
+  const studentId = urlId || sessionId || '';
 
   const methods = [
     { 
@@ -81,10 +89,21 @@ export default function BankPage() {
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
             <div className="bg-white rounded-md border border-gray-200 overflow-hidden">
-              {methods.map((m, idx) => (
+              {methods.map((m, idx) => {
+                const params = new URLSearchParams();
+                params.set('payment', m.key);
+                params.set('method', m.label);
+                
+                if (studentId) params.set('id', studentId);
+                
+                if (editMode) params.set('edit', editMode);
+                if (section) params.set('section', section);
+                
+                const targetUrl = `/registration?${params.toString()}`;                
+                return (
                 <Link
                   key={m.key}
-                  href={`/registration?payment=${m.key}&method=${m.label}`}
+                  href={targetUrl}
                   className={`flex items-center gap-5 px-4 py-5 hover:bg-gray-50 ${
                     idx < methods.length - 1 ? "border-b border-gray-100" : ""
                   }`}
@@ -116,7 +135,8 @@ export default function BankPage() {
                     )}
                   </div>
                 </Link>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>
@@ -124,5 +144,17 @@ export default function BankPage() {
         <div className="hidden md:block bg-[#F4F6FA]" />
       </main>
     </div>
+  );
+}
+
+export default function BankPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    }>
+      <BankPageContent />
+    </Suspense>
   );
 }
