@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import {
@@ -139,6 +139,8 @@ function StudentPageContent() {
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
   const [editData, setEditData] = useState<any>(null);
+  const [isFormPopulated, setIsFormPopulated] = useState(false); // Track if form already populated
+  const hasFetchedDataRef = useRef(false); // Track if we've already fetched dropdown data
   const [formData, setFormData] = useState<FormData>({
     registeredBy: "",
     email: "",
@@ -175,14 +177,18 @@ function StudentPageContent() {
   useEffect(() => {
     const edit = searchParams.get("edit");
     const id = searchParams.get("id");
+    
+    
 
     if (edit === "true" && id) {
+      
       setIsEditMode(true);
       setEditData({ id: id });
 
       // Load data from API for edit mode
       loadStudentDataForEdit(id);
     } else {
+      
     }
   }, [searchParams]);
 
@@ -212,6 +218,8 @@ function StudentPageContent() {
 
   // Function to populate form with student data
   const populateFormWithStudentData = (data: any) => {
+    
+    
     // Determine the correct school ID
     const schoolId =
       data.company_id?.toString() || data.school_id?.toString() || "";
@@ -234,6 +242,9 @@ function StudentPageContent() {
       ...prev,
       ...newFormData,
     }));
+    
+    // Mark form as populated to prevent overwriting
+    setIsFormPopulated(true);
 
     // Set agree checkbox if available
     if (data.agree !== undefined) {
@@ -250,6 +261,7 @@ function StudentPageContent() {
   useEffect(() => {
     const loadExistingStudent = async () => {
       if (studentId) {
+        
         try {
           const result = await getCurrentStudentsFromSSO();
           if (result.success && result.students) {
@@ -257,9 +269,12 @@ function StudentPageContent() {
               (s: any) => s.id === studentId
             );
             if (foundStudent) {
+              
               setExistingStudent(foundStudent);
 
               // Pre-fill form with existing student data
+              
+              
               const newFormData = {
                 registeredBy: foundStudent.student_name || "",
                 email: foundStudent.email || session?.user?.email || "",
@@ -275,6 +290,9 @@ function StudentPageContent() {
                 ...prev,
                 ...newFormData,
               }));
+              
+              // Mark form as populated
+              setIsFormPopulated(true);
 
               // Fetch levels for the student's school
               if (foundStudent.school_id) {
@@ -290,20 +308,22 @@ function StudentPageContent() {
     };
 
     loadExistingStudent();
-  }, [studentId, ssoUser]);
+  }, [studentId]); // Removed ssoUser dependency to prevent re-fetch
 
   // Debug formData changes
   useEffect(() => {}, [formData]);
 
   // Update form data when session becomes available and we have existing student
   useEffect(() => {
-    if (existingStudent && session?.user && !formData.email) {
+    // Only update email if form not yet populated AND email is empty
+    if (existingStudent && session?.user && !formData.email && !isFormPopulated) {
+      
       setFormData((prev) => ({
         ...prev,
         email: existingStudent.email || session.user.email || "",
       }));
     }
-  }, [session, existingStudent]);
+  }, [session, existingStudent, isFormPopulated]);
 
   // Debug schools changes and ensure form data is preserved
   useEffect(() => {
@@ -351,14 +371,16 @@ function StudentPageContent() {
   // Debug JSX render
   useEffect(() => {}, [informationSources, loading.informationSources]);
 
-  // Fetch data on component mount
+  // Fetch data on component mount - only once when authenticated
   useEffect(() => {
-    loadSSOUserData();
-    fetchAllData();
+    if (status === 'authenticated' && !hasFetchedDataRef.current) {
+      
+      hasFetchedDataRef.current = true;
+      fetchAllData();
+    }
   }, [status, session]);
-
-  // Load SSO user data
-  const loadSSOUserData = async () => {
+  
+  const loadSSOUserData = useCallback(async () => {
     try {
       // Use NextAuth session for user data
       if (status === "authenticated" && session?.user) {
@@ -370,12 +392,18 @@ function StudentPageContent() {
           fullname: userName,
         });
 
-        // Update form data with SSO information
-        setFormData((prev) => ({
-          ...prev,
-          registeredBy: userName,
-          email: userEmail, // Pre-fill with logged-in user's email
-        }));
+        // ✅ FIXED: Only update form if NOT already populated with student data
+        // This prevents SSO data from overwriting existing student data
+        if (!isFormPopulated) {
+          
+          setFormData((prev) => ({
+            ...prev,
+            registeredBy: prev.registeredBy || userName,
+            email: prev.email || userEmail, // Only set if empty
+          }));
+        } else {
+          
+        }
       } else {
         console.warn("No SSO session found");
 
@@ -385,7 +413,16 @@ function StudentPageContent() {
     } catch (error) {
       console.error("Error loading SSO data:", error);
     }
-  };
+  }, [status, session, isFormPopulated]);
+
+  // Load SSO data - separate effect with proper dependency
+  useEffect(() => {
+    if (status === 'authenticated') {
+      loadSSOUserData();
+    }
+  }, [status, loadSSOUserData]);
+
+
 
   const fetchAllData = async () => {
     await Promise.all([
@@ -856,11 +893,16 @@ function StudentPageContent() {
             fee: result.data.fee,
           };
 
-          // Store in localStorage for candidate page to use
+          // Store in localStorage for next pages to merge data
           localStorage.setItem(
             "latestStudentData",
             JSON.stringify(studentFormData)
           );
+          localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+
+          // Store admission ID and registration flag in sessionStorage
+          sessionStorage.setItem('admissionId', result.data.id_admission);
+          sessionStorage.setItem('registrationInProgress', 'true');
 
           // Proceed to next page
           router.push("/candidate");

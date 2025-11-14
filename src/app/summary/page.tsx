@@ -3,308 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState, useEffect, Suspense } from "react";
-import { getApiUrl, getSsoToken } from '@/utils/api-config';
+import { useState, useEffect, Suspense, useRef, useCallback } from "react";
+import { getApiUrl, getOrFetchAccessToken, getSsoToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
-// Direct API calls without internal routes
 
-// Dummy data function removed - now using real API data
-// Dummy data function removed - now using real API data
-const createDummyStudentData = (studentId?: string): StudentData => ({
-  id: studentId || 'dummy-123',
-  student_name: 'Ahmad Rizki Septian',
-  fullname: 'Ahmad Rizki Septian',
-  email: 'ahmad.rizki@example.com',
-  whatsapp: '081234567890',
-  phone: '081234567890',
-  school_id: 1,
-  level_id: 1,
-  academic_year_id: '2024-2025',
-  information_source_id: '1',
-  message: 'Saya tertarik untuk mendaftar di sekolah ini',
-  
-  // Student details
-  student_gender: 'Male',
-  student_place_of_birth: 'Bandung',
-  student_birth_date: '2010-05-15',
-  student_status: 'New Student',
-  previous_school: 'SD Negeri 1 Bandung',
-  daily_language: 'Indonesia',
-  registration_number: 'REG-2024-001',
-  nisn: '1234567890',
-  special_needs: 'No',
-  top_awards: 'Juara 1 Olimpiade Matematika',
-  
-  // Address fields
-  address: 'Jl. Merdeka No. 123, RT 01 RW 05',
-  rt: 1,
-  rw: 5,
-  zip_code: '40111',
-  province: 'Jawa Barat',
-  city: 'Bandung',
-  district: 'Coblong',
-  subdistrict: 'Dago',
-  province_id: 32,
-  city_id: 3201,
-  district_id: 320101,
-  sub_district_id: 3201011001,
-  
-  // Parent fields
-  guardian_name: 'Budi Santoso',
-  guardian_job: 'PNS',
-  guardian_education: 'S1',
-  guardian_income: 'Rp 5.000.000 - Rp 10.000.000',
-  guardian_relationship: 'Father',
-  father_name: 'Budi Santoso',
-  father_job: 'PNS',
-  father_education: 'S1',
-  father_income: 'Rp 5.000.000 - Rp 10.000.000',
-  father_status: 'Living',
-  mother_name: 'Siti Aminah',
-  mother_job: 'Ibu Rumah Tangga',
-  mother_education: 'SMA',
-  mother_income: 'Tidak Berpenghasilan',
-  mother_status: 'Living',
-  
-  // School related data
-  school: {
-    school: 'Sekolah Juara Bandung',
-    admission_fee: 2500000
-  },
-  level: {
-    level: '7'
-  },
-  academic_year: {
-    academic_year: '2024-2025'
-  },
-  information_source: {
-    info: 'Media Sosial'
-  },
-  
-  // Payment info
-  admission_fee: 2500000,
-  payment_method: 'Transfer Bank',
-  payment_status: 'complete',
-  
-  // Selection results
-  psychology_test: 'complete',
-  parent_interview: 'complete',
-  selection_results: 'accepted',
-  test_score: '85',
-  interview_notes: 'Siswa menunjukkan potensi yang baik',
-  
-  // Emergency contact
-  emergency_contact: 'Siti Aminah',
-  emergency_phone: '081234567891',
-  emergency_relationship: 'Mother',
-  
-  // Additional fields
-  agree: true,
-  create_date: '2024-01-15',
-  date_received: '2024-01-15',
-  pickup_service: 'No',
-  state_acceptence_letter: 'sent',
-  state_confirmation_letter: 'sent',
-  state_letter_of_consent: 'sent',
-  medical_conditions: 'None',
-  allergy_details: 'None',
-  nkk: '1234567890123456'
-});
-
-// Use external API directly to get student data by ID
-const getStudentDataDirect = async (studentId: string) => {
-  try {
-    
-    
-    // Get SSO session first to get user email
-    const sessionResponse = await fetch('/api/auth/me');
-    if (!sessionResponse.ok) {
-      throw new Error('Failed to get SSO session');
-    }
-    
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-    
-    if (!userEmail) {
-      throw new Error('No email found in SSO session');
-    }
-    
-    
-    
-    // Get auth token using SSO email
-    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken()
-      }),
-      mode: 'cors'
-    });
-    
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-    
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-    
-    if (!accessToken) {
-      throw new Error('No access token found');
-    }
-    
-    
-    
-    
-    
-    
-    
-    
-    // Store access token in localStorage for debugging
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('debug_summary_access_token', accessToken);
-      localStorage.setItem('debug_summary_access_token_timestamp', new Date().toISOString());
-      
-    }
-    
-    // Call external form API to get student data by ID
-    
-    
-    
-    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'access-token': accessToken
-      },
-      mode: 'cors'
-    });
-
-    
-    
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`❌ External API error: ${response.status}`, errorText);
-      console.error(`❌ External API Headers:`, {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'access-token': accessToken ? 'Present' : 'Missing'
-      });
-      
-      // No fallback available - user endpoint requires matching email/token
-      
-      
-      throw new Error(`External API error: ${response.status} - ${errorText}`);
-    }
-
-    const data = await response.json();
-    
-
-    // Handle student API response format
-    let formData = null;
-    let isSuccess = false;
-
-    
-    ;
-
-    // Handle student endpoint response formats
-    if (data.success && Array.isArray(data.students)) {
-      formData = data.students[0]; // Take first student
-      isSuccess = true;
-    } else if (data.statusCode === 200 && Array.isArray(data.data)) {
-      formData = data.data[0]; // Take first student
-      isSuccess = true;
-    } else if (data.data && Array.isArray(data.data.students)) {
-      formData = data.data.students[0]; // Take first student
-      isSuccess = true;
-    } else if (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) {
-      // Handle case where data.data is a single object (form data)
-      formData = data.data;
-      isSuccess = true;
-    }
-
-    if (isSuccess && formData) {
-      
-      
-      
-      // Ensure email from SSO session is used if not present in API response
-      if (!formData.email && userEmail) {
-        formData.email = userEmail;
-        
-      }
-      
-      return {
-        success: true,
-        data: formData,
-        ssoEmail: userEmail
-      };
-    } else {
-      
-      return {
-        success: false,
-        error: data.error || data.message || 'Invalid response format'
-      };
-    }
-  } catch (error: any) {
-    console.error('Error getting student data:', error);
-    return {
-      success: false,
-      error: error?.message || 'Unknown error'
-    };
-  }
-};
-
-// Function to update student data via API
 const updateStudentData = async (studentId: string, updatedData: Partial<StudentData>) => {
   try {
-    
-    
-    // Get SSO session first to get user email
-    const sessionResponse = await fetch('/api/auth/me');
-    if (!sessionResponse.ok) {
-      throw new Error('Failed to get SSO session');
-    }
-    
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-    
-    if (!userEmail) {
-      throw new Error('No email found in SSO session');
-    }
-    
-    
-    
-    // Get auth token using SSO email
-    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken()
-      }),
-      mode: 'cors'
-    });
-    
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-    
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-    
-    if (!accessToken) {
-      throw new Error('No access token found');
-    }
-    
-    
+    const accessToken = await getOrFetchAccessToken();
     
     // Call update API
     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form/${studentId}`, {
@@ -318,16 +23,12 @@ const updateStudentData = async (studentId: string, updatedData: Partial<Student
       mode: 'cors'
     });
 
-    
-
     if (!response.ok) {
       const errorText = await response.text();
-      console.error(`❌ Update API error: ${response.status}`, errorText);
       throw new Error(`Update API error: ${response.status} - ${errorText}`);
     }
 
     const data = await response.json();
-    
 
     return {
       success: true,
@@ -472,85 +173,64 @@ function SummaryPageContent() {
   const [saving, setSaving] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [documentImages, setDocumentImages] = useState<Record<string, string>>({});
+  
+  const fetchControllerRef = useRef<AbortController | null>(null);
+  const lastFetchTimeRef = useRef<number>(0);
+  const isMountedRef = useRef(true);
+  const hasInitialFetchRef = useRef(false); // Track jika initial fetch sudah dilakukan
+  const DEBOUNCE_DELAY = 1000; // 1 detik untuk prevent spam API calls
 
-  // Handle data updates from edit pages
-  const handleDataUpdate = async (updatedData: Partial<StudentData>) => {
+  const handleDataUpdate = useCallback(async (updatedData: Partial<StudentData>) => {
     if (!studentData?.id) {
       console.error('No student ID found for updating');
       return;
     }
+    const previousData = studentData;
 
     try {
       setSaving(true);
       
-      
-      // Update local state immediately for better UX
+      // Optimistic update: Update UI dulu untuk better UX
       setStudentData(prev => prev ? { ...prev, ...updatedData } : null);
       
-      // Try to save to API
+      // Save to API
       const result = await updateStudentData(studentData.id, updatedData);
       
-      if (result.success) {
-        
-        // Optionally show success message
-      } else {
-        
-        // Data is already updated locally, so user can continue
+      if (!result.success) {
+        // Rollback jika gagal
+        setStudentData(previousData);
+        console.error('❌ Failed to update data:', result.error);
       }
     } catch (error) {
       console.error('❌ Error updating student data:', error);
-      // Data is already updated locally, so user can continue
+      // Rollback to previous data
+      setStudentData(previousData);
     } finally {
       setSaving(false);
     }
-  };
+  }, [studentData]);
 
-  // Handle edit functionality - navigate to specific page based on section
-  const handleEdit = (section: string) => {
-    
-    
-    
-    
-    
+  // ✅ OPTIMIZED: Handle edit functionality - memoized dengan useCallback
+  const handleEdit = useCallback((section: string) => {
     if (!studentData?.id) {
       console.error('No student ID found for editing');
       alert('No student ID found for editing. Please go back to selection page and select a student first.');
       return;
     }
     
-    // No need to check for dummy ID since we're using real API data now
-    
     // Navigate to specific page based on section
-    let targetPage = '';
-    switch (section) {
-      case 'school':
-        targetPage = '/student'; // School information goes to student page
-        break;
-      case 'student':
-        targetPage = '/student'; // Student details goes to student page
-        break;
-      case 'candidate':
-        targetPage = '/candidate'; // Student candidate goes to candidate page
-        break;
-      case 'address':
-        targetPage = '/address'; // Address goes to address page
-        break;
-      case 'parents':
-        targetPage = '/parents'; // Parents data goes to parents page
-        break;
-      case 'document':
-        targetPage = '/document'; // Document goes to document page
-        break;
-      case 'emergency':
-        targetPage = '/emergency'; // Emergency contact goes to emergency page
-        break;
-      default:
-        targetPage = '/student'; // Default to student page
-        break;
-    }
+    const sectionToPageMap: Record<string, string> = {
+      'school': '/student',
+      'student': '/student',
+      'candidate': '/candidate',
+      'address': '/address',
+      'parents': '/parents',
+      'document': '/document',
+      'emergency': '/emergency',
+      'registration': '/registration',
+    };
     
-    
-    
+    const targetPage = sectionToPageMap[section] || '/student';
     
     // Store the complete student data in localStorage for edit pages to use
     const editData = {
@@ -561,21 +241,26 @@ function SummaryPageContent() {
       timestamp: Date.now()
     };
     
-    localStorage.setItem('editStudentData', JSON.stringify(editData));
-    localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
-    
-    // Also save with the old key for backward compatibility
-    localStorage.setItem('latestStudentData', JSON.stringify(studentData));
-    localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+    try {
+      localStorage.setItem('editStudentData', JSON.stringify(editData));
+      localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
+      
+      // Also save with the old key for backward compatibility
+      localStorage.setItem('latestStudentData', JSON.stringify(studentData));
+      localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+    } catch (error) {
+      console.error('❌ Error saving to localStorage:', error);
+    }
     
     // Pass minimal parameters via URL
-    const params = new URLSearchParams();
-    params.set('edit', 'true');
-    params.set('section', section);
-    params.set('id', studentData.id);
+    const params = new URLSearchParams({
+      edit: 'true',
+      section: section,
+      id: studentData.id
+    });
     
     router.push(`${targetPage}?${params.toString()}`);
-  };
+  }, [studentData, router]);
 
   // Detect if this is edit mode or create mode
   useEffect(() => {
@@ -585,108 +270,119 @@ function SummaryPageContent() {
     
   }, [searchParams]);
 
-  // Update URL with student ID if it came from sessionStorage
-  useEffect(() => {
-    if (studentId && !urlStudentId && sessionStudentId) {
-      
-      router.replace(`/summary?id=${studentId}`, { scroll: false });
-    }
-  }, [studentId, urlStudentId, sessionStudentId, router]);
+  // ✅ OPTIMIZED: Memoized fetch function dengan debouncing dan race condition handling
+  const fetchStudentData = useCallback(async (forceRefresh = false) => {
 
-  useEffect(() => {
-    const loadStudentData = async () => {
-      try {
-        setLoading(true);
-        
-        
-        if (!studentId) {
-          console.error('No student ID provided');
-          setError('No student ID provided. Please go back to selection page.');
-          return;
-        }
-        
-        // Check if this is a new registration (data in localStorage, not yet in DB)
-        const isNewRegistration = sessionStorage.getItem('registrationInProgress') === 'true';
-        
-        
-        
-        if (isNewRegistration) {
+    
+    if (!studentId) {
+      console.error('❌ No studentId available');
+      setError('No student ID provided. Please go back to selection page.');
+      setLoading(false);
+      return;
+    }
+
+    // Debouncing: prevent spam API calls
+    const now = Date.now();
+    if (!forceRefresh && (now - lastFetchTimeRef.current) < DEBOUNCE_DELAY) {
+      return;
+    }
+    lastFetchTimeRef.current = now;
+
+    if (fetchControllerRef.current) {
+      fetchControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    fetchControllerRef.current = controller;
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      // ✅ FIXED: Selalu fetch dari API terlebih dahulu untuk mendapatkan data lengkap
+      // localStorage hanya digunakan sebagai fallback jika API gagal
+      
+      // ✅ Fetch from API with token caching - PRIORITAS UTAMA
+      const accessToken = await getOrFetchAccessToken();
+      
+      const apiUrl = `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`;      
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'access-token': accessToken
+        },
+        mode: 'cors',
+        signal: controller.signal // Handle race condition
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('❌ API Response Error:', { status: response.status, body: errorText });
+        throw new Error(`API failed: ${response.status} - ${errorText}`);
+      }
+
+      const result = await response.json();
+
+      if (result.statusCode === 200 && result.data) {
+        if (isMountedRef.current) {
           
-          
-          // Load data from localStorage
-          const latestData = localStorage.getItem('latestStudentData');
-          const documentData = localStorage.getItem('documentData');
-          
-          
-          
-          
-          if (latestData) {
-            const parsedData = JSON.parse(latestData);
-            const parsedDocData = documentData ? JSON.parse(documentData) : {};
-            
-            // Combine all data from localStorage
-            const combinedData = {
-              ...parsedData,
-              ...parsedDocData,
-              id: studentId
-            };
-            
-            
-            setStudentData(combinedData);
-            setError(null);
-            setLoading(false);
-            return; // Don't fetch from API for new registration
-          } else {
-            console.warn('⚠️ New registration but no localStorage data found');
+          setStudentData(result.data);
+          setError(null);
+          if (sessionStorage.getItem('registrationInProgress') === 'true') {
+            sessionStorage.removeItem('registrationInProgress');
           }
         }
-        
-        // For existing students, fetch from API
-        
-        
-        // Get SSO session first
-        const sessionResponse = await fetch('/api/auth/me');
-        if (!sessionResponse.ok) {
-          throw new Error('Failed to get SSO session');
+
+        fetchDocumentImages(studentId, accessToken).catch(err => 
+          console.error('Error fetching document images:', err)
+        );
+      } else {
+        throw new Error('Invalid API response format');
+      }
+    } catch (error: any) {
+      // Ignore abort errors
+      if (error.name === 'AbortError') {
+        return;
+      }
+
+      console.error('❌ Error loading student data:', error);
+      
+      // ✅ FALLBACK: Gunakan localStorage jika API gagal DAN ini adalah new registration
+      const isNewRegistration = sessionStorage.getItem('registrationInProgress') === 'true';
+      if (isNewRegistration && isMountedRef.current) {
+        const latestData = localStorage.getItem('latestStudentData');
+        if (latestData) {
+          try {
+            const parsedData = JSON.parse(latestData);
+            const combinedData = { ...parsedData, id: studentId };
+            setStudentData(combinedData);
+            setError('⚠️ Showing partial data from form. Some fields may be incomplete. Please refresh.');
+            return; // Skip error setting jika fallback berhasil
+          } catch (parseError) {
+            console.error('❌ Failed to parse localStorage data:', parseError);
+          }
         }
-        
-        const sessionData = await sessionResponse.json();
-        const userEmail = sessionData.user?.email;
-        
-        if (!userEmail) {
-          throw new Error('No email found in SSO session');
-        }
-        
-        // Get auth token
-        const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            email: userEmail,
-            token: getSsoToken()
-          }),
-          mode: 'cors'
-        });
-        
-        if (!authResponse.ok) {
-          throw new Error(`Auth failed: ${authResponse.status}`);
-        }
-        
-        const authData = await authResponse.json();
-        const accessToken = authData.data?.token || authData.token;
-        
-        if (!accessToken) {
-          throw new Error('No access token found');
-        }
-        
-        // Get student data using correct endpoint
-        
-        
-        
-        const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
+      }
+      
+      if (isMountedRef.current) {
+        setError(`Failed to load student data: ${error?.message || 'Unknown error'}`);
+      }
+    } finally {
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
+      fetchControllerRef.current = null;
+    }
+  }, [studentId]);
+
+  // ✅ OPTIMIZED: Separate function untuk fetch document images
+  const fetchDocumentImages = useCallback(async (studentId: string, accessToken: string) => {
+    try {
+      const documentResponse = await fetch(
+        `${getApiUrl()}/api/eduhub/v1/document?id=${encodeURIComponent(studentId)}`,
+        {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
@@ -694,147 +390,113 @@ function SummaryPageContent() {
             'access-token': accessToken
           },
           mode: 'cors'
-        });
-        
-        
-        
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error('❌ API error response:', errorText);
-          throw new Error(`API failed: ${response.status} - ${errorText}`);
         }
-        
-        const result = await response.json();
-        
-        
-        if (result.statusCode === 200 && result.data) {
-          setStudentData(result.data);
-          setError(null);
-          
-          // Fetch document images with JWT token
-          const fetchDocumentImages = async () => {
-            try {
-              const documentResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/document?id=${encodeURIComponent(studentId)}`, {
-                method: 'GET',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Accept': 'application/json',
-                  'access-token': accessToken
-                },
-                mode: 'cors'
-              });
+      );
 
-              if (documentResponse.ok) {
-                const docData = await documentResponse.json();
-                const documents = docData.data?.documents || {};
-                
-                // Fetch all document images
-                const fieldNames = ['student_picture', 'birth_certificate', 'family_card', 'previous_school_report'];
-                const imagePromises = fieldNames
-                  .filter(fieldName => {
-                    const doc = documents[fieldName];
-                    return doc && typeof doc === 'object' && doc.url;
-                  })
-                  .map(async (fieldName) => {
-                    try {
-                      const doc = documents[fieldName];
-                      const imgResponse = await fetch(doc.url, {
-                        headers: { 'access-token': accessToken },
-                      });
-                      
-                      if (imgResponse.ok) {
-                        const blob = await imgResponse.blob();
-                        const blobUrl = URL.createObjectURL(blob);
-                        return { fieldName, url: blobUrl };
-                      }
-                    } catch (error) {
-                      console.error(`Failed to fetch image for ${fieldName}:`, error);
-                    }
-                    return null;
-                  });
+      if (!documentResponse.ok) return;
 
-                const imageResults = await Promise.all(imagePromises);
-                const imageMap: Record<string, string> = {};
-                imageResults.forEach((result) => {
-                  if (result) {
-                    imageMap[result.fieldName] = result.url;
-                  }
-                });
-                setDocumentImages(imageMap);
-              }
-            } catch (error) {
-              console.error('Error fetching document images:', error);
-            }
-          };
-          
-          fetchDocumentImages();
-        } else {
-          throw new Error('Invalid API response format');
-        }
-        
-      } catch (error) {
-        console.error('❌ Error loading student data:', error);
-        setError(`Failed to load student data: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadStudentData();
-  }, [studentId, searchParams]); // Re-run when searchParams change (for force refresh)
-
-  // Clear registration session after successful load (registration complete)
-  useEffect(() => {
-    if (studentData && sessionStorage.getItem('registrationInProgress') === 'true') {
+      const docData = await documentResponse.json();
+      const documents = docData.data?.documents || {};
       
-      sessionStorage.removeItem('admissionId');
-      sessionStorage.removeItem('registrationInProgress');
-    }
-  }, [studentData]);
+      const fieldNames = ['student_picture', 'birth_certificate', 'family_card', 'previous_school_report'];
+      const imagePromises = fieldNames
+        .filter(fieldName => {
+          const doc = documents[fieldName];
+          return doc && typeof doc === 'object' && doc.url;
+        })
+        .map(async (fieldName) => {
+          try {
+            const doc = documents[fieldName];
+            const urlWithCacheBust = `${doc.url}${doc.url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+            const imgResponse = await fetch(urlWithCacheBust, {
+              headers: { 'access-token': accessToken },
+              cache: 'no-store',
+            });
+            
+            if (imgResponse.ok) {
+              const blob = await imgResponse.blob();
+              const blobUrl = URL.createObjectURL(blob);
+              return { fieldName, url: blobUrl };
+            }
+          } catch (error) {
+            console.error(`Failed to fetch image for ${fieldName}:`, error);
+          }
+          return null;
+        });
 
-  // Cleanup blob URLs on unmount
-  useEffect(() => {
-    return () => {
-      Object.values(documentImages).forEach(url => {
-        if (url.startsWith('blob:')) {
-          URL.revokeObjectURL(url);
+      const imageResults = await Promise.all(imagePromises);
+      const imageMap: Record<string, string> = {};
+      imageResults.forEach((result) => {
+        if (result) {
+          imageMap[result.fieldName] = result.url;
         }
       });
-    };
-  }, [documentImages]);
-
-  // Listen for data updates from edit pages via localStorage
-  useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'editStudentData' && e.newValue) {
-        try {
-          const updatedData = JSON.parse(e.newValue);
-          
-          
-          // Update the current student data with the new data
-          if (updatedData.editMode && updatedData.fromSummary) {
-            setStudentData(updatedData);
-            
-          }
-        } catch (error) {
-          console.error('❌ Error parsing updated data from localStorage:', error);
-        }
+      
+      if (isMountedRef.current) {
+        setDocumentImages(imageMap);
       }
-    };
+    } catch (error) {
+      console.error('Error fetching document images:', error);
+    }
+  }, []);
 
-    // Also check for existing updated data on component mount
+  // Update URL with student ID if it came from sessionStorage
+  useEffect(() => {
+    if (studentId && !urlStudentId && sessionStudentId) {
+      router.replace(`/summary?id=${studentId}`, { scroll: false });
+    }
+  }, [studentId, urlStudentId, sessionStudentId, router]);
+
+  // ✅ FIXED: Initial data fetch - hanya dipanggil ketika studentId sudah tersedia
+  useEffect(() => {
+    // Pastikan studentId sudah ada sebelum fetch
+    if (studentId && !hasInitialFetchRef.current) {
+      hasInitialFetchRef.current = true;
+      
+      // ✅ FIXED: Jika ini adalah new registration, force refresh untuk memastikan data terbaru
+      const isNewRegistration = sessionStorage.getItem('registrationInProgress') === 'true';
+      if (isNewRegistration) {
+      }
+      
+      fetchStudentData(isNewRegistration); // Force refresh jika new registration
+    }
+  }, [studentId, fetchStudentData]);
+
+  useEffect(() => {
+    // Jika studentId berubah DAN sudah pernah fetch sebelumnya, fetch ulang dengan data baru
+    if (studentId && hasInitialFetchRef.current && studentData?.id !== studentId) {
+      fetchStudentData(true); 
+    }
+  }, [studentId, studentData?.id, fetchStudentData]);
+  const documentImageUrlsRef = useRef<string[]>([]);
+  
+  useEffect(() => {
+    // Track all blob URLs yang di-create
+    const newUrls = Object.values(documentImages).filter(url => url.startsWith('blob:'));
+    documentImageUrlsRef.current = [...new Set([...documentImageUrlsRef.current, ...newUrls])];
+  }, [documentImages]);
+  
+  useEffect(() => {
+    return () => {
+      // Cleanup all tracked blob URLs saat unmount
+      documentImageUrlsRef.current.forEach(url => {
+        URL.revokeObjectURL(url);
+      });
+    };
+  }, []);
+
+  // ✅ OPTIMIZED: Check localStorage untuk updated data dari edit pages
+  useEffect(() => {
     const checkForUpdatedData = () => {
       try {
         const storedData = localStorage.getItem('editStudentData');
         if (storedData) {
           const parsedData = JSON.parse(storedData);
           if (parsedData.editMode && parsedData.fromSummary && parsedData.timestamp) {
-            // Check if this data is recent (within last 5 minutes)
+            // Check if data is recent (within last 5 minutes)
             const fiveMinutesAgo = Date.now() - (5 * 60 * 1000);
             if (parsedData.timestamp > fiveMinutesAgo) {
-              
               setStudentData(parsedData);
-              // Clear the stored data to prevent re-applying
               localStorage.removeItem('editStudentData');
             }
           }
@@ -844,121 +506,23 @@ function SummaryPageContent() {
       }
     };
 
-    // Check for updated data on mount
     checkForUpdatedData();
+  }, []); // Hanya check once on mount
 
-    // Listen for storage events
-    window.addEventListener('storage', handleStorageChange);
+  // ✅ REMOVED: Focus/visibility listener untuk avoid unnecessary API calls
+  // User harus manual refresh dengan tombol Refresh jika ingin update data
 
+  // ✅ OPTIMIZED: Cleanup - set mounted flag dan cancel fetch saat unmount
+  useEffect(() => {
+    isMountedRef.current = true;
+    
     return () => {
-      window.removeEventListener('storage', handleStorageChange);
+      isMountedRef.current = false;
+      if (fetchControllerRef.current) {
+        fetchControllerRef.current.abort();
+      }
     };
   }, []);
-
-  // Refresh data when window gets focus (when returning from edit pages)
-  useEffect(() => {
-    const loadStudentData = async () => {
-      try {
-        setLoading(true);
-        
-        
-        if (!studentId) {
-          console.error('No student ID for refresh');
-          setError('No student ID provided. Please go back to selection page.');
-          return;
-        }
-        
-        // Get SSO session first
-        const sessionResponse = await fetch('/api/auth/me');
-        if (!sessionResponse.ok) {
-          throw new Error('Failed to get SSO session');
-        }
-        
-        const sessionData = await sessionResponse.json();
-        const userEmail = sessionData.user?.email;
-        
-        if (!userEmail) {
-          throw new Error('No email found in SSO session');
-        }
-        
-        // Get auth token
-        const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify({
-            email: userEmail,
-            token: getSsoToken()
-          }),
-          mode: 'cors'
-        });
-        
-        if (!authResponse.ok) {
-          throw new Error(`Auth failed: ${authResponse.status}`);
-        }
-        
-        const authData = await authResponse.json();
-        const accessToken = authData.data?.token || authData.token;
-        
-        if (!accessToken) {
-          throw new Error('No access token found');
-        }
-        
-        // Get student data using correct endpoint
-        const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'access-token': accessToken
-          },
-          mode: 'cors'
-        });
-        
-        if (!response.ok) {
-          throw new Error(`API failed: ${response.status}`);
-        }
-        
-        const result = await response.json();
-        
-        
-        if (result.statusCode === 200 && result.data) {
-          setStudentData(result.data);
-          setError(null);
-        } else {
-          throw new Error('Invalid API response format');
-        }
-        
-      } catch (error) {
-        console.error('❌ REFRESH - Error loading student data:', error);
-        setError(`Failed to refresh student data: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    const handleFocus = () => {
-      
-      loadStudentData();
-    };
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        
-        loadStudentData();
-      }
-    };
-
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [studentId]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -982,8 +546,9 @@ function SummaryPageContent() {
           )}
           <button 
             onClick={() => {
-              
-              window.location.reload();
+              // ✅ OPTIMIZED: Gunakan fetchStudentData dengan force refresh
+              // (tidak perlu reload seluruh page)
+              fetchStudentData(true);
             }}
             className="text-xs text-blue-600 hover:underline cursor-pointer"
             disabled={loading}
@@ -1007,10 +572,20 @@ function SummaryPageContent() {
               </div>
             ) : error ? (
               <div className="text-center py-8">
-                <p className="text-red-600 mb-4">{error}</p>
-                <p className="text-gray-500 text-sm">No student data available</p>
+                <p className={`mb-4 ${error.includes('⚠️') ? 'text-amber-600' : 'text-red-600'}`}>{error}</p>
+                {!studentData && <p className="text-gray-500 text-sm">No student data available</p>}
+                {error.includes('⚠️') && studentData && (
+                  <button 
+                    onClick={() => fetchStudentData(true)}
+                    className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                  >
+                    Retry Loading Full Data
+                  </button>
+                )}
               </div>
-            ) : studentData ? (
+            ) : null}
+            
+            {studentData ? (
               <>
                 {/* School Information */}
                 <SummarySection 
@@ -1020,7 +595,15 @@ function SummaryPageContent() {
                 >
                   <SummaryRow label="School" value={typeof studentData.school === 'string' ? studentData.school : studentData.school?.school || "Not specified"} />
                   <SummaryRow label="Interested Grade Level" value={typeof studentData.level === 'string' ? studentData.level : studentData.level?.level || "Not specified"} />
-                  <SummaryRow label="Academic Year" value={typeof studentData.academic_year === 'string' ? studentData.academic_year : studentData.academic_year?.academic_year || "Not specified"} />
+                  <SummaryRow 
+                    label="Academic Year" 
+                    value={
+                      typeof studentData.academic_year === 'string' 
+                        ? studentData.academic_year 
+                        : studentData.academic_year?.academic_year 
+                        || (studentData.academic_year_id ? `ID: ${studentData.academic_year_id}` : "Not specified")
+                    } 
+                  />
                   <SummaryRow label="Registered By" value={studentData.fullname || studentData.student_name || "Not specified"} />
                 </SummarySection>
 
@@ -1089,7 +672,7 @@ function SummaryPageContent() {
                 </SummarySection>
 
                 {/* Registration Fee */}
-                <SummarySection title="Registration Fee" actionLabel="View">
+                <SummarySection title="Registration Fee" actionLabel="View" onEdit={() => handleEdit('registration')}>
                   <SummaryRow 
                     label="Admission Fee" 
                     value={studentData.admission_fee 
@@ -1100,7 +683,7 @@ function SummaryPageContent() {
                   <SummaryRow label="Payment Method" value={studentData.payment_method || "Not specified"} />
                   <SummaryRow 
                     label="Payment Status" 
-                    value={studentData.payment_status || "Incomplete"} 
+                    value={studentData.payment_status|| "Incomplete"} 
                     valueClass={studentData.payment_status === 'complete' ? "text-green-500" : "text-rose-500"} 
                   />
                 </SummarySection>
@@ -1207,9 +790,18 @@ function SummaryPageContent() {
               actionLabel="Edit"
               onEdit={() => handleEdit('emergency')}
             >
-              <SummaryRow label="Name:" value="Complete" valueClass="text-emerald-600" />
-              <SummaryRow label="Phone:" value="Incomplete" valueClass="text-rose-500" />
-              <SummaryRow label="Relationship:" value="On Progress" valueClass="text-amber-600" />
+              <SummaryRow 
+                label="Name" 
+                value={studentData.emergency_contact || "Not specified"} 
+              />
+              <SummaryRow 
+                label="Phone" 
+                value={studentData.emergency_phone || "Not specified"} 
+              />
+              <SummaryRow 
+                label="Relationship" 
+                value={studentData.emergency_relationship || "Not specified"} 
+              />
             </SummarySection>
 
                 {/* Footer actions - only show in create mode */}

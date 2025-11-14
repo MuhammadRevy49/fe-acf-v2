@@ -5,52 +5,14 @@ import Modal from '@/components/Modal';
 import { useModal } from '@/hooks/useModal';
 import { useMemo, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { fetchJobsDirect, fetchIncomesDirect, fetchEducationsDirect, getApiUrl, getSsoToken } from '@/utils/api-config';
+import { fetchJobsDirect, fetchIncomesDirect, fetchEducationsDirect, getApiUrl, getSsoToken, getOrFetchAccessToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
 
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
     try {
+        const accessToken = await getOrFetchAccessToken();
         
-        // Get SSO session first
-        const sessionResponse = await fetch('/api/auth/me');
-        if (!sessionResponse.ok) {
-            throw new Error('Failed to get SSO session');
-        }
-        
-        const sessionData = await sessionResponse.json();
-        const userEmail = sessionData.user?.email;
-        
-        if (!userEmail) {
-            throw new Error('No email found in SSO session');
-        }
-        
-        // Get auth token
-        const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-                email: userEmail,
-                token: getSsoToken()
-            }),
-            mode: 'cors'
-        });
-        
-        if (!authResponse.ok) {
-            throw new Error(`Auth failed: ${authResponse.status}`);
-        }
-        
-        const authData = await authResponse.json();
-        const accessToken = authData.data?.token || authData.token;
-        
-        if (!accessToken) {
-            throw new Error('No access token found');
-        }
-        
-        // Get student data by ID
         const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
             method: 'GET',
             headers: {
@@ -66,7 +28,6 @@ const getStudentDataById = async (studentId: string) => {
         }
         
         const data = await response.json();
-        
         return data.data || data;
         
     } catch (error) {
@@ -74,6 +35,8 @@ const getStudentDataById = async (studentId: string) => {
         return null;
     }
 };
+
+
 
 interface Job {
   id: string;
@@ -92,9 +55,9 @@ interface Education {
 
 // Component that uses useSearchParams
 function ParentsPageContent() {
-    const router = useRouter();
-    const searchParams = useSearchParams();
-    const { modalState, showSuccess, showError, hideModal } = useModal();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { modalState, showSuccess, showError, hideModal } = useModal();
 
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
@@ -413,43 +376,7 @@ function ParentsPageContent() {
         // In edit mode, update the data to database and go back to summary
         
         try {
-          // Get SSO session first
-          const sessionResponse = await fetch('/api/auth/me');
-          if (!sessionResponse.ok) {
-            throw new Error('Failed to get SSO session');
-          }
-          
-          const sessionData = await sessionResponse.json();
-          const userEmail = sessionData.user?.email;
-          
-          if (!userEmail) {
-            throw new Error('No email found in SSO session');
-          }
-
-          // Get auth token
-          const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-              email: userEmail,
-              token: getSsoToken()
-            }),
-            mode: 'cors'
-          });
-          
-          if (!authResponse.ok) {
-            throw new Error(`Auth failed: ${authResponse.status}`);
-          }
-          
-          const authData = await authResponse.json();
-          const accessToken = authData.data?.token || authData.token;
-          
-          if (!accessToken) {
-            throw new Error('No access token found');
-          }
+          const accessToken = await getOrFetchAccessToken();
 
           // Get student ID from editData or URL params as fallback
           const studentId = editData?.id || searchParams.get('id');
@@ -526,39 +453,84 @@ function ParentsPageContent() {
             // Show success message
             showSuccess('Success', 'Parents data updated successfully!');
           
-          // Navigate back to summary with timestamp to force refresh
-          router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
+          // Navigate back to summary
+          router.push(`/summary?id=${studentId}`);
           
         } catch (error) {
           showError('Error', `Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
         
       } else {
-        // In create mode, save data and go to next page
+        // In registration mode, submit data to API then go to next page
         
-        // Prepare data for create mode - use the updatedData that already has IDs
-        const createData = {
-          ...updatedData,
-          editMode: false,
-          fromSummary: false,
-          timestamp: Date.now()
-        };
-        
-        // Save the data to localStorage for next pages
-        localStorage.setItem('latestStudentData', JSON.stringify(createData));
-        localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
-        
-        // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
-        const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
-        
-        
-        
-        
-        // Navigate to next page (parents -> document, skip emergency)
-        if (sessionStorage.getItem('registrationInProgress') === 'true') {
-            router.push('/document');
-        } else {
-            router.push(`/document?id=${currentId}`);
+        try {
+          const accessToken = await getOrFetchAccessToken();
+
+          // Get student ID from sessionStorage
+          const currentId = sessionStorage.getItem('admissionId');
+          
+          if (!currentId) {
+            throw new Error('No admission ID found. Please complete student page first.');
+          }
+
+          // Prepare data for API update - use the updatedData that already has IDs
+          const apiUpdateData = {
+            guardian_name: updatedData.guardian_name || '',
+            guardian_job_id: updatedData.guardian_job_id,
+            guardian_education_id: updatedData.guardian_education_id,
+            guardian_income_id: updatedData.guardian_income_id,
+            guardian_relationship: updatedData.guardian_relationship || '',
+            father_name: updatedData.father_name || '',
+            father_job_id: updatedData.father_job_id,
+            father_education_id: updatedData.father_education_id,
+            father_income_id: updatedData.father_income_id,
+            father_status: updatedData.father_status || '',
+            mother_name: updatedData.mother_name || '',
+            mother_job_id: updatedData.mother_job_id,
+            mother_education_id: updatedData.mother_education_id,
+            mother_income_id: updatedData.mother_income_id,
+            mother_status: updatedData.mother_status || ''
+          };
+
+          // Call PUT API to update parents data
+          const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'access-token': accessToken
+            },
+            body: JSON.stringify(apiUpdateData),
+            mode: 'cors'
+          });
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            console.error('❌ Parents PUT API error:', errorText);
+            throw new Error(`Failed to update parents data: ${response.status}`);
+          }
+
+          const result = await response.json();
+
+          // Merge with existing data from localStorage
+          const existingData = localStorage.getItem('latestStudentData');
+          const parsedExisting = existingData ? JSON.parse(existingData) : {};
+          
+          const createData = {
+            ...parsedExisting,  // Keep existing data
+            ...updatedData,     // Merge with new parents data
+            timestamp: Date.now()
+          };
+          
+          // Save the data to localStorage for next pages
+          localStorage.setItem('latestStudentData', JSON.stringify(createData));
+          localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+          
+          // Navigate to next page
+          router.push('/document');
+          
+        } catch (error) {
+          showError('Error', `Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
       }
     } catch (error) {

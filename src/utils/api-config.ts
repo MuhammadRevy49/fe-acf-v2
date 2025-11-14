@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 
 // Helper functions untuk environment variables - bisa di-export untuk digunakan di page lain
 export const getApiUrl = () =>
-  process.env.NEXT_PUBLIC_API_HOST || "https://api-acf-admission-v1.cinte.id";
+  process.env.NEXT_PUBLIC_API_HOST;
 export const getSsoToken = () => {
   // Cek apakah ada access token yang tersimpan dari login sebelumnya
   const storedToken = getStoredAccessToken();
@@ -51,15 +51,23 @@ export const getStoredAccessToken = () => {
   return null;
 };
 
-// Helper function untuk mendapatkan valid access token
-export const getValidAccessToken = async () => {
-  // Cek apakah ada stored token
-  const storedToken = getStoredAccessToken();
-  if (storedToken) {
-    return storedToken;
+// Helper function untuk mendapatkan valid access token 
+export const getOrFetchAccessToken = async () => {
+  // Cek cache token dari localStorage (yang sudah disimpan di /selection)
+  const cachedToken = localStorage.getItem('app_access_token');
+  const tokenTimestamp = localStorage.getItem('app_access_token_timestamp');
+  
+  // Check if token is still valid (within 1 hour)
+  if (cachedToken && tokenTimestamp) {
+    const now = new Date();
+    const storedTime = new Date(tokenTimestamp);
+    const EXPIRATION_THRESHOLD_MS = 60 * 60 * 1000; // 1 hour
+    const isValid = (now.getTime() - storedTime.getTime()) < EXPIRATION_THRESHOLD_MS;
+    
+    if (isValid) {
+      return cachedToken;
+    }
   }
-
-  // Jika tidak ada stored token, coba dapatkan dari SSO
   try {
     // Get SSO session first
     const sessionResponse = await fetch("/api/auth/me");
@@ -73,7 +81,6 @@ export const getValidAccessToken = async () => {
     if (!userEmail) {
       throw new Error("No email found in SSO session");
     }
-
     // Get auth token using SSO email
     const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
       method: "POST",
@@ -83,7 +90,7 @@ export const getValidAccessToken = async () => {
       },
       body: JSON.stringify({
         email: userEmail,
-        token: "sso-token", // Use default SSO token for auth
+        token: getSsoToken(),
       }),
       mode: "cors",
     });
@@ -99,12 +106,13 @@ export const getValidAccessToken = async () => {
       throw new Error("No access token found");
     }
 
-    // Store the new token
-    storeAccessToken(accessToken, "valid_token");
-
+    // Cache the new token dengan key yang sama seperti di /selection
+    localStorage.setItem('app_access_token', accessToken);
+    localStorage.setItem('app_access_token_timestamp', new Date().toISOString());
+    
     return accessToken;
   } catch (error) {
-    console.error("❌ Failed to get valid access token:", error);
+    console.error("❌ Failed to get access token:", error);
     throw error;
   }
 };
@@ -247,55 +255,11 @@ export const loginUserNew = async (userData: {
   }
 };
 
-// Direct API calls without fallback data
+// Direct API calls without fallback data (USING TOKEN CACHE!)
 export const fetchAcademicYearsDirect = async () => {
   try {
-    // Get SSO session first to get user email
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
-    // Get auth token using SSO email
-    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
-
-    // Store access token in localStorage for debugging
-    if (typeof window !== "undefined") {
-      localStorage.setItem("debug_access_token", accessToken);
-      localStorage.setItem(
-        "debug_access_token_timestamp",
-        new Date().toISOString()
-      );
-    }
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
 
     // Call academic years API
     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/academic_year`, {
@@ -335,45 +299,9 @@ export const fetchAcademicYearsDirect = async () => {
 
 export const fetchInformationSourcesDirect = async () => {
   try {
-    // Get SSO session first to get user email
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
-
-    // Get auth token using SSO email
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
 
     // Call information sources API directly
     const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/info`, {
@@ -473,45 +401,9 @@ export const fetchInformationSourcesDirect = async () => {
 
 export const fetchSchoolsDirect = async () => {
   try {
-    // Get SSO session first to get user email
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
-
-    // Get auth token using SSO email
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
 
     // Call schools API
     const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/school`, {
@@ -554,45 +446,9 @@ export const fetchLevelsDirect = async (schoolId?: string) => {
   }
 
   try {
-    // Get SSO session first to get user email
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
-
-    // Get auth token using SSO email
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
 
     // Call levels API directly with schoolId parameter
     // Try different parameter names that the API might expect
@@ -693,7 +549,6 @@ export const fetchLevelsDirect = async (schoolId?: string) => {
 export async function getCurrentStudentsFromSSO() {
   try {
     // First, get SSO session to get email
-
     const sessionResponse = await fetch("/api/auth/me");
 
     if (!sessionResponse.ok) {
@@ -719,170 +574,104 @@ export async function getCurrentStudentsFromSSO() {
 
     const API_BASE_URL = getApiUrl();
 
-    // Get auth token using SSO email
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
+    // Try to use cached token first
+    let accessToken = await getOrFetchAccessToken().catch(() => null);
+    
+    // If cache failed, fetch fresh token
+    if (!accessToken) {
+      const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          email: userEmail,
+          token: getSsoToken(),
+        }),
+        mode: "cors",
+      });
 
-    if (!authResponse.ok) {
-      return {
-        success: false,
-        error: `Auth failed: ${authResponse.status}`,
-        students: [],
-        ssoEmail: userEmail,
-      };
-    }
-
-    const authData = await authResponse.json();
-
-    // Check if user is not registered
-    if (authData.message === "notRegistered") {
-      // Create new user
-      const userData = {
-        fullname: "User", // Will be updated from SSO session
-        email: userEmail,
-        phone: "6285156203279",
-        id_google: "google_id",
-        picture_url: "default.jpg",
-      };
-
-      // Get SSO session to get user details
-      try {
-        const sessionResponse = await fetch("/api/auth/me");
-        if (sessionResponse.ok) {
-          const sessionData = await sessionResponse.json();
-          if (sessionData.user) {
-            userData.fullname =
-              sessionData.user.name || sessionData.user.fullname || "User";
-            userData.id_google = sessionData.user.id || "google_id";
-            userData.picture_url = sessionData.user.image || "default.jpg";
-          }
-        }
-      } catch (error) {}
-
-      const createUserResponse = await fetch(
-        `${API_BASE_URL}/api/eduhub/v1/user`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "access-token": authData.data.token,
-          },
-          body: JSON.stringify(userData),
-          mode: "cors",
-        }
-      );
-
-      if (createUserResponse.ok) {
-        const createUserData = await createUserResponse.json();
-
-        // Use the new token from user creation
-        const newAccessToken =
-          createUserData.data?.token || authData.data.token;
-
-        // Store the new token
-        if (typeof window !== "undefined") {
-          localStorage.setItem("debug_student_access_token", newAccessToken);
-          localStorage.setItem(
-            "debug_student_access_token_timestamp",
-            new Date().toISOString()
-          );
-        }
-
-        // Continue with student data fetch using new token
-        const response = await fetch(
-          `${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(
-            userEmail
-          )}`,
-          {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json",
-              Accept: "application/json",
-              "access-token": newAccessToken,
-            },
-            mode: "cors",
-          }
-        );
-
-        if (!response.ok) {
-          const errorText = await response.text();
-
-          // If 404 "Email not found", return empty array (user exists but no student data)
-          if (response.status === 404) {
-            return {
-              success: true,
-              students: [],
-              ssoEmail: userEmail,
-              message: "User created but no student data found",
-            };
-          }
-
-          return {
-            success: false,
-            error: `External API error: ${response.status} - ${errorText}`,
-            students: [],
-            ssoEmail: userEmail,
-          };
-        }
-
-        const data = await response.json();
-
-        // Handle response format
-        let students = [];
-        let isSuccess = false;
-
-        if (data.success && Array.isArray(data.students)) {
-          students = data.students;
-          isSuccess = true;
-        } else if (data.statusCode === 200 && Array.isArray(data.data)) {
-          students = data.data;
-          isSuccess = true;
-        } else if (data.data && Array.isArray(data.data.students)) {
-          students = data.data.students;
-          isSuccess = true;
-        } else if (Array.isArray(data)) {
-          students = data;
-          isSuccess = true;
-        }
-
-        if (isSuccess) {
-          return {
-            success: true,
-            students: students,
-            ssoEmail: userEmail,
-          };
-        } else {
-          return {
-            success: true,
-            students: [],
-            ssoEmail: userEmail,
-            message: "User created but no student data found",
-          };
-        }
-      } else {
+      if (!authResponse.ok) {
         return {
           success: false,
-          error: `Failed to create user: ${createUserResponse.status}`,
+          error: `Auth failed: ${authResponse.status}`,
           students: [],
           ssoEmail: userEmail,
         };
       }
-    }
 
-    // If user is already registered, continue with normal flow
-    const accessToken = authData.data?.token || authData.token;
+      const authData = await authResponse.json();
+      
+      // Check if user is not registered
+        if (authData.message === "notRegistered") {
+          // Create new user
+          const userData = {
+            fullname: "User", // Will be updated from SSO session
+            email: userEmail,
+            phone: "6285156203279",
+            id_google: "google_id",
+            picture_url: "default.jpg",
+          };
 
+          // Get SSO session to get user details
+          try {
+            const sessionResponse2 = await fetch("/api/auth/me");
+            if (sessionResponse2.ok) {
+              const sessionData2 = await sessionResponse2.json();
+              if (sessionData2.user) {
+                userData.fullname =
+                  sessionData2.user.name || sessionData2.user.fullname || "User";
+                userData.id_google = sessionData2.user.id || "google_id";
+                userData.picture_url = sessionData2.user.image || "default.jpg";
+              }
+            }
+          } catch (error) {}
+
+          const createUserResponse = await fetch(
+            `${API_BASE_URL}/api/eduhub/v1/user`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                "access-token": authData.data.token,
+              },
+              body: JSON.stringify(userData),
+              mode: "cors",
+            }
+          );
+
+          if (createUserResponse.ok) {
+            const createUserData = await createUserResponse.json();
+
+            // Use the new token from user creation and cache it
+            accessToken = createUserData.data?.token || authData.data.token;
+            
+            // Cache the new token
+            localStorage.setItem('app_access_token', accessToken);
+            localStorage.setItem('app_access_token_timestamp', new Date().toISOString());
+          } else {
+            return {
+              success: false,
+              error: `Failed to create user: ${createUserResponse.status}`,
+              students: [],
+              ssoEmail: userEmail,
+            };
+          }
+        } else {
+          // User already registered, use token from auth
+          accessToken = authData.data?.token || authData.token;
+          
+          // Cache the token
+          if (accessToken) {
+            localStorage.setItem('app_access_token', accessToken);
+            localStorage.setItem('app_access_token_timestamp', new Date().toISOString());
+          }
+        }
+      }
+
+    // Now we have accessToken (either from cache or fresh fetch)
     if (!accessToken) {
       return {
         success: false,
@@ -892,17 +681,7 @@ export async function getCurrentStudentsFromSSO() {
       };
     }
 
-    // Store access token in localStorage for debugging
-    if (typeof window !== "undefined") {
-      localStorage.setItem("debug_student_access_token", accessToken);
-      localStorage.setItem(
-        "debug_student_access_token_timestamp",
-        new Date().toISOString()
-      );
-    }
-
     // Call student API directly with email parameter
-
     const response = await fetch(
       `${API_BASE_URL}/api/eduhub/v1/user/student?email=${encodeURIComponent(
         userEmail
@@ -1027,43 +806,8 @@ interface FormSubmissionData {
 
 export const submitFormDirectSimple = async (formData: FormSubmissionData) => {
   try {
-    // Get SSO session first
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
-    // Get auth token
-    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
 
     // Prepare data according to API requirements
     const apiData: Record<string, string | number> = {
@@ -1167,43 +911,9 @@ export const submitFormDirectSimple = async (formData: FormSubmissionData) => {
 // Additional API functions for other endpoints
 export const fetchProvincesDirect = async () => {
   try {
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
-
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
 
     const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/province`, {
       method: "GET",
@@ -1239,43 +949,9 @@ export const fetchProvincesDirect = async () => {
 
 export const fetchCitiesDirect = async (provinceId: string) => {
   try {
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
-
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
 
     // Try multiple possible parameter names for cities API
     const possibleUrls = [
@@ -1333,43 +1009,9 @@ export const fetchCitiesDirect = async (provinceId: string) => {
 
 export const fetchDistrictsDirect = async (cityId: string) => {
   try {
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
-
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
 
     // Try multiple possible parameter names for districts API
     const possibleUrls = [
@@ -1427,43 +1069,9 @@ export const fetchDistrictsDirect = async (cityId: string) => {
 
 export const fetchSubdistrictsDirect = async (districtId: string) => {
   try {
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
-
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
 
     // Try different parameter names and endpoints that the API might expect
     let response;
@@ -1570,45 +1178,10 @@ export const fetchSubdistrictsDirect = async (districtId: string) => {
 
 export const fetchJobsDirect = async () => {
   try {
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
 
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
-    const API_BASE_URL = getApiUrl();
-
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/job`, {
+    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/job`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -1640,43 +1213,9 @@ export const fetchJobsDirect = async () => {
 
 export const fetchIncomesDirect = async () => {
   try {
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
-
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
 
     const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/income`, {
       method: "GET",
@@ -1710,43 +1249,9 @@ export const fetchIncomesDirect = async () => {
 
 export const fetchEducationsDirect = async () => {
   try {
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
-
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
 
     const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/education`, {
       method: "GET",
@@ -1790,48 +1295,11 @@ export const editFormDataDirect = async (
   updateData: UpdateFormData
 ) => {
   try {
-    // Get SSO session first to get user email
-    const sessionResponse = await fetch("/api/auth/me");
-    if (!sessionResponse.ok) {
-      throw new Error("Failed to get SSO session");
-    }
-
-    const sessionData = await sessionResponse.json();
-    const userEmail = sessionData.user?.email;
-
-    if (!userEmail) {
-      throw new Error("No email found in SSO session");
-    }
-
+    // Gunakan cached token (tidak hit auth lagi!)
+    const accessToken = await getOrFetchAccessToken();
     const API_BASE_URL = getApiUrl();
 
-    // Get auth token using SSO email
-    const authResponse = await fetch(`${API_BASE_URL}/api/eduhub/v1/auth`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        email: userEmail,
-        token: getSsoToken(),
-      }),
-      mode: "cors",
-    });
-
-    if (!authResponse.ok) {
-      throw new Error(`Auth failed: ${authResponse.status}`);
-    }
-
-    const authData = await authResponse.json();
-    const accessToken = authData.data?.token || authData.token;
-
-    if (!accessToken) {
-      throw new Error("No access token found");
-    }
-
     // Call edit form API
-
     const response = await fetch(`${API_BASE_URL}/api/eduhub/v1/form`, {
       method: "PUT",
       headers: {

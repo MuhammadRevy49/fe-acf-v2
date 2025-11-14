@@ -207,7 +207,7 @@ export default function SelectionPage() {
         // Fetch all student pictures with caching
         if (Array.isArray(students) && students.length > 0 && accessToken) {
           const imagePromises = students
-            .filter((student: any) => student.student_picture)
+            .filter((student: any) => student.student_picture && student.student_picture !== null)
             .map(async (student: any) => {
               try {
                 // Use cached version if available, otherwise fetch and cache

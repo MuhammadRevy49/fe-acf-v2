@@ -4,8 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Modal from '@/components/Modal';
 import { useModal } from '@/hooks/useModal';
 import Link from "next/link";
-import { useState, useEffect, Suspense } from "react";
-import { fetchProvincesDirect, fetchCitiesDirect, fetchDistrictsDirect, fetchSubdistrictsDirect, getApiUrl, getSsoToken } from '@/utils/api-config';
+import { useState, useEffect, Suspense, useRef } from "react";
+import { fetchProvincesDirect, fetchCitiesDirect, fetchDistrictsDirect, fetchSubdistrictsDirect, getApiUrl, getSsoToken, getOrFetchAccessToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
 
 
@@ -47,44 +47,8 @@ interface FormData {
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
     try {
-        
-        // Get SSO session first
-        const sessionResponse = await fetch('/api/auth/me');
-        if (!sessionResponse.ok) {
-            throw new Error('Failed to get SSO session');
-        }
-        
-        const sessionData = await sessionResponse.json();
-        const userEmail = sessionData.user?.email;
-        
-        if (!userEmail) {
-            throw new Error('No email found in SSO session');
-        }
-        
-        // Get auth token
-        const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-                email: userEmail,
-                token: getSsoToken()
-            }),
-            mode: 'cors'
-        });
-        
-        if (!authResponse.ok) {
-            throw new Error(`Auth failed: ${authResponse.status}`);
-        }
-        
-        const authData = await authResponse.json();
-        const accessToken = authData.data?.token || authData.token;
-        
-        if (!accessToken) {
-            throw new Error('No access token found');
-        }
+        // ✅ Use cached access token
+        const accessToken = await getOrFetchAccessToken();
         
         // Get student data by ID
         const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`, {
@@ -132,6 +96,8 @@ function AddressPageContent() {
     // Edit mode state
     const [isEditMode, setIsEditMode] = useState(false);
     const [editData, setEditData] = useState<any>(null);
+    const isInitialLoadRef = useRef(false); // Track if initial data load is in progress
+    const isFormPopulatedRef = useRef(false); // Track if form has been populated with existing data
 
     // Check for data from summary page
     useEffect(() => {
@@ -159,6 +125,14 @@ function AddressPageContent() {
                     districtId: studentData.district_id?.toString() || '',
                     subdistrictId: studentData.sub_district_id?.toString() || ''
                 }));
+                
+                if (studentData.province_id) {
+                    loadDropdownDataForEditMode(
+                        studentData.province_id.toString(),
+                        studentData.city_id?.toString(),
+                        studentData.district_id?.toString()
+                    );
+                }
                 
             } catch (error) {
                 console.error('❌ Error parsing student data from summary:', error);
@@ -391,41 +365,23 @@ function AddressPageContent() {
         fetchProvinces();
     }, []);
 
-    // Load dropdown data when form data is populated in edit mode
-    useEffect(() => {
-        if (isEditMode && formData.provinceId && !loading.loadingData) {
-            fetchCities(formData.provinceId);
-        }
-    }, [isEditMode, formData.provinceId, loading.loadingData]);
-
-    useEffect(() => {
-        if (isEditMode && formData.cityId && !loading.loadingData && !loading.cities) {
-            fetchDistricts(formData.cityId);
-        }
-    }, [isEditMode, formData.cityId, loading.loadingData, loading.cities]);
-
-    useEffect(() => {
-        if (isEditMode && formData.districtId && !loading.loadingData && !loading.districts) {
-            fetchSubdistricts(formData.districtId);
-        }
-    }, [isEditMode, formData.districtId, loading.loadingData, loading.districts]);
 
     // Fetch cities when province changes
     useEffect(() => {
         if (formData.provinceId) {
-            
             fetchCities(formData.provinceId);
             
-            // Reset dependent dropdowns
-            setFormData(prev => ({
-                ...prev,
-                cityId: '',
-                districtId: '',
-                subdistrictId: ''
-            }));
-            setCities([]);
-            setDistricts([]);
-            setSubdistricts([]);
+            if (isFormPopulatedRef.current && !isInitialLoadRef.current) {
+                setFormData(prev => ({
+                    ...prev,
+                    cityId: '',
+                    districtId: '',
+                    subdistrictId: ''
+                }));
+                setCities([]);
+                setDistricts([]);
+                setSubdistricts([]);
+            }
         } else {
             setCities([]);
         }
@@ -434,17 +390,17 @@ function AddressPageContent() {
     // Fetch districts when city changes
     useEffect(() => {
         if (formData.cityId) {
-            
             fetchDistricts(formData.cityId);
             
-            // Reset dependent dropdowns
-            setFormData(prev => ({
-                ...prev,
-                districtId: '',
-                subdistrictId: ''
-            }));
-            setDistricts([]);
-            setSubdistricts([]);
+            if (isFormPopulatedRef.current && !isInitialLoadRef.current) {
+                setFormData(prev => ({
+                    ...prev,
+                    districtId: '',
+                    subdistrictId: ''
+                }));
+                setDistricts([]);
+                setSubdistricts([]);
+            }
         } else {
             setDistricts([]);
         }
@@ -453,13 +409,14 @@ function AddressPageContent() {
     // Fetch subdistricts when district changes
     useEffect(() => {
         if (formData.districtId) {
-            fetchSubdistricts(formData.districtId);
-            // Reset dependent dropdown
-            setFormData(prev => ({
-                ...prev,
-                subdistrictId: ''
-            }));
-            setSubdistricts([]);
+            fetchSubdistricts(formData.districtId);            
+            if (isFormPopulatedRef.current && !isInitialLoadRef.current) {
+                setFormData(prev => ({
+                    ...prev,
+                    subdistrictId: ''
+                }));
+                setSubdistricts([]);
+            }
         }
     }, [formData.districtId]);
 
@@ -559,22 +516,19 @@ function AddressPageContent() {
 
     // Function to load all dropdown data for edit mode
     const loadDropdownDataForEditMode = async (provinceId: string, cityId?: string, districtId?: string) => {
+        isInitialLoadRef.current = true;
+        isFormPopulatedRef.current = true;
         
         try {
-            // Load cities for the province first
             if (provinceId) {
                 await fetchCities(provinceId);
-                
-                // Wait a bit for cities to load
-                await new Promise(resolve => setTimeout(resolve, 500));
+                await new Promise(resolve => setTimeout(resolve, 300));
             }
             
             // Load districts for the city
             if (cityId) {
                 await fetchDistricts(cityId);
-                
-                // Wait a bit for districts to load
-                await new Promise(resolve => setTimeout(resolve, 500));
+                await new Promise(resolve => setTimeout(resolve, 300));
             }
             
             // Load subdistricts for the district
@@ -584,6 +538,10 @@ function AddressPageContent() {
             
         } catch (error) {
             console.error('❌ Error loading dropdown data for edit mode:', error);
+        } finally {
+            setTimeout(() => {
+                isInitialLoadRef.current = false;
+            }, 500);
         }
     };
 
@@ -645,43 +603,8 @@ function AddressPageContent() {
                 // In edit mode, update the data to database and go back to summary
                 
                 try {
-                    // Get SSO session first
-                    const sessionResponse = await fetch('/api/auth/me');
-                    if (!sessionResponse.ok) {
-                        throw new Error('Failed to get SSO session');
-                    }
-                    
-                    const sessionData = await sessionResponse.json();
-                    const userEmail = sessionData.user?.email;
-                    
-                    if (!userEmail) {
-                        throw new Error('No email found in SSO session');
-                    }
-
-                    // Get auth token
-                    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            email: userEmail,
-                            token: getSsoToken()
-                        }),
-                        mode: 'cors'
-                    });
-                    
-                    if (!authResponse.ok) {
-                        throw new Error(`Auth failed: ${authResponse.status}`);
-                    }
-                    
-                    const authData = await authResponse.json();
-                    const accessToken = authData.data?.token || authData.token;
-                    
-                    if (!accessToken) {
-                        throw new Error('No access token found');
-                    }
+                    // ✅ Use cached access token
+                    const accessToken = await getOrFetchAccessToken();
 
                     // Get student ID from editData or URL params as fallback
                     const studentId = editData?.id || searchParams.get('id');
@@ -689,11 +612,6 @@ function AddressPageContent() {
                     if (!studentId) {
                         throw new Error('No valid student ID found. Please go back to selection page and try again.');
                     }
-                    
-                    if (studentId === 'dummy-123') {
-                        throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
-                    }
-                    
                     
                     // Prepare data for API update
                     const updateData = {
@@ -751,29 +669,69 @@ function AddressPageContent() {
                 }
                 
             } else {
-                // In create mode, save data and go to next page
+                // In registration mode, submit data to API then go to next page
                 
-                // For create mode, we still save to localStorage since address is part of the complete student form
-                // The actual API submission happens at the student page level
-                const createdData = {
-                    ...updatedData,
-                    editMode: false,
-                    fromSummary: false,
-                    timestamp: Date.now()
-                };
-                
-                localStorage.setItem('latestStudentData', JSON.stringify(createdData));
-                localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
-                
-                // Get student ID from sessionStorage (registration flow) or URL params (edit mode)
-                const currentId = sessionStorage.getItem('admissionId') || searchParams.get('id') || editData?.id;
-                
-                
-                // Navigate to next page (ID in sessionStorage for create mode)
-                if (sessionStorage.getItem('registrationInProgress') === 'true') {
+                try {
+                    // ✅ Use cached access token
+                    const accessToken = await getOrFetchAccessToken();
+
+                    // Get student ID from sessionStorage
+                    const currentId = sessionStorage.getItem('admissionId');
+                    
+                    if (!currentId) {
+                        throw new Error('No admission ID found. Please complete student page first.');
+                    }
+
+                    // Prepare data for API update
+                    const apiUpdateData = {
+                        address: formData.completeAddress,
+                        rt: parseInt(formData.rt) || 0,
+                        rw: parseInt(formData.rw) || 0,
+                        zip_code: formData.zipCode,
+                        province_id: parseInt(formData.provinceId) || 0,
+                        city_id: parseInt(formData.cityId) || 0,
+                        district_id: parseInt(formData.districtId) || 0,
+                        sub_district_id: parseInt(formData.subdistrictId) || 0
+                    };
+
+                    // Call PUT API to update address data
+                    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'access-token': accessToken
+                        },
+                        body: JSON.stringify(apiUpdateData),
+                        mode: 'cors'
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('❌ Address PUT API error:', errorText);
+                        throw new Error(`Failed to update address: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+
+                    // Merge with existing data from localStorage
+                    const existingData = localStorage.getItem('latestStudentData');
+                    const parsedExisting = existingData ? JSON.parse(existingData) : {};
+                    
+                    const createdData = {
+                        ...parsedExisting, // Keep existing data
+                        ...updatedData,    // Merge with new address data
+                        timestamp: Date.now()
+                    };
+                    
+                    localStorage.setItem('latestStudentData', JSON.stringify(createdData));
+                    localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+                    
+                    // Navigate to next page
                     router.push('/parents');
-                } else {
-                    router.push(`/parents?id=${currentId}`);
+                    
+                } catch (error) {
+                    showError('Error', `Failed to update address data: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
             }
         } catch (error) {
