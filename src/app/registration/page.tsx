@@ -72,7 +72,6 @@ function RegistrationFeeContent() {
           setExistingPaymentProofUrl(objectUrl);
         }
       } catch (error) {
-        console.log('No existing payment proof found');
       }
     };
 
@@ -204,7 +203,6 @@ function RegistrationFeeContent() {
       }
 
       const result = await response.json();
-      console.log('✅ Payment proof uploaded successfully:', result);
       
       // Set file after successful upload
       setUploadedImage(file);
@@ -229,7 +227,6 @@ function RegistrationFeeContent() {
           setExistingPaymentProofUrl(objectUrl);
         }
       } catch (imgError) {
-        console.log('Could not fetch updated image');
       }
       
       alert('Payment proof uploaded successfully!');

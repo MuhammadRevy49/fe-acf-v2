@@ -42,14 +42,13 @@ function BankPageContent() {
           if (cacheAge < MAX_CACHE_AGE) {
             const studentData = JSON.parse(cachedData);
             if (studentData?.school_id) {
-              console.log('✅ Using cached student data');
               setSchoolId(studentData.school_id.toString());
               return;
             }
           }
         }
       } catch (error) {
-        console.log('Cache read failed, fetching from API');
+        // Cache read failed, fetching from API
       }
 
       // Fallback: fetch from API if no valid cache
