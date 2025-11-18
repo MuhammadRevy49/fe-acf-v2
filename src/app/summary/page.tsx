@@ -816,12 +816,25 @@ function SummaryPageContent() {
                       Save
                     </Link>
 
-                    <Link
-                      href="/registration"
-                      className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
-                    >
-                      Next
-                    </Link>
+                    {/* Only show Next button if payment status is incomplete */}
+                    {studentData?.payment_status !== 'complete' && (
+                      <Link
+                        href={`/registration?id=${studentData?.id || ''}`}
+                        onClick={() => {
+                          if (studentData) {
+                            try {
+                              localStorage.setItem('cachedStudentData', JSON.stringify(studentData));
+                              localStorage.setItem('cachedStudentDataTimestamp', Date.now().toString());
+                            } catch (error) {
+                              console.error('Failed to cache student data:', error);
+                            }
+                          }
+                        }}
+                        className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
+                      >
+                        Next
+                      </Link>
+                    )}
                   </div>
                 )}
               </>
