@@ -2,14 +2,17 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import Image from "next/image";
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import FlowBackButton from '@/components/FlowBackButton';
+import { getApiUrl, getOrFetchAccessToken } from "@/utils/api-config";
 
 function BankPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [failedImages, setFailedImages] = useState(new Set());
+  const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [schoolId, setSchoolId] = useState<string | null>(null);
   
   // Get all important params
   const urlId = searchParams.get("id");
@@ -18,62 +21,125 @@ function BankPageContent() {
   const sessionId = typeof window !== 'undefined' ? sessionStorage.getItem('admissionId') : null;
   const studentId = urlId || sessionId || '';
 
-  const methods = [
-    { 
-      key: "cash", 
-      label: "Cash Payment at School", 
-      hint: null,
-      logo: "/image/bank/cashhh.png" // atau bisa pakai icon generic
-    },
-    { 
-      key: "permata", 
-      label: "VA Permata", 
-      hint: null,
-      logo: "/image/bank/permat.png"
-    },
-    { 
-      key: "maybank", 
-      label: "VA Maybank", 
-      hint: null,
-      logo: "/image/bank/maybank.png"
-    },
-    { 
-      key: "mandiri", 
-      label: "VA Mandiri", 
-      hint: null,
-      logo: "/image/bank/mandiri.png"
-    },
-    { 
-      key: "cimb", 
-      label: "VA CIMB", 
-      hint: null,
-      logo: "/image/bank/cimb.png"
-    },
-    { 
-      key: "bri", 
-      label: "VA BRI", 
-      hint: null,
-      logo: "/image/bank/bri.png"
-    },
-    { 
-      key: "bni", 
-      label: "VA BNI", 
-      hint: null,
-      logo: "/image/bank/bni.png"
-    },
-    { 
-      key: "ovo", 
-      label: "OVO", 
-      hint: null,
-      logo: "/image/bank/ovo.jpeg"
-    },
-    { 
-      key: "muamalat", 
-      label: "Bank Muamalat", 
-      hint: null,
-      logo: "/image/bank/muamalat.jpeg"
-    },
-  ];
+  // Fetch student data to get school_id
+  useEffect(() => {
+    const fetchStudentData = async () => {
+      if (!studentId) {
+        setIsLoading(false);
+        return;
+      }
+
+      // Try to use cached data first
+      try {
+        const cachedData = localStorage.getItem('cachedStudentData');
+        const cachedTimestamp = localStorage.getItem('cachedStudentDataTimestamp');
+        
+        if (cachedData && cachedTimestamp) {
+          const now = Date.now();
+          const cacheAge = now - parseInt(cachedTimestamp);
+          const MAX_CACHE_AGE = 5 * 60 * 1000; // 5 minutes
+          
+          if (cacheAge < MAX_CACHE_AGE) {
+            const studentData = JSON.parse(cachedData);
+            if (studentData?.school_id) {
+              setSchoolId(studentData.school_id.toString());
+              return;
+            }
+          }
+        }
+      } catch (error) {
+        // Cache read failed, fetching from API
+      }
+
+      // Fallback: fetch from API if no valid cache
+      try {
+        const accessToken = await getOrFetchAccessToken();
+        const response = await fetch(
+          `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'access-token': accessToken
+            },
+            mode: 'cors'
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const result = await response.json();
+        const studentData = result.statusCode === 200 ? result.data : (result.data || result);
+        
+        if (studentData?.school_id) {
+          setSchoolId(studentData.school_id.toString());
+          // Cache the data for future use
+          localStorage.setItem('cachedStudentData', JSON.stringify(studentData));
+          localStorage.setItem('cachedStudentDataTimestamp', Date.now().toString());
+        }
+      } catch (error) {
+        console.error('❌ Error fetching student data:', error);
+      }
+    };
+
+    fetchStudentData();
+  }, [studentId]);
+
+  // Fetch payment methods from API based on school_id
+  useEffect(() => {
+    const fetchPaymentMethods = async () => {
+      if (!schoolId) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        const accessToken = await getOrFetchAccessToken();
+        const response = await fetch(
+          `${getApiUrl()}/api/eduhub/v1/payment_method?school_ids=${schoolId}`,
+          {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'access-token': accessToken
+            },
+            mode: 'cors'
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const result = await response.json();
+        const methods = result.data || result;
+        
+        if (Array.isArray(methods)) {
+          setPaymentMethods(methods);
+        }
+      } catch (error) {
+        console.error('❌ Error fetching payment methods:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchPaymentMethods();
+  }, [schoolId]);
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -89,10 +155,17 @@ function BankPageContent() {
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
             <div className="bg-white rounded-md border border-gray-200 overflow-hidden">
-              {methods.map((m, idx) => {
+              {paymentMethods.map((m, idx) => {
+                // Handle API structure
+                const methodKey = m.id || m.name?.toLowerCase().replace(/\s+/g, '_');
+                const methodLabel = m.payment_method || m.name;
+                // Use url_logo from API (url_logo field from payment method table)
+                const methodLogo = m.url_logo || null;
+                
                 const params = new URLSearchParams();
-                params.set('payment', m.key);
-                params.set('method', m.label);
+                params.set('payment', methodKey);
+                params.set('method', methodLabel);
+                if (m.id) params.set('payment_method_id', m.id.toString());
                 
                 if (studentId) params.set('id', studentId);
                 
@@ -102,36 +175,34 @@ function BankPageContent() {
                 const targetUrl = `/registration?${params.toString()}`;                
                 return (
                 <Link
-                  key={m.key}
+                  key={methodKey}
                   href={targetUrl}
                   className={`flex items-center gap-5 px-4 py-5 hover:bg-gray-50 ${
-                    idx < methods.length - 1 ? "border-b border-gray-100" : ""
+                    idx < paymentMethods.length - 1 ? "border-b border-gray-100" : ""
                   }`}
                 >
                   {/* Bank logo image */}
                   <div className="h-16 w-20 rounded-sm border border-gray-200 overflow-hidden bg-white flex items-center justify-center">
-                    {m.logo && !failedImages.has(m.key) ? (
-                      <Image
-                        src={m.logo}
-                        alt={`${m.label} logo`}
-                        width={72}
-                        height={56}
-                        className="object-contain"
+                    {methodLogo && !failedImages.has(methodKey) ? (
+                      <img
+                        src={methodLogo}
+                        alt={`${methodLabel} logo`}
+                        className="w-full h-full object-contain"
                         onError={() => {
-                          setFailedImages(prev => new Set([...prev, m.key]));
+                          setFailedImages(prev => new Set([...prev, methodKey]));
                         }}
                       />
                     ) : (
                       // Fallback text
                       <div className="h-full w-full flex items-center justify-center text-sm text-gray-600 bg-gray-50">
-                        {m.label.split(" ")[0].slice(0, 2)}
+                        {methodLabel.split(" ")[0].slice(0, 2)}
                       </div>
                     )}
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm text-gray-900">{m.label}</p>
-                    {m.hint && (
-                      <p className="text-xs text-gray-500">{m.hint}</p>
+                    <p className="text-sm text-gray-900">{methodLabel}</p>
+                    {m.description && (
+                      <p className="text-xs text-gray-500">{m.description}</p>
                     )}
                   </div>
                 </Link>

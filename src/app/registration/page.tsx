@@ -15,9 +15,12 @@ function RegistrationFeeContent() {
   const searchParams = useSearchParams();
   const [selectedBank, setSelectedBank] = useState("");
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
+  const [existingPaymentProofUrl, setExistingPaymentProofUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [registrationData, setRegistrationData] = useState<any>(null);
   const [dataLoading, setDataLoading] = useState(true);
+  const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasFetchedRef = useRef(false);
 
@@ -28,10 +31,59 @@ function RegistrationFeeContent() {
   useEffect(() => {
     const payment = searchParams.get("payment");
     const method = searchParams.get("method");
+    const methodId = searchParams.get("payment_method_id");
     if (payment && method) {
       setSelectedBank(method);
     }
+    if (methodId) {
+      setPaymentMethodId(methodId);
+    }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (registrationData) {
+      if (!selectedBank && registrationData.payment_method) {
+        setSelectedBank(registrationData.payment_method);
+      }
+      if (!paymentMethodId && registrationData.payment_method_id) {
+        setPaymentMethodId(registrationData.payment_method_id.toString());
+      }
+    }
+  }, [registrationData, selectedBank, paymentMethodId]);
+
+  useEffect(() => {
+    const fetchPaymentProof = async () => {
+      if (!studentId || !registrationData) return;
+
+      try {
+        const accessToken = await getOrFetchAccessToken();
+        const imageUrl = `${getApiUrl()}/api/eduhub/v1/document/${studentId}/payment_receipt`;
+        
+        const response = await fetch(imageUrl, {
+          method: 'GET',
+          headers: {
+            'access-token': accessToken
+          }
+        });
+
+        if (response.ok && response.status !== 204) {
+          const blob = await response.blob();
+          const objectUrl = URL.createObjectURL(blob);
+          setExistingPaymentProofUrl(objectUrl);
+        }
+      } catch (error) {
+      }
+    };
+
+    fetchPaymentProof();
+    
+    // Cleanup: revoke object URL when component unmounts
+    return () => {
+      if (existingPaymentProofUrl && existingPaymentProofUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(existingPaymentProofUrl);
+      }
+    };
+  }, [studentId, registrationData]);
 
   // Fetch registration data - Pattern dari summary page
   useEffect(() => {
@@ -72,7 +124,6 @@ function RegistrationFeeContent() {
         }
 
         const result = await response.json();
-        
 
         // Handle response structure dari summary pattern
         if (result.statusCode === 200 && result.data) {
@@ -97,7 +148,7 @@ function RegistrationFeeContent() {
     fetchData();
   }, [studentId, registrationData]);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -114,7 +165,83 @@ function RegistrationFeeContent() {
       return;
     }
 
-    setUploadedImage(file);
+    // Upload to API using /document PUT endpoint
+    try {
+      setIsUploading(true);
+      
+      // Convert file to base64
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = reader.result as string;
+          resolve(result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+      const accessToken = await getOrFetchAccessToken();
+      const response = await fetch(
+        `${getApiUrl()}/api/eduhub/v1/document?id=${encodeURIComponent(studentId)}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'access-token': accessToken
+          },
+          body: JSON.stringify({
+            payment_receipt: base64
+          }),
+          mode: 'cors'
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `Upload failed: ${response.status}`);
+      }
+
+      const result = await response.json();
+      
+      // Set file after successful upload
+      setUploadedImage(file);
+      
+      // Fetch new image as blob for display
+      try {
+        const imageUrl = `${getApiUrl()}/api/eduhub/v1/document/${studentId}/payment_receipt`;
+        const imgResponse = await fetch(imageUrl, {
+          method: 'GET',
+          headers: {
+            'access-token': accessToken
+          }
+        });
+        
+        if (imgResponse.ok) {
+          const blob = await imgResponse.blob();
+          // Revoke old object URL if exists
+          if (existingPaymentProofUrl && existingPaymentProofUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(existingPaymentProofUrl);
+          }
+          const objectUrl = URL.createObjectURL(blob);
+          setExistingPaymentProofUrl(objectUrl);
+        }
+      } catch (imgError) {
+      }
+      
+      alert('Payment proof uploaded successfully!');
+      
+    } catch (error) {
+      console.error('❌ Error uploading payment proof:', error);
+      alert(`Failed to upload payment proof: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      
+      // Reset file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const handleRemoveFile = () => {
@@ -172,8 +299,8 @@ function RegistrationFeeContent() {
   };
 
   const handleNext = () => {
-    // Validation
-    if (selectedBank === "Cash Payment at School" && !uploadedImage) {
+    // Validation - check for either existing payment proof or newly uploaded image
+    if (selectedBank === "Cash Payment at School" && !uploadedImage && !existingPaymentProofUrl) {
       alert("Please upload payment proof before proceeding");
       return;
     }
@@ -216,11 +343,18 @@ function RegistrationFeeContent() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <Link href="/" className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors" aria-label="Back">
+        <button 
+          onClick={() => {
+            const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
+            router.push(admissionId ? `/summary?id=${admissionId}` : '/summary');
+          }}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors" 
+          aria-label="Back"
+        >
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
             <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-        </Link>
+        </button>
         <h1 className="text-base font-medium text-gray-800">Registration Fee</h1>
       </header>
 
@@ -255,8 +389,8 @@ function RegistrationFeeContent() {
               <SummaryLine 
                 label="Payment Status" 
                 valueNode={
-                  <span className={registrationData?.payment_status === 'completed' ? 'text-green-600 font-medium' : 'text-rose-500 font-medium'}>
-                    {registrationData?.payment_status === 'completed' ? 'Complete' : 'Incomplete'}
+                  <span className={registrationData?.payment_status === 'complete' ? 'text-green-600 font-medium' : 'text-rose-500 font-medium'}>
+                    {registrationData?.payment_status === 'complete' ? 'Complete' : 'Incomplete'}
                   </span>
                 } 
               />
@@ -332,7 +466,25 @@ function RegistrationFeeContent() {
                   Upload bukti pembayaran cash ke sekolah (JPG, PNG, PDF max 5MB)
                 </p>
                 
-                {!uploadedImage ? (
+                {/* Show existing payment proof if available and no new upload */}
+                {existingPaymentProofUrl && !uploadedImage ? (
+                  <div className="mb-3 border border-gray-300 rounded-lg overflow-hidden">
+                    <div className="bg-gray-50 px-3 py-2 border-b border-gray-200">
+                      <p className="text-xs text-gray-600">Payment Proof:</p>
+                    </div>
+                    <div className="p-3 bg-gray-50">
+                      <img 
+                        src={existingPaymentProofUrl} 
+                        alt="Payment Proof" 
+                        className="w-full h-auto max-h-96 object-contain rounded-md bg-white"
+                        onError={(e) => {
+                          console.error('Failed to load payment proof image');
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : !uploadedImage ? (
                   <div 
                     className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors cursor-pointer"
                     onClick={() => fileInputRef.current?.click()}
@@ -357,17 +509,18 @@ function RegistrationFeeContent() {
                         e.stopPropagation();
                         fileInputRef.current?.click();
                       }}
-                      className="mt-3 px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 transition-colors"
+                      disabled={isUploading}
+                      className="mt-3 px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
-                      Choose File
+                      {isUploading ? 'Uploading...' : 'Choose File'}
                     </button>
                   </div>
-                ) : (
+                ) : uploadedImage ? (
                   <div className="border border-gray-300 rounded-lg p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">
                         <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                          {uploadedImage.type.startsWith('image/') ? (
+                          {uploadedImage?.type.startsWith('image/') ? (
                             <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
                               <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
                             </svg>
@@ -378,8 +531,8 @@ function RegistrationFeeContent() {
                           )}
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-gray-900">{uploadedImage.name}</p>
-                          <p className="text-xs text-gray-500">{(uploadedImage.size / 1024 / 1024).toFixed(2)} MB</p>
+                          <p className="text-sm font-medium text-gray-900">{uploadedImage?.name}</p>
+                          <p className="text-xs text-gray-500">{((uploadedImage?.size || 0) / 1024 / 1024).toFixed(2)} MB</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
@@ -398,7 +551,7 @@ function RegistrationFeeContent() {
                       </div>
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
             )}
 
@@ -430,10 +583,10 @@ function RegistrationFeeContent() {
               </button>
               <button
                 onClick={handleNext}
-                disabled={isLoading || (selectedBank === "Cash Payment at School" && !uploadedImage)}
+                disabled={isLoading || isUploading || (selectedBank === "Cash Payment at School" && !uploadedImage && !existingPaymentProofUrl)}
                 className="inline-flex px-5 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {isLoading ? "Loading..." : "Next"}
+                {isLoading ? "Loading..." : isUploading ? "Uploading..." : "Next"}
               </button>
             </div>
           </div>
