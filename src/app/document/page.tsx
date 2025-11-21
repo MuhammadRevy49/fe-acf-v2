@@ -446,7 +446,8 @@ function DocumentPageContent() {
       if (isEditMode) {
         // Don't throw error, just skip update
         if (shouldRedirect) {
-          router.push(`/summary?id=${studentId}`);
+          // Follow post-registration flow: document → emergency
+          router.push(`/emergency?edit=true&id=${studentId}`);
         }
         return;
       }
@@ -477,7 +478,7 @@ function DocumentPageContent() {
 
     // Redirect if needed
     if (shouldRedirect) {
-      router.push(`/summary?id=${studentId}`);
+      router.push(`/emergency?edit=true&id=${studentId}`);
     }
   };
 
@@ -715,9 +716,8 @@ function DocumentPageContent() {
           Date.now().toString()
         );
 
-        // ✅ FIXED: Navigate to summary page WITH student ID parameter
-        // Ini penting agar Summary page bisa fetch data lengkap dari API
-        router.push(`/summary?id=${currentId}`);
+        // Navigate to emergency page in post-registration flow
+        router.push(`/emergency?edit=true&id=${currentId}`);
       }
     } catch (error) {
       console.error("❌ Error in document form submission:", error);
@@ -1129,15 +1129,11 @@ function DocumentPageContent() {
                     type="button"
                     onClick={handleSave}
                     disabled={loading.submitting}
-                    className={`flex-1 inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                      !loading.submitting
-                        ? "bg-green-600 text-white hover:bg-green-700"
-                        : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                    }`}
+                    className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading.submitting ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-800 mr-2"></div>
                         Saving...
                       </>
                     ) : (
@@ -1149,20 +1145,14 @@ function DocumentPageContent() {
                 <button
                   type="button"
                   onClick={handleSaveAndNext}
-                  disabled={loading.submitting}
-                  className={`flex-1 inline-flex px-6 h-9 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                    !loading.submitting && (isEditMode || isAgreed)
-                      ? "bg-blue-600 text-white hover:bg-blue-700"
-                      : "bg-gray-300 text-gray-500 cursor-not-allowed"
-                  }`}
+                  disabled={loading.submitting || (!isEditMode && !isAgreed)}
+                  className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading.submitting ? (
                     <>
                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      {isEditMode ? "Updating..." : "Saving..."}
+                      Saving...
                     </>
-                  ) : isEditMode ? (
-                    "Update & Back to Summary"
                   ) : (
                     "Save & Next"
                   )}

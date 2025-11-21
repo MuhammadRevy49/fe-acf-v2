@@ -5,7 +5,7 @@ import Modal from '@/components/Modal';
 import { useModal } from '@/hooks/useModal';
 import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
-import { getApiUrl, getSsoToken } from '@/utils/api-config';
+import { getApiUrl, getOrFetchAccessToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
 
 // Component that uses useSearchParams
@@ -30,36 +30,81 @@ function EmergencyPageContent() {
     // Check for edit mode and load data
     useEffect(() => {
         const editMode = searchParams.get('edit');
-        const section = searchParams.get('section');
+        const studentId = searchParams.get('id');
         
         if (editMode === 'true') {
             setIsEditMode(true);
             
-            // Load edit data from localStorage
-            const storedEditData = localStorage.getItem('editStudentData');
-            const storedTimestamp = localStorage.getItem('editStudentDataTimestamp');
-            
-            if (storedEditData && storedTimestamp) {
-                const timestamp = parseInt(storedTimestamp);
-                const now = Date.now();
-                // Use data if it's less than 10 minutes old
-                if (now - timestamp < 10 * 60 * 1000) {
+            // Fetch data from API if studentId is available
+            if (studentId) {
+                const fetchData = async () => {
                     try {
-                        const parsedData = JSON.parse(storedEditData);
-                        setEditData(parsedData);
+                        // Get access token using cached token helper
+                        const accessToken = await getOrFetchAccessToken();
+
+                        // Fetch student data
+                        const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'access-token': accessToken
+                            },
+                            mode: 'cors'
+                        });
+
+                        if (!response.ok) {
+                            throw new Error('Failed to fetch student data');
+                        }
+
+                        const result = await response.json();
+                        const studentData = result.statusCode === 200 ? result.data : (result.data || result);
                         
-                        // Pre-fill form with static data
-                        if (parsedData.emergency_contact) {
-                            setEmergencyName(parsedData.emergency_contact);
+                        setEditData(studentData);
+                        
+                        // Pre-fill form with data from API
+                        if (studentData.emergency_contact) {
+                            setEmergencyName(studentData.emergency_contact);
                         }
-                        if (parsedData.emergency_phone) {
-                            setNumeric(parsedData.emergency_phone);
+                        if (studentData.emergency_phone) {
+                            setNumeric(studentData.emergency_phone);
                         }
-                        if (parsedData.emergency_relationship) {
-                            setEmergencyRelationship(parsedData.emergency_relationship);
+                        if (studentData.emergency_relationship) {
+                            setEmergencyRelationship(studentData.emergency_relationship);
                         }
                     } catch (error) {
-                        console.error('❌ Error parsing edit data:', error);
+                        console.error('❌ Error fetching emergency data:', error);
+                    }
+                };
+
+                fetchData();
+            } else {
+                // Fallback: Load edit data from localStorage if no studentId
+                const storedEditData = localStorage.getItem('editStudentData');
+                const storedTimestamp = localStorage.getItem('editStudentDataTimestamp');
+                
+                if (storedEditData && storedTimestamp) {
+                    const timestamp = parseInt(storedTimestamp);
+                    const now = Date.now();
+                    // Use data if it's less than 10 minutes old
+                    if (now - timestamp < 10 * 60 * 1000) {
+                        try {
+                            const parsedData = JSON.parse(storedEditData);
+                            setEditData(parsedData);
+                            
+                            // Pre-fill form with static data
+                            if (parsedData.emergency_contact) {
+                                setEmergencyName(parsedData.emergency_contact);
+                            }
+                            if (parsedData.emergency_phone) {
+                                setNumeric(parsedData.emergency_phone);
+                            }
+                            if (parsedData.emergency_relationship) {
+                                setEmergencyRelationship(parsedData.emergency_relationship);
+                            }
+                        } catch (error) {
+                            console.error('❌ Error parsing edit data:', error);
+                        }
                     }
                 }
             }
@@ -83,43 +128,8 @@ function EmergencyPageContent() {
                 // In edit mode, update the data to database and go back to summary
                 
                 try {
-                    // Get SSO session first
-                    const sessionResponse = await fetch('/api/auth/me');
-                    if (!sessionResponse.ok) {
-                        throw new Error('Failed to get SSO session');
-                    }
-                    
-                    const sessionData = await sessionResponse.json();
-                    const userEmail = sessionData.user?.email;
-                    
-                    if (!userEmail) {
-                        throw new Error('No email found in SSO session');
-                    }
-
-                    // Get auth token
-                    const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            email: userEmail,
-                            token: getSsoToken()
-                        }),
-                        mode: 'cors'
-                    });
-                    
-                    if (!authResponse.ok) {
-                        throw new Error(`Auth failed: ${authResponse.status}`);
-                    }
-                    
-                    const authData = await authResponse.json();
-                    const accessToken = authData.data?.token || authData.token;
-                    
-                    if (!accessToken) {
-                        throw new Error('No access token found');
-                    }
+                    // Get access token using cached token helper
+                    const accessToken = await getOrFetchAccessToken();
 
                     // Get student ID from editData or URL params as fallback
                     const studentId = editData?.id || searchParams.get('id') || searchParams.get('id');
@@ -180,14 +190,20 @@ function EmergencyPageContent() {
                     showSuccess('Success', 'Emergency data updated successfully!');
                     
                     // Navigate back to summary
-                    router.push(`/summary?id=${studentId}`);
+                    router.push(`/other?edit=true&id=${studentId}`);
                     
                 } catch (error) {
                     showError('Error', `Failed to update emergency data: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
                 
             } else {
-                // In create mode, save data and go to next page                
+                // In post-registration mode, save data and go to next page
+                const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
+                
+                if (!admissionId) {
+                    throw new Error('No admission ID found');
+                }
+                
                 const existingData = localStorage.getItem('latestStudentData');
                 const parsedExisting = existingData ? JSON.parse(existingData) : {};
                 
@@ -203,8 +219,8 @@ function EmergencyPageContent() {
                 localStorage.setItem('latestStudentData', JSON.stringify(createdData));
                 localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
                 
-                // Navigate to next page
-                router.push('/document');
+                // Navigate to next page in post-registration flow
+                router.push(`/other?edit=true&id=${admissionId}`);
             }
         } catch (error) {
             console.error('❌ Error in emergency form submission:', error);
@@ -327,7 +343,43 @@ function EmergencyPageContent() {
 
                                 <button
                                     type="button"
-                                    onClick={() => router.push(isEditMode ? `/summary?id=${editData?.id || searchParams.get('id')}` : '/parents')}
+                                    onClick={async () => {
+                                        try {
+                                            const accessToken = await getOrFetchAccessToken();
+                                            const studentId = editData?.id || searchParams.get('id');
+                                            
+                                            if (!studentId) {
+                                                showError('Error', 'No student ID found');
+                                                return;
+                                            }
+                                            
+                                            const updateData = {
+                                                id: studentId,
+                                                emergency_contact: emergencyName,
+                                                emergency_phone: numeric,
+                                                emergency_relationship: emergencyRelationship
+                                            };
+                                            
+                                            const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+                                                method: 'PUT',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    'Accept': 'application/json',
+                                                    'access-token': accessToken
+                                                },
+                                                body: JSON.stringify(updateData),
+                                                mode: 'cors'
+                                            });
+                                            
+                                            if (!response.ok) {
+                                                throw new Error(`Update failed: ${response.status}`);
+                                            }
+                                            
+                                            showSuccess('Success', 'Emergency data saved successfully!');
+                                        } catch (error) {
+                                            showError('Error', `Failed to save: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                                        }
+                                    }}
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                                 >
                                     Save
@@ -337,7 +389,7 @@ function EmergencyPageContent() {
                                     type="submit"
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
                                 >
-                                    {isEditMode ? 'Save & Back to Summary' : 'Save & Next'}
+                                    Save & Next
                                 </button>
                             </div>
                         </form>

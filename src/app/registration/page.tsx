@@ -38,7 +38,40 @@ function RegistrationFeeContent() {
     if (methodId) {
       setPaymentMethodId(methodId);
     }
-  }, [searchParams]);
+
+    // Save payment method to API when user selects from bank page
+    if (methodId && studentId && method) {
+      const savePaymentMethod = async () => {
+        try {
+          const accessToken = await getOrFetchAccessToken();
+          const response = await fetch(
+            `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`,
+            {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': accessToken
+              },
+              body: JSON.stringify({
+                payment_method_id: parseInt(methodId),
+                payment_method: method
+              }),
+              mode: 'cors'
+            }
+          );
+
+          if (response.ok) {
+            console.log('✅ Payment method saved successfully');
+          }
+        } catch (error) {
+          console.error('❌ Error saving payment method:', error);
+        }
+      };
+
+      savePaymentMethod();
+    }
+  }, [searchParams, studentId]);
 
   useEffect(() => {
     if (registrationData) {
@@ -586,7 +619,7 @@ function RegistrationFeeContent() {
                 disabled={isLoading || isUploading || (selectedBank === "Cash Payment at School" && !uploadedImage && !existingPaymentProofUrl)}
                 className="inline-flex px-5 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {isLoading ? "Loading..." : isUploading ? "Uploading..." : "Next"}
+                {isLoading ? "Loading..." : isUploading ? "Uploading..." : "Save & Next"}
               </button>
             </div>
           </div>

@@ -228,6 +228,7 @@ function SummaryPageContent() {
       'document': '/document',
       'emergency': '/emergency',
       'registration': '/registration',
+      'other': '/other',
     };
     
     const targetPage = sectionToPageMap[section] || '/student';
@@ -468,6 +469,15 @@ function SummaryPageContent() {
       fetchStudentData(true); 
     }
   }, [studentId, studentData?.id, fetchStudentData]);
+
+  // Force refresh when returning from edit mode
+  useEffect(() => {
+    const editParam = searchParams.get('edit');
+    if (editParam === 'true' && studentId && hasInitialFetchRef.current) {
+      console.log('🔄 Returning from edit mode, refreshing data from API...');
+      fetchStudentData(true);
+    }
+  }, [searchParams, studentId, fetchStudentData]);
   const documentImageUrlsRef = useRef<string[]>([]);
   
   useEffect(() => {
@@ -613,7 +623,7 @@ function SummaryPageContent() {
                   actionLabel="Edit"
                   onEdit={() => handleEdit('candidate')}
                 >
-                  <SummaryRow label="Full Name" value={studentData.fullname || studentData.student_name || "Not specified"} />
+                  <SummaryRow label="Full Name" value={studentData.student_name || studentData.fullname || "Not specified"} />
                   <SummaryRow label="Email" value={studentData.email || "Not specified"} />
                   <SummaryRow label="Phone" value={studentData.phone || studentData.whatsapp || "Not specified"} />
                   <SummaryRow label="Information Source" value={studentData.info || "Not specified"} />
@@ -804,6 +814,21 @@ function SummaryPageContent() {
               />
             </SummarySection>
 
+            <SummarySection 
+              title="Other Information" 
+              actionLabel="Edit"
+              onEdit={() => handleEdit('other')}
+            >
+              <SummaryRow 
+                label="Medical Conditions" 
+                value={studentData.medical_conditions || "None"} 
+              />
+              <SummaryRow 
+                label="Allergy Details" 
+                value={studentData.allergy_details || "None"} 
+              />
+            </SummarySection>
+
                 {/* Footer actions - only show in create mode */}
                 {!isEditMode && (
                   <div className="pt-2 flex items-center gap-3">
@@ -819,10 +844,10 @@ function SummaryPageContent() {
                     {/* Only show Next button if payment status is incomplete */}
                     {studentData?.payment_status !== 'complete' && (
                       <Link
-                        href={`/registration?id=${studentData?.id || ''}`}
+                        href={`/registration?edit=true&section=registration&id=${studentData?.id || ''}`}
                         className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700"
                       >
-                        Next
+                        Save & Next
                       </Link>
                     )}
                   </div>

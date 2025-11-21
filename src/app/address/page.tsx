@@ -1042,7 +1042,7 @@ function AddressPageContent() {
                                             {isEditMode ? 'Updating...' : 'Saving...'}
                                         </>
                                     ) : (
-                                        isEditMode ? 'Save & Back to Summary' : 'Save & Next'
+                                        'Save & Next'
                                     )}
                                 </button>
                             </div>
