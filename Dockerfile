@@ -4,13 +4,11 @@ FROM node:20-alpine3.21 AS builder
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci
+RUN npm install
 
 # ARG untuk variabel build-time (client-side)
-# ARG NEXT_PUBLIC_API_URL
-# ARG NEXT_PUBLIC_API_URL_OREN
-# ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-# ENV NEXT_PUBLIC_API_URL_OREN=$NEXT_PUBLIC_API_URL_OREN
+ARG NEXT_PUBLIC_API_HOST
+ENV NEXT_PUBLIC_API_HOST=$NEXT_PUBLIC_API_HOST
 
 COPY . .
 RUN npm run build:standalone
