@@ -6,11 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "build:standalone": "next build && node scripts/post-build.js",
-    "start": "next start",
-    "start:standalone": "node .next/standalone/server.js",
-    "main": "node main.js"
+    "start": "next start"
   },
-  
   "dependencies": {
     "next": "^15.5.2",
     "next-auth": "^4.24.10",
