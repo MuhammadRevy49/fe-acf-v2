@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
+    "build:standalone": "next build && node scripts/post-build.js",
     "start": "next start",
     "lint": "next lint"
   },
@@ -25,4 +26,3 @@
     "@eslint/eslintrc": "^3"
   }
 }
-
