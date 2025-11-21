@@ -355,7 +355,9 @@ function RegistrationFeeContent() {
             <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-        <h1 className="text-base font-medium text-gray-800">Registration Fee</h1>
+        <h1 className="text-base font-medium text-gray-800">
+          Registration Fee
+        </h1>
       </header>
 
       <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
@@ -399,7 +401,9 @@ function RegistrationFeeContent() {
             {/* Important Information */}
             <div className="rounded-md border border-amber-300 bg-amber-50">
               <div className="px-4 py-2 border-b border-amber-200">
-                <p className="text-[13px] font-semibold text-amber-700">Important Information</p>
+                <p className="text-[13px] font-semibold text-amber-700">
+                  Important Information
+                </p>
               </div>
               <div className="px-4 py-3 text-[12px] leading-relaxed text-amber-800">
                 <p>
@@ -423,8 +427,10 @@ function RegistrationFeeContent() {
               <label className="block text-sm font-medium text-gray-800">
                 Payment Method
               </label>
-              <p className="text-[11px] text-gray-500 mt-0.5">Metode Pembayaran</p>
-              
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                Metode Pembayaran
+              </p>
+
               {selectedBank ? (
                 // Show selected bank
                 <div className="mt-2 p-3 border border-gray-300 rounded-md bg-gray-50">
@@ -448,8 +454,19 @@ function RegistrationFeeContent() {
                     Choose payment method
                   </button>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
-                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      className="h-4 w-4"
+                    >
+                      <path
+                        d="M6 9l6 6 6-6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
                     </svg>
                   </span>
                 </div>
@@ -497,11 +514,25 @@ function RegistrationFeeContent() {
                       className="hidden"
                     />
                     <div className="flex flex-col items-center">
-                      <svg className="w-8 h-8 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                      <svg
+                        className="w-8 h-8 text-gray-400 mb-2"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                        />
                       </svg>
-                      <p className="text-sm text-gray-600 mb-1">Click to upload or drag and drop</p>
-                      <p className="text-xs text-gray-400">JPG, PNG or PDF (max 5MB)</p>
+                      <p className="text-sm text-gray-600 mb-1">
+                        Click to upload or drag and drop
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        JPG, PNG or PDF (max 5MB)
+                      </p>
                     </div>
                     <button
                       type="button"
@@ -544,8 +575,16 @@ function RegistrationFeeContent() {
                           className="text-red-600 hover:text-red-700 transition-colors p-1"
                           title="Remove file"
                         >
-                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                          <svg
+                            className="w-4 h-4"
+                            fill="currentColor"
+                            viewBox="0 0 20 20"
+                          >
+                            <path
+                              fillRule="evenodd"
+                              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                              clipRule="evenodd"
+                            />
                           </svg>
                         </button>
                       </div>
@@ -625,5 +664,19 @@ function SummaryLine({
       <span className="text-gray-700">{label}</span>
       <span className="text-gray-900">{valueNode ?? value}</span>
     </div>
+  );
+}
+
+export default function RegistrationFeePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          Loading...
+        </div>
+      }
+    >
+      <RegistrationFeePageContent />
+    </Suspense>
   );
 }

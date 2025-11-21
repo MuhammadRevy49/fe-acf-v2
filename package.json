@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build && cp .next/standalone/server.js main.js",
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "build:standalone": "next build && node scripts/post-build.js",
     "start": "next start",
     "start:standalone": "node .next/standalone/server.js",
     "main": "node main.js"
