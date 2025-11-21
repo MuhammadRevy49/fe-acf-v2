@@ -526,8 +526,8 @@ function ParentsPageContent() {
           localStorage.setItem('latestStudentData', JSON.stringify(createData));
           localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
           
-          // Navigate to next page
-          router.push('/document');
+          // Navigate to summary page (end of registration mode)
+          router.push(`/summary?id=${currentId}`);
           
         } catch (error) {
           showError('Error', `Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -1074,7 +1074,7 @@ function ParentsPageContent() {
                       {isEditMode ? 'Updating...' : 'Saving...'}
                     </>
                   ) : (
-                    isEditMode ? 'Save & Back to Summary' : 'Save & Next'
+                    'Save & Next'
                   )}
                 </button>
               </div>

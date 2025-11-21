@@ -1,22 +1,26 @@
 // Explicit previous-route map so Back works even if history is empty
 
-// NEW STUDENT FLOW (sequential, no ?id parameter)
+// NEW STUDENT FLOW (registration mode: student → candidate → address → parents → summary)
 const NEW_STUDENT_FLOW: Record<string, string> = {
   "/student": "/selection",
   "/candidate": "/student",
   "/address": "/candidate",
   "/parents": "/address",
   "/summary": "/parents",
-  "/document": "/summary",
-  "/emergency": "/document",
-  "/other": "/emergency",
-  "/registration": "/other",
-  "/bank": "/registration",
   "/selection": "/home",
 };
 
-// EDIT EXISTING STUDENT FLOW (with ?id parameter, always back to summary)
-const EDIT_STUDENT_FLOW: Record<string, string> = {
+// POST-REGISTRATION FLOW (dari summary: registration → document → emergency → other)
+const POST_REGISTRATION_FLOW: Record<string, string> = {
+  "/registration": "/summary",
+  "/bank": "/summary",
+  "/document": "/registration",
+  "/emergency": "/document",
+  "/other": "/emergency",
+};
+
+// EDIT MODE FLOW (with ?edit=true parameter, always back to summary)
+const EDIT_MODE_FLOW: Record<string, string> = {
   "/student": "/summary",
   "/candidate": "/summary",
   "/address": "/summary",
@@ -27,7 +31,7 @@ const EDIT_STUDENT_FLOW: Record<string, string> = {
   "/registration": "/summary",
   "/bank": "/summary",
   "/selection": "/home",
-  "/summary": "/selection", // From summary, back to selection to choose another student
+  "/summary": "/selection",
 };
 
 export function normalizePath(path: string): string {
@@ -45,24 +49,39 @@ export function normalizePath(path: string): string {
 export function getPreviousPath(currentPath: string): string | null {
   const normalized = normalizePath(currentPath);
   
-  // Check if this is edit mode (has ?id= or ?edit=true or &id= or &edit=true)
-  const hasIdParam = currentPath.includes('?id=') || currentPath.includes('&id=');
+  // Check if this is edit mode (has ?edit=true or &edit=true)
   const hasEditParam = currentPath.includes('?edit=') || currentPath.includes('&edit=');
-  const isEditMode = hasIdParam || hasEditParam;
   
-  // Use appropriate flow map
-  const flowMap = isEditMode ? EDIT_STUDENT_FLOW : NEW_STUDENT_FLOW;
+  // Extract ID if exists
+  const idMatch = currentPath.match(/[?&]id=([^&]+)/);
+  const studentId = idMatch ? idMatch[1] : null;
   
-  if (flowMap[normalized]) {
-    // If editing and going back to summary, preserve the id parameter
-    if (isEditMode && flowMap[normalized] === '/summary') {
-      // Try to extract id from URL
-      const idMatch = currentPath.match(/[?&]id=([^&]+)/);
-      if (idMatch) {
-        return `/summary?id=${idMatch[1]}`;
+  // Edit mode: always back to summary with id
+  if (hasEditParam) {
+    if (EDIT_MODE_FLOW[normalized]) {
+      const prevPath = EDIT_MODE_FLOW[normalized];
+      if (prevPath === '/summary' && studentId) {
+        return `/summary?id=${studentId}`;
       }
+      return prevPath;
     }
-    return flowMap[normalized];
+  }
+  
+  // Summary page with ID (after registration): back to selection
+  if (normalized === '/summary' && studentId && !hasEditParam) {
+    return '/selection';
+  }
+  
+  // Post-registration flow (has studentId but not edit mode)
+  if (studentId && POST_REGISTRATION_FLOW[normalized]) {
+    const prevPath = POST_REGISTRATION_FLOW[normalized];
+    // Always preserve id in post-registration flow
+    return prevPath === '/summary' ? `/summary?id=${studentId}` : `${prevPath}?id=${studentId}`;
+  }
+  
+  // Registration mode (no id)
+  if (NEW_STUDENT_FLOW[normalized]) {
+    return NEW_STUDENT_FLOW[normalized];
   }
   
   return "/selection"; // safe fallback
@@ -72,36 +91,46 @@ export function getNextPath(currentPath: string): string | null {
   const normalized = normalizePath(currentPath);
   
   // Check if this is edit mode
-  const hasIdParam = currentPath.includes('?id=') || currentPath.includes('&id=');
   const hasEditParam = currentPath.includes('?edit=') || currentPath.includes('&edit=');
-  const isEditMode = hasIdParam || hasEditParam;
   
   // Extract ID if exists
   const idMatch = currentPath.match(/[?&]id=([^&]+)/);
   const studentId = idMatch ? idMatch[1] : null;
   
-  // In edit mode, always return to summary
-  if (isEditMode) {
-    return studentId ? `/summary?id=${studentId}` : '/summary';
+  // Registration mode (no id, no edit): student → candidate → address → parents → summary
+  if (!studentId && !hasEditParam) {
+    const nextPageMap: Record<string, string> = {
+      "/selection": "/student",
+      "/student": "/candidate",
+      "/candidate": "/address",
+      "/address": "/parents",
+      "/parents": "/summary",
+    };
+    return nextPageMap[normalized] || "/summary";
   }
   
-  // For new student flow, find next page
-  // Reverse the flow map to get next path
-  const nextPageMap: Record<string, string> = {
-    "/selection": "/student",
-    "/student": "/candidate",
-    "/candidate": "/address",
-    "/address": "/parents",
-    "/parents": "/summary",
-    "/summary": "/document",
+  // Post-registration flow (from summary or with edit=true): summary → registration → document → emergency → other
+  // Next button checks current page to determine next path
+  const postRegNextMap: Record<string, string> = {
+    "/summary": "/registration",
+    "/registration": "/document",
+    "/bank": "/document",
     "/document": "/emergency",
     "/emergency": "/other",
-    "/other": "/registration",
-    "/registration": "/summary", // After registration, go to summary
-    "/bank": "/registration",
+    "/other": "/summary",
   };
   
-  return nextPageMap[normalized] || "/summary";
+  if (postRegNextMap[normalized]) {
+    const nextPath = postRegNextMap[normalized];
+    // Add section parameter only for registration page
+    if (nextPath === '/registration') {
+      return studentId ? `${nextPath}?edit=true&section=registration&id=${studentId}` : `${nextPath}?edit=true&section=registration`;
+    }
+    // For other pages, just add edit=true
+    return studentId ? `${nextPath}?edit=true&id=${studentId}` : `${nextPath}?edit=true`;
+  }
+  
+  return studentId ? `/summary?id=${studentId}` : "/summary";
 }
 
 

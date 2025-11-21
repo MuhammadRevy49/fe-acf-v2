@@ -1,13 +1,110 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState, Suspense, useEffect } from "react";
 import Link from "next/link";
 import FlowBackButton from '@/components/FlowBackButton';
+import { getApiUrl, getOrFetchAccessToken } from '@/utils/api-config';
 
-export default function AddressPage() {
+function OtherPageContent() {
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [hasAttendedSchool, setHasAttendedSchool] = useState<"yes" | "no">("no");
+    const [medicalConditions, setMedicalConditions] = useState("");
+    const [allergyDetails, setAllergyDetails] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
+    
+    const studentId = searchParams.get('id');
+    const isEditMode = searchParams.get('edit') === 'true';
+
+    // Load existing data if in edit mode
+    useEffect(() => {
+        if (!studentId || !isEditMode) return;
+
+        const loadData = async () => {
+            try {
+                setLoading(true);
+                
+                // Get access token using cached token helper
+                const accessToken = await getOrFetchAccessToken();
+                const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'access-token': accessToken
+                    },
+                    mode: 'cors'
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.statusCode === 200 && result.data) {
+                        setMedicalConditions(result.data.medical_conditions || '');
+                        setAllergyDetails(result.data.allergy_details || '');
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading data:', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadData();
+    }, [studentId, isEditMode]);
+
+    const handleSave = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+        e.preventDefault();
+        
+        if (!studentId) {
+            alert('No student ID found');
+            return;
+        }
+
+        try {
+            setSaving(true);
+            
+            // Get access token using cached token helper
+            const accessToken = await getOrFetchAccessToken();
+            
+            const updateData = {
+                medical_conditions: medicalConditions,
+                allergy_details: allergyDetails
+            };
+
+            console.log('📤 Sending update to API:', { studentId, updateData });
+            
+            const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'access-token': accessToken
+                },
+                body: JSON.stringify(updateData),
+                mode: 'cors'
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('❌ API Error Response:', { status: response.status, body: errorText });
+                throw new Error(`Failed to save data: ${response.status} - ${errorText}`);
+            }
+
+            const result = await response.json();
+            console.log('✅ Save successful:', result);
+
+            // Navigate back to summary
+            router.push(`/summary?id=${studentId}`);
+        } catch (error: any) {
+            console.error('❌ Error saving data:', error);
+            alert(`Failed to save data: ${error.message || 'Please try again.'}`);
+
+        } finally {
+            setSaving(false);
+        }
+    };
 
     return (
         <div className="min-h-screen flex flex-col bg-white">
@@ -34,7 +131,10 @@ export default function AddressPage() {
                                 <textarea
                                     rows={4}
                                     placeholder="Masukan kondisi medis"
-                                    className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                                    value={medicalConditions}
+                                    onChange={(e) => setMedicalConditions(e.target.value)}
+                                    disabled={loading || saving}
+                                    className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-50"
                                 />
                             </div>
 
@@ -45,7 +145,10 @@ export default function AddressPage() {
                                 <textarea
                                     rows={4}
                                     placeholder="Masukan detail alergi"
-                                    className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                                    value={allergyDetails}
+                                    onChange={(e) => setAllergyDetails(e.target.value)}
+                                    disabled={loading || saving}
+                                    className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-50"
                                 />
                             </div>
 
@@ -86,10 +189,11 @@ export default function AddressPage() {
                                 <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
 
                                 <Link
-                                    href="/summary"
-                                    className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
+                                    href="#"
+                                    onClick={handleSave}
+                                    className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
                                 >
-                                    Save
+                                    {saving ? 'Saving...' : 'Save'}
                                 </Link>
 
                             </div>
@@ -100,5 +204,17 @@ export default function AddressPage() {
                 <div className="hidden md:block bg-[#F4F6FA]" />
             </main>
         </div>
+    );
+}
+
+export default function OtherPage() {
+    return (
+        <Suspense fallback={
+            <div className="min-h-screen flex items-center justify-center bg-white">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+        }>
+            <OtherPageContent />
+        </Suspense>
     );
 }

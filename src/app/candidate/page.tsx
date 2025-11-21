@@ -426,7 +426,8 @@ function CandidatePageContent() {
           }
 
 
-          // Prepare complete data for API update
+          // Prepare data for API update - only send candidate-specific fields
+          // Don't send student_name as it should only be updated from student page
           const updateData = {
             id: currentId,
             student_name: formData.fullName || '',
@@ -439,8 +440,6 @@ function CandidatePageContent() {
             special_needs_details: formData.specialNeeds === 'yes' ? formData.specialNeedsDetails : null,
             top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
             previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
-            email: userEmail,
-            agree: true
           };
 
           
@@ -954,7 +953,7 @@ function CandidatePageContent() {
                       {isEditMode ? 'Updating...' : 'Creating...'}
                     </>
                   ) : (
-                    isEditMode ? 'Update & Back to Summary' : 'Save & Next'
+                    'Save & Next'
                   )}
                 </button>
               </div>
