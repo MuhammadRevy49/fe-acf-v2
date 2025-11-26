@@ -355,18 +355,12 @@ function RegistrationFeeContent() {
 
           if (!response.ok) {
             console.error('❌ Failed to save payment method:', response.status);
-          } else {
-            await new Promise(resolve => setTimeout(resolve, 300));
           }
         } catch (error) {
           console.error('❌ Error saving payment method:', error);
         }
       }
       
-      // Add small delay to ensure all uploads are completed
-      await new Promise(resolve => setTimeout(resolve, 200));
-      
-      // Use flow system untuk determine next page
       const currentFullPath = `${pathname}${window.location.search}`;
       const nextPath = getNextPath(currentFullPath);
       
