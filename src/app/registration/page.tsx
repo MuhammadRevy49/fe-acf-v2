@@ -298,7 +298,7 @@ function RegistrationFeeContent() {
     }
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     // Validation - check for either existing payment proof or newly uploaded image
     if (selectedBank === "Cash Payment at School" && !uploadedImage && !existingPaymentProofUrl) {
       alert("Please upload payment proof before proceeding");
@@ -307,16 +307,53 @@ function RegistrationFeeContent() {
     
     setIsLoading(true);
     
-    // Use flow system untuk determine next page
-    const currentFullPath = `${pathname}${window.location.search}`;
-    const nextPath = getNextPath(currentFullPath);
-    
-    if (nextPath) {
-      router.push(nextPath);
-    } else {
-      // Fallback ke summary
-      const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
-      router.push(admissionId ? `/summary?id=${admissionId}` : '/summary');
+    try {
+      // Save payment_method_id to database before proceeding
+      if (paymentMethodId && studentId) {
+        try {
+          const accessToken = await getOrFetchAccessToken();
+          const response = await fetch(
+            `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`,
+            {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': accessToken
+              },
+              body: JSON.stringify({
+                payment_method_id: parseInt(paymentMethodId)
+              }),
+              mode: 'cors'
+            }
+          );
+
+          if (!response.ok) {
+            console.error('❌ Failed to save payment method:', response.status);
+          } else {
+            await new Promise(resolve => setTimeout(resolve, 300));
+          }
+        } catch (error) {
+          console.error('❌ Error saving payment method:', error);
+        }
+      }
+      
+      // Add small delay to ensure all uploads are completed
+      await new Promise(resolve => setTimeout(resolve, 200));
+      
+      // Use flow system untuk determine next page
+      const currentFullPath = `${pathname}${window.location.search}`;
+      const nextPath = getNextPath(currentFullPath);
+      
+      if (nextPath) {
+        router.push(nextPath);
+      } else {
+        // Fallback ke summary
+        const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
+        router.push(admissionId ? `/summary?id=${admissionId}` : '/summary');
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 

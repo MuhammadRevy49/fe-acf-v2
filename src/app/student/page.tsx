@@ -658,7 +658,7 @@ function StudentPageContent() {
         formData.informationSourceId &&
         formData.informationSourceId.trim() !== ""
       ) {
-        submitData.info_id = formData.informationSourceId;
+        submitData.info_id = parseInt(formData.informationSourceId);
       } else {
         // Add default info_id if not provided
         submitData.info_id = 1;
@@ -666,7 +666,10 @@ function StudentPageContent() {
 
       // Only add academic_year_id if it has a valid value
       if (formData.academicYearId && formData.academicYearId.trim() !== "") {
-        submitData.academic_year_id = formData.academicYearId;
+        submitData.academic_year_id = parseInt(formData.academicYearId);
+        console.log('✅ Academic Year ID added to submitData:', submitData.academic_year_id);
+      } else {
+        console.warn('⚠️ Academic Year ID is missing or empty:', formData.academicYearId);
       }
 
       // Validate required fields based on mode
@@ -752,8 +755,8 @@ function StudentPageContent() {
           // Prepare data for API update - only send fields that have values
           const updateData: any = {
             fullname: formData.registeredBy || editData?.fullname || "Unknown",
-            student_name:
-              formData.registeredBy || editData?.student_name || "Unknown",
+            // Don't overwrite student_name with registeredBy - keep original student_name
+            student_name: editData?.student_name || "Unknown",
             email: formData.email || editData?.email || "unknown@email.com",
             phone: formData.whatsapp || editData?.phone || "0000000000",
             message: formData.message || editData?.message || "No message",
@@ -803,8 +806,9 @@ function StudentPageContent() {
           }
 
           // Add academic_year_id if available
-          if (formData.academicYearId) {
-            updateData.academic_year_id = formData.academicYearId;
+          if (formData.academicYearId && formData.academicYearId.trim() !== "") {
+            updateData.academic_year_id = parseInt(formData.academicYearId);
+            console.log('✅ Academic Year ID in edit mode:', updateData.academic_year_id);
           } else if (editData?.academic_year_id) {
             updateData.academic_year_id = editData.academic_year_id;
           }
@@ -844,8 +848,6 @@ function StudentPageContent() {
 
           const result = await response.json();
 
-          // Show success message
-          alert("Student data updated successfully!");
 
           // Navigate back to summary with timestamp to force refresh
           router.push(`/summary?id=${currentId}&refresh=${Date.now()}`);
@@ -872,12 +874,51 @@ function StudentPageContent() {
             }\nFee: Rp ${result.data.fee.toLocaleString()}\n\nData has been saved to the server.`
           );
 
+          // Update academic_year_id via PUT request
+          if (formData.academicYearId && formData.academicYearId.trim() !== "") {
+            try {
+              const sessionResponse = await fetch("/api/auth/me");
+              if (sessionResponse.ok) {
+                const sessionData = await sessionResponse.json();
+                const userEmail = sessionData.user?.email;
+                if (userEmail) {
+                  const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Accept: "application/json" },
+                    body: JSON.stringify({ email: userEmail, token: getSsoToken() }),
+                    mode: "cors",
+                  });
+                  if (authResponse.ok) {
+                    const authData = await authResponse.json();
+                    const accessToken = authData.data?.token || authData.token;
+                    if (accessToken) {
+                      await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${result.data.id_admission}`, {
+                        method: "PUT",
+                        headers: {
+                          "Content-Type": "application/json",
+                          Accept: "application/json",
+                          "access-token": accessToken,
+                        },
+                        body: JSON.stringify({ academic_year_id: parseInt(formData.academicYearId) }),
+                        mode: "cors",
+                      });
+                      console.log('✅ Academic Year ID updated via PUT');
+                    }
+                  }
+                }
+              }
+            } catch (error) {
+              console.error('❌ Failed to update academic_year_id:', error);
+              // Don't block flow if academic year update fails
+            }
+          }
+
           // Store form data in localStorage for next pages
           const studentFormData = {
             ...submitData,
             academic_year_id: submitData.academic_year_id, // Ensure academic_year_id is stored
             academicYearId: submitData.academic_year_id, // Also store with alternative name for compatibility
-            student_name: formData.registeredBy,
+            fullname: formData.registeredBy,
             email: formData.email,
             phone: formData.whatsapp || "0000000000",
             school_id: submitData.school_id,
@@ -954,15 +995,6 @@ function StudentPageContent() {
 
       await handleSaveAndNext(e);
       return;
-    }
-
-    try {
-      // Save without validation (draft save for create mode)
-
-      alert("Draft berhasil disimpan!");
-    } catch (error) {
-      console.error("Error saving draft:", error);
-      alert("Terjadi kesalahan saat menyimpan draft");
     }
   };
 

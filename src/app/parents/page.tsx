@@ -68,7 +68,7 @@ function ParentsPageContent() {
   const [guardianJob, setGuardianJob] = useState("");
   const [guardianEducation, setGuardianEducation] = useState("");
   const [guardianIncome, setGuardianIncome] = useState("");
-  const [guardianRelationship, setGuardianRelationship] = useState("Father/Ayah");
+  const [guardianRelationship, setGuardianRelationship] = useState("Father");
 
   // State untuk data father
   const [fatherName, setFatherName] = useState("");
@@ -285,12 +285,12 @@ function ParentsPageContent() {
 
   // Effect untuk auto-fill data berdasarkan relationship guardian
   useEffect(() => {
-    if (guardianRelationship === "Father/Ayah") {
+    if (guardianRelationship === "Father") {
       setFatherName(guardianName);
       setFatherJob(guardianJob);
       setFatherEducation(guardianEducation);
       setFatherIncome(guardianIncome);
-    } else if (guardianRelationship === "Mother/Ibu") {
+    } else if (guardianRelationship === "Mother") {
       setMotherName(guardianName);
       setMotherJob(guardianJob);
       setMotherEducation(guardianEducation);
@@ -396,7 +396,7 @@ function ParentsPageContent() {
             guardian_education: updatedData.guardian_education || '',
             guardian_income_id: updatedData.guardian_income_id,
             guardian_income: updatedData.guardian_income || '',
-            guardian_relationship: updatedData.guardian_relationship || 'Father/Ayah',
+            guardian_relationship: updatedData.guardian_relationship || 'Father',
             father_name: updatedData.father_name || '',
             father_job_id: updatedData.father_job_id,
             father_job: updatedData.father_job || '',
@@ -633,9 +633,15 @@ function ParentsPageContent() {
                     onChange={(e) => setGuardianRelationship(e.target.value)}
                     className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                   >
-                    <option>Father/Ayah</option>
-                    <option>Mother/Ibu</option>
-                    <option>Brother/Sister</option>
+                    <option value="Father">Father</option>
+                    <option value="Mother">Mother</option>
+                    <option value="Sibling">Sibling</option>
+                    <option value="Grandfather">Grandfather</option>
+                    <option value="Grandmother">Grandmother</option>
+                    <option value="Uncle">Uncle</option>
+                    <option value="Aunt">Aunt</option>
+                    <option value="Guardian">Guardian</option>
+                    <option value="Other">Other</option>
                   </select>
                   <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4">
@@ -649,7 +655,7 @@ function ParentsPageContent() {
               <div className="mb-6">
                 <div className="flex items-center gap-2">
                   <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Father Info</h2>
-                  {guardianRelationship === "Father/Ayah" && (
+                  {guardianRelationship === "Father" && (
                     <span className="mt-2 px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-md font-medium">
                       Auto-filled from Guardian
                     </span>
@@ -790,7 +796,7 @@ function ParentsPageContent() {
               <div className="mb-6">
                 <div className="flex items-center gap-2">
                   <h2 className="mt-2 text-[20px] font-semibold text-gray-900">Mother Info</h2>
-                  {guardianRelationship === "Mother/Ibu" && (
+                  {guardianRelationship === "Mother" && (
                     <span className="mt-2 px-2 py-1 bg-pink-100 text-pink-800 text-xs rounded-md font-medium">
                       Auto-filled from Guardian
                     </span>

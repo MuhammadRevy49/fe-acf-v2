@@ -1,8 +1,6 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import Modal from "@/components/Modal";
-import { useModal } from "@/hooks/useModal";
 import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
 import ImageUpload from "@/components/ImageUpload";
@@ -80,11 +78,13 @@ interface UploadedImage {
   formattedSize: string;
 }
 
+// Maximum file size: 2MB
+const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB in bytes
+
 // Component that uses useSearchParams
 function DocumentPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { modalState, showSuccess, showError, hideModal } = useModal();
 
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
@@ -97,6 +97,14 @@ function DocumentPageContent() {
   const [birthCertificate, setBirthCertificate] = useState<UploadedImage[]>([]);
   const [schoolReport, setSchoolReport] = useState<UploadedImage[]>([]);
   const [familyCard, setFamilyCard] = useState<UploadedImage[]>([]);
+
+  // State for file size errors per field
+  const [fileErrors, setFileErrors] = useState<{
+    studentPicture?: string;
+    birthCertificate?: string;
+    schoolReport?: string;
+    familyCard?: string;
+  }>({});
 
   const [familyId, setFamilyId] = useState("");
   const [nik, setNik] = useState("");
@@ -118,6 +126,12 @@ function DocumentPageContent() {
   // Supports both raw base64 and data URI format (API accepts both)
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
+      // Validate file size before processing
+      if (file.size > MAX_FILE_SIZE) {
+        reject(new Error(`File size exceeds 2MB limit. File size: ${(file.size / 1024 / 1024).toFixed(2)}MB`));
+        return;
+      }
+      
       const reader = new FileReader();
       reader.readAsDataURL(file);
       reader.onload = () => {
@@ -218,6 +232,21 @@ function DocumentPageContent() {
       if (docData) {
         setDocumentData(docData);
 
+        // Clear cache first to ensure fresh images are loaded
+        const cache = await getImageCache();
+        const cacheKeys = [
+          `${studentId}_student_picture`,
+          `${studentId}_birth_certificate`,
+          `${studentId}_family_card`,
+          `${studentId}_previous_school_report`,
+          `${studentId}_payment_receipt`,
+          `${studentId}_current_photo`,
+          `${studentId}_top_award_attachment`,
+        ];
+        
+        // Clear all cached images for this student
+        await Promise.all(cacheKeys.map(key => cache.delete(key).catch(() => {})));
+
         // Fetch all document images with JWT token using cache
         const documents = docData.documents || {};
         const fieldNames = [
@@ -240,11 +269,27 @@ function DocumentPageContent() {
               const doc = documents[fieldName];
               // Use cache utility with studentId + fieldName as cache key
               const cacheKey = `${studentId}_${fieldName}`;
-              const blobUrl = await fetchAndCacheImage(
-                cacheKey,
-                doc.url,
-                accessToken
-              );
+              
+              // Add retry logic for image fetching
+              let blobUrl = null;
+              let retries = 3;
+              
+              while (retries > 0 && !blobUrl) {
+                try {
+                  blobUrl = await fetchAndCacheImage(
+                    cacheKey,
+                    doc.url,
+                    accessToken
+                  );
+                  if (blobUrl) break;
+                } catch (err) {
+                  retries--;
+                  if (retries > 0) {
+                    // Wait a bit before retry
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                  }
+                }
+              }
 
               if (blobUrl) {
                 return { fieldName, url: blobUrl };
@@ -362,27 +407,35 @@ function DocumentPageContent() {
 
     // Convert uploaded images to base64 for document API
     // Always send student picture if it exists (new upload)
-    if (studentPicture.length > 0) {
-      updateData.student_picture = await fileToBase64(studentPicture[0].file);
-    }
+    try {
+      if (studentPicture.length > 0) {
+        updateData.student_picture = await fileToBase64(studentPicture[0].file);
+      }
 
-    // Always send birth certificate if it exists (new upload)
-    if (birthCertificate.length > 0) {
-      updateData.birth_certificate = await fileToBase64(
-        birthCertificate[0].file
+      // Always send birth certificate if it exists (new upload)
+      if (birthCertificate.length > 0) {
+        updateData.birth_certificate = await fileToBase64(
+          birthCertificate[0].file
+        );
+      }
+
+      // Always send school report if it exists (new upload)
+      if (schoolReport.length > 0) {
+        updateData.previous_school_report = await fileToBase64(
+          schoolReport[0].file
+        );
+      }
+
+      // Always send family card if it exists (new upload)
+      if (familyCard.length > 0) {
+        updateData.family_card = await fileToBase64(familyCard[0].file);
+      }
+    } catch (error) {
+      throw new Error(
+        error instanceof Error 
+          ? error.message 
+          : "Failed to process file. Please ensure all files are under 2MB."
       );
-    }
-
-    // Always send school report if it exists (new upload)
-    if (schoolReport.length > 0) {
-      updateData.previous_school_report = await fileToBase64(
-        schoolReport[0].file
-      );
-    }
-
-    // Always send family card if it exists (new upload)
-    if (familyCard.length > 0) {
-      updateData.family_card = await fileToBase64(familyCard[0].file);
     }
 
     // Update form data (family_id and nik) if any
@@ -500,7 +553,7 @@ function DocumentPageContent() {
 
     try {
       await saveDocumentData(false); // false = don't redirect
-      showSuccess("Success", "Document data saved successfully!");
+      // Document saved successfully - no need for modal, just reload data
 
       // Clear uploaded images state first (so preview doesn't show old uploads)
 
@@ -538,12 +591,7 @@ function DocumentPageContent() {
           ? error.message
           : "An error occurred while saving"
       );
-      showError(
-        "Error",
-        error instanceof Error
-          ? error.message
-          : "An error occurred while saving"
-      );
+      // Error already set in state
     } finally {
       setLoading((prev) => ({ ...prev, submitting: false }));
     }
@@ -563,10 +611,7 @@ function DocumentPageContent() {
     }
 
     if (!isEditMode && !isAgreed) {
-      showError(
-        "Agreement Required",
-        "Please agree to the Privacy Policy & Terms of Use to continue."
-      );
+      setError("Please agree to the Privacy Policy & Terms of Use to continue.");
       // Scroll to agreement section
       const agreementElement = document.getElementById("agree");
       if (agreementElement) {
@@ -638,23 +683,31 @@ function DocumentPageContent() {
         // 2. Submit documents via POST /document
         const documentData: any = {};
 
-        if (studentPicture.length > 0) {
-          documentData.student_picture = await fileToBase64(
-            studentPicture[0].file
+        try {
+          if (studentPicture.length > 0) {
+            documentData.student_picture = await fileToBase64(
+              studentPicture[0].file
+            );
+          }
+          if (birthCertificate.length > 0) {
+            documentData.birth_certificate = await fileToBase64(
+              birthCertificate[0].file
+            );
+          }
+          if (schoolReport.length > 0) {
+            documentData.previous_school_report = await fileToBase64(
+              schoolReport[0].file
+            );
+          }
+          if (familyCard.length > 0) {
+            documentData.family_card = await fileToBase64(familyCard[0].file);
+          }
+        } catch (error) {
+          throw new Error(
+            error instanceof Error 
+              ? error.message 
+              : "Failed to process file. Please ensure all files are under 2MB."
           );
-        }
-        if (birthCertificate.length > 0) {
-          documentData.birth_certificate = await fileToBase64(
-            birthCertificate[0].file
-          );
-        }
-        if (schoolReport.length > 0) {
-          documentData.previous_school_report = await fileToBase64(
-            schoolReport[0].file
-          );
-        }
-        if (familyCard.length > 0) {
-          documentData.family_card = await fileToBase64(familyCard[0].file);
         }
 
         if (Object.keys(documentData).length > 0) {
@@ -846,6 +899,16 @@ function DocumentPageContent() {
               )}
             </div>
 
+            {/* Error Message (if any) */}
+            {fileErrors[fieldName as keyof typeof fileErrors] && (
+              <div className="mb-3 flex items-start gap-2 p-2 bg-red-50 border border-red-200 rounded">
+                <svg className="h-4 w-4 text-red-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                </svg>
+                <p className="text-xs text-red-600">{fileErrors[fieldName as keyof typeof fileErrors]}</p>
+              </div>
+            )}
+
             {/* Edit and Download Buttons */}
             <div className="flex gap-2">
               <label className="flex-1 px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 text-center transition-colors cursor-pointer">
@@ -857,6 +920,24 @@ function DocumentPageContent() {
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
+                      // Validate file size (2MB max)
+                      if (file.size > MAX_FILE_SIZE) {
+                        // Set error message for this specific field
+                        setFileErrors(prev => ({
+                          ...prev,
+                          [fieldName]: `File terlalu besar: ${(file.size / 1024 / 1024).toFixed(2)}MB. Maksimal 2MB.`
+                        }));
+                        e.target.value = ""; // Reset input
+                        return;
+                      }
+                      
+                      // Clear error if file is valid
+                      setFileErrors(prev => {
+                        const newErrors = { ...prev };
+                        delete newErrors[fieldName as keyof typeof newErrors];
+                        return newErrors;
+                      });
+                      
                       const preview = URL.createObjectURL(file);
                       const newImage = {
                         file,
@@ -905,15 +986,7 @@ function DocumentPageContent() {
   };
 
   return (
-    <>
-      <Modal
-        isOpen={modalState.isOpen}
-        onClose={hideModal}
-        title={modalState.title}
-        message={modalState.message}
-        type={modalState.type}
-      />
-      <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-screen flex flex-col bg-white">
         {/* Top bar */}
         <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
           <FlowBackButton />
@@ -1077,47 +1150,49 @@ function DocumentPageContent() {
                 />
               </div>
 
-              {/* Consent */}
-              <div className="mt-8">
-                <div className="flex items-start gap-2 pt-5">
-                  <input
-                    id="agree"
-                    type="checkbox"
-                    checked={isAgreed}
-                    onChange={handleAgreementChange}
-                    className={`mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${
-                      !isAgreed ? "border-red-500" : ""
-                    }`}
-                  />
-                  <label htmlFor="agree" className="text-sm text-gray-700">
-                    I agree to Sekolah Juara
-                    <span className="block text-[11px] text-gray-500">
-                      Privacy Policy & Terms of Use
-                    </span>
-                  </label>
-                </div>
-                {!isAgreed && (
-                  <div className="mt-2 flex items-center gap-2 text-red-600">
-                    <svg
-                      className="h-4 w-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <p className="text-sm">
-                      Please agree to the Privacy Policy & Terms of Use to
-                      continue.
-                    </p>
+              {/* Consent - only show in registration mode */}
+              {!isEditMode && (
+                <div className="mt-8">
+                  <div className="flex items-start gap-2 pt-5">
+                    <input
+                      id="agree"
+                      type="checkbox"
+                      checked={isAgreed}
+                      onChange={handleAgreementChange}
+                      className={`mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 ${
+                        !isAgreed ? "border-red-500" : ""
+                      }`}
+                    />
+                    <label htmlFor="agree" className="text-sm text-gray-700">
+                      I agree to Sekolah Juara
+                      <span className="block text-[11px] text-gray-500">
+                        Privacy Policy & Terms of Use
+                      </span>
+                    </label>
                   </div>
-                )}
-              </div>
+                  {!isAgreed && (
+                    <div className="mt-2 flex items-center gap-2 text-red-600">
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                      <p className="text-sm">
+                        Please agree to the Privacy Policy & Terms of Use to
+                        continue.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Actions */}
               <div className="mt-8 flex items-center gap-3">
@@ -1164,7 +1239,6 @@ function DocumentPageContent() {
           <div className="hidden md:block bg-[#F4F6FA]" />
         </main>
       </div>
-    </>
   );
 }
 
