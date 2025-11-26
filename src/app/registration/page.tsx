@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useRef, Suspense } from "react";
 import { usePathname } from "next/navigation";
 import { getPreviousPath, getNextPath } from "@/utils/flow";
-import FlowBackButton from '@/components/FlowBackButton';
+import FlowBackButton from "@/components/FlowBackButton";
 import { getApiUrl, getOrFetchAccessToken } from "@/utils/api-config";
 
 // Wrap the main component content in Suspense to handle useSearchParams
@@ -15,7 +15,9 @@ function RegistrationFeeContent() {
   const searchParams = useSearchParams();
   const [selectedBank, setSelectedBank] = useState("");
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
-  const [existingPaymentProofUrl, setExistingPaymentProofUrl] = useState<string | null>(null);
+  const [existingPaymentProofUrl, setExistingPaymentProofUrl] = useState<
+    string | null
+  >(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [registrationData, setRegistrationData] = useState<any>(null);
@@ -25,7 +27,8 @@ function RegistrationFeeContent() {
   const hasFetchedRef = useRef(false);
 
   // Extract studentId dari URL atau sessionStorage
-  const studentId = searchParams.get("id") || sessionStorage.getItem('admissionId') || '';
+  const studentId =
+    searchParams.get("id") || sessionStorage.getItem("admissionId") || "";
 
   // Set payment method dari URL params
   useEffect(() => {
@@ -58,12 +61,12 @@ function RegistrationFeeContent() {
       try {
         const accessToken = await getOrFetchAccessToken();
         const imageUrl = `${getApiUrl()}/api/eduhub/v1/document/${studentId}/payment_receipt`;
-        
+
         const response = await fetch(imageUrl, {
-          method: 'GET',
+          method: "GET",
           headers: {
-            'access-token': accessToken
-          }
+            "access-token": accessToken,
+          },
         });
 
         if (response.ok && response.status !== 204) {
@@ -71,15 +74,17 @@ function RegistrationFeeContent() {
           const objectUrl = URL.createObjectURL(blob);
           setExistingPaymentProofUrl(objectUrl);
         }
-      } catch (error) {
-      }
+      } catch (error) {}
     };
 
     fetchPaymentProof();
-    
+
     // Cleanup: revoke object URL when component unmounts
     return () => {
-      if (existingPaymentProofUrl && existingPaymentProofUrl.startsWith('blob:')) {
+      if (
+        existingPaymentProofUrl &&
+        existingPaymentProofUrl.startsWith("blob:")
+      ) {
         URL.revokeObjectURL(existingPaymentProofUrl);
       }
     };
@@ -88,14 +93,13 @@ function RegistrationFeeContent() {
   // Fetch registration data - Pattern dari summary page
   useEffect(() => {
     if (!studentId) {
-      console.error('❌ No student ID found');
+      console.error("❌ No student ID found");
       setDataLoading(false);
       return;
     }
 
     // Jika data sudah ada dan sudah pernah fetch untuk ID ini, skip
     if (hasFetchedRef.current && registrationData) {
-      
       setDataLoading(false);
       return;
     }
@@ -103,19 +107,20 @@ function RegistrationFeeContent() {
     const fetchData = async () => {
       try {
         setDataLoading(true);
-        
 
         const accessToken = await getOrFetchAccessToken();
         const response = await fetch(
-          `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`,
+          `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(
+            studentId
+          )}`,
           {
-            method: 'GET',
+            method: "GET",
             headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'access-token': accessToken
+              "Content-Type": "application/json",
+              Accept: "application/json",
+              "access-token": accessToken,
             },
-            mode: 'cors'
+            mode: "cors",
           }
         );
 
@@ -139,7 +144,7 @@ function RegistrationFeeContent() {
           hasFetchedRef.current = true;
         }
       } catch (error) {
-        console.error('❌ Error fetching registration data:', error);
+        console.error("❌ Error fetching registration data:", error);
       } finally {
         setDataLoading(false);
       }
@@ -159,7 +164,12 @@ function RegistrationFeeContent() {
     }
 
     // Check file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+    const allowedTypes = [
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "application/pdf",
+    ];
     if (!allowedTypes.includes(file.type)) {
       alert("Please upload only JPG, PNG, or PDF files");
       return;
@@ -168,7 +178,7 @@ function RegistrationFeeContent() {
     // Upload to API using /document PUT endpoint
     try {
       setIsUploading(true);
-      
+
       // Convert file to base64
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -182,62 +192,71 @@ function RegistrationFeeContent() {
 
       const accessToken = await getOrFetchAccessToken();
       const response = await fetch(
-        `${getApiUrl()}/api/eduhub/v1/document?id=${encodeURIComponent(studentId)}`,
+        `${getApiUrl()}/api/eduhub/v1/document?id=${encodeURIComponent(
+          studentId
+        )}`,
         {
-          method: 'PUT',
+          method: "PUT",
           headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'access-token': accessToken
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "access-token": accessToken,
           },
           body: JSON.stringify({
-            payment_receipt: base64
+            payment_receipt: base64,
           }),
-          mode: 'cors'
+          mode: "cors",
         }
       );
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `Upload failed: ${response.status}`);
+        throw new Error(
+          errorData.message || `Upload failed: ${response.status}`
+        );
       }
 
       const result = await response.json();
-      
+
       // Set file after successful upload
       setUploadedImage(file);
-      
+
       // Fetch new image as blob for display
       try {
         const imageUrl = `${getApiUrl()}/api/eduhub/v1/document/${studentId}/payment_receipt`;
         const imgResponse = await fetch(imageUrl, {
-          method: 'GET',
+          method: "GET",
           headers: {
-            'access-token': accessToken
-          }
+            "access-token": accessToken,
+          },
         });
-        
+
         if (imgResponse.ok) {
           const blob = await imgResponse.blob();
           // Revoke old object URL if exists
-          if (existingPaymentProofUrl && existingPaymentProofUrl.startsWith('blob:')) {
+          if (
+            existingPaymentProofUrl &&
+            existingPaymentProofUrl.startsWith("blob:")
+          ) {
             URL.revokeObjectURL(existingPaymentProofUrl);
           }
           const objectUrl = URL.createObjectURL(blob);
           setExistingPaymentProofUrl(objectUrl);
         }
-      } catch (imgError) {
-      }
-      
-      alert('Payment proof uploaded successfully!');
-      
+      } catch (imgError) {}
+
+      alert("Payment proof uploaded successfully!");
     } catch (error) {
-      console.error('❌ Error uploading payment proof:', error);
-      alert(`Failed to upload payment proof: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      
+      console.error("❌ Error uploading payment proof:", error);
+      alert(
+        `Failed to upload payment proof: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+
       // Reset file input
       if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+        fileInputRef.current.value = "";
       }
     } finally {
       setIsUploading(false);
@@ -247,64 +266,70 @@ function RegistrationFeeContent() {
   const handleRemoveFile = () => {
     setUploadedImage(null);
     if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+      fileInputRef.current.value = "";
     }
   };
 
   const handleChangePaymentMethod = () => {
     setSelectedBank("");
     setUploadedImage(null);
-    
+
     // Build URL dengan preserve semua params yang penting
     const params = new URLSearchParams();
-    
+
     // Preserve student ID
     if (studentId) {
-      params.set('id', studentId);
+      params.set("id", studentId);
     }
-    
+
     // Preserve edit mode jika ada
-    const editMode = searchParams.get('edit');
-    const section = searchParams.get('section');
-    if (editMode) params.set('edit', editMode);
-    if (section) params.set('section', section);
-    
-    const targetUrl = `/bank${params.toString() ? '?' + params.toString() : ''}`;
-    
+    const editMode = searchParams.get("edit");
+    const section = searchParams.get("section");
+    if (editMode) params.set("edit", editMode);
+    if (section) params.set("section", section);
+
+    const targetUrl = `/bank${
+      params.toString() ? "?" + params.toString() : ""
+    }`;
+
     router.push(targetUrl);
   };
 
   const copyToClipboard = async (text: string) => {
-    if (typeof window === 'undefined') return;
-    
+    if (typeof window === "undefined") return;
+
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
       } else {
         // Fallback for older browsers
-        const textArea = document.createElement('textarea');
+        const textArea = document.createElement("textarea");
         textArea.value = text;
-        textArea.style.position = 'fixed';
-        textArea.style.left = '-999999px';
-        textArea.style.top = '-999999px';
+        textArea.style.position = "fixed";
+        textArea.style.left = "-999999px";
+        textArea.style.top = "-999999px";
         document.body.appendChild(textArea);
         textArea.focus();
         textArea.select();
-        document.execCommand('copy');
+        document.execCommand("copy");
         document.body.removeChild(textArea);
       }
     } catch (error) {
-      console.error('Failed to copy to clipboard:', error);
+      console.error("Failed to copy to clipboard:", error);
     }
   };
 
   const handleNext = async () => {
     // Validation - check for either existing payment proof or newly uploaded image
-    if (selectedBank === "Cash Payment at School" && !uploadedImage && !existingPaymentProofUrl) {
+    if (
+      selectedBank === "Cash Payment at School" &&
+      !uploadedImage &&
+      !existingPaymentProofUrl
+    ) {
       alert("Please upload payment proof before proceeding");
       return;
     }
-    
+
     setIsLoading(true);
     
     try {
@@ -380,16 +405,30 @@ function RegistrationFeeContent() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
-        <button 
+        <button
           onClick={() => {
-            const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
-            router.push(admissionId ? `/summary?id=${admissionId}` : '/summary');
+            const admissionId =
+              searchParams.get("id") || sessionStorage.getItem("admissionId");
+            router.push(
+              admissionId ? `/summary?id=${admissionId}` : "/summary"
+            );
           }}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors" 
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors"
           aria-label="Back"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
-            <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="h-5 w-5 text-gray-700"
+          >
+            <path
+              d="M15 18l-6-6 6-6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
         </button>
         <h1 className="text-base font-medium text-gray-800">
@@ -405,33 +444,56 @@ function RegistrationFeeContent() {
           <div className="w-full max-w-[560px] px-5 py-6 space-y-5">
             {/* Summary list */}
             <div className="bg-white rounded-md border border-gray-200 divide-y divide-gray-200">
-              <SummaryLine label="Registration Number" value={registrationData?.registration_number || 'N/A'} />
-              <SummaryLine label="Student Candidate Name" value={registrationData?.student_name || 'N/A'} />
-              <SummaryLine label="Father's / Guardian's Name" value={registrationData?.guardian_name || 'N/A'} />
+              <SummaryLine
+                label="Registration Number"
+                value={registrationData?.registration_number || "N/A"}
+              />
+              <SummaryLine
+                label="Student Candidate Name"
+                value={registrationData?.student_name || "N/A"}
+              />
+              <SummaryLine
+                label="Father's / Guardian's Name"
+                value={registrationData?.guardian_name || "N/A"}
+              />
               <div className="flex items-center justify-between px-3 py-2 text-sm">
                 <span className="text-gray-700">Admission Fee</span>
                 <div className="flex items-center gap-2">
                   <span className="text-gray-900">
-                    {registrationData?.admission_fee 
-                      ? `Rp${registrationData.admission_fee.toLocaleString('id-ID')}` 
-                      : 'Rp0'}
+                    {registrationData?.admission_fee
+                      ? `Rp${registrationData.admission_fee.toLocaleString(
+                          "id-ID"
+                        )}`
+                      : "Rp0"}
                   </span>
                   <button
                     type="button"
                     className="text-xs text-blue-600 hover:underline transition-colors"
-                    onClick={() => copyToClipboard(registrationData?.admission_fee?.toString() || '0')}
+                    onClick={() =>
+                      copyToClipboard(
+                        registrationData?.admission_fee?.toString() || "0"
+                      )
+                    }
                   >
                     copy
                   </button>
                 </div>
               </div>
-              <SummaryLine 
-                label="Payment Status" 
+              <SummaryLine
+                label="Payment Status"
                 valueNode={
-                  <span className={registrationData?.payment_status === 'complete' ? 'text-green-600 font-medium' : 'text-rose-500 font-medium'}>
-                    {registrationData?.payment_status === 'complete' ? 'Complete' : 'Incomplete'}
+                  <span
+                    className={
+                      registrationData?.payment_status === "complete"
+                        ? "text-green-600 font-medium"
+                        : "text-rose-500 font-medium"
+                    }
+                  >
+                    {registrationData?.payment_status === "complete"
+                      ? "Complete"
+                      : "Incomplete"}
                   </span>
-                } 
+                }
               />
             </div>
 
@@ -452,9 +514,12 @@ function RegistrationFeeContent() {
                   page.
                 </p>
                 <p className="mt-3 font-medium">
-                  Registration and psychological test fees: {registrationData?.admission_fee 
-                    ? `Rp${registrationData.admission_fee.toLocaleString('id-ID')}` 
-                    : 'Rp0'}
+                  Registration and psychological test fees:{" "}
+                  {registrationData?.admission_fee
+                    ? `Rp${registrationData.admission_fee.toLocaleString(
+                        "id-ID"
+                      )}`
+                    : "Rp0"}
                 </p>
               </div>
             </div>
@@ -472,7 +537,9 @@ function RegistrationFeeContent() {
                 // Show selected bank
                 <div className="mt-2 p-3 border border-gray-300 rounded-md bg-gray-50">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-900 font-medium">{selectedBank}</span>
+                    <span className="text-sm text-gray-900 font-medium">
+                      {selectedBank}
+                    </span>
                     <button
                       onClick={handleChangePaymentMethod}
                       className="text-sm text-blue-600 hover:text-blue-700 hover:underline transition-colors"
@@ -517,9 +584,10 @@ function RegistrationFeeContent() {
                   Upload Payment Proof
                 </label>
                 <p className="text-[11px] text-gray-500 mb-3">
-                  Upload bukti pembayaran cash ke sekolah (JPG, PNG, PDF max 5MB)
+                  Upload bukti pembayaran cash ke sekolah (JPG, PNG, PDF max
+                  5MB)
                 </p>
-                
+
                 {/* Show existing payment proof if available and no new upload */}
                 {existingPaymentProofUrl && !uploadedImage ? (
                   <div className="mb-3 border border-gray-300 rounded-lg overflow-hidden">
@@ -527,19 +595,19 @@ function RegistrationFeeContent() {
                       <p className="text-xs text-gray-600">Payment Proof:</p>
                     </div>
                     <div className="p-3 bg-gray-50">
-                      <img 
-                        src={existingPaymentProofUrl} 
-                        alt="Payment Proof" 
+                      <img
+                        src={existingPaymentProofUrl}
+                        alt="Payment Proof"
                         className="w-full h-auto max-h-96 object-contain rounded-md bg-white"
                         onError={(e) => {
-                          console.error('Failed to load payment proof image');
-                          e.currentTarget.style.display = 'none';
+                          console.error("Failed to load payment proof image");
+                          e.currentTarget.style.display = "none";
                         }}
                       />
                     </div>
                   </div>
                 ) : !uploadedImage ? (
-                  <div 
+                  <div
                     className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors cursor-pointer"
                     onClick={() => fileInputRef.current?.click()}
                   >
@@ -580,7 +648,7 @@ function RegistrationFeeContent() {
                       disabled={isUploading}
                       className="mt-3 px-4 py-2 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
-                      {isUploading ? 'Uploading...' : 'Choose File'}
+                      {isUploading ? "Uploading..." : "Choose File"}
                     </button>
                   </div>
                 ) : uploadedImage ? (
@@ -588,19 +656,42 @@ function RegistrationFeeContent() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-3">
                         <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                          {uploadedImage?.type.startsWith('image/') ? (
-                            <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                              <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                          {uploadedImage?.type.startsWith("image/") ? (
+                            <svg
+                              className="w-5 h-5 text-blue-600"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z"
+                                clipRule="evenodd"
+                              />
                             </svg>
                           ) : (
-                            <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                              <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
+                            <svg
+                              className="w-5 h-5 text-blue-600"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"
+                                clipRule="evenodd"
+                              />
                             </svg>
                           )}
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-gray-900">{uploadedImage?.name}</p>
-                          <p className="text-xs text-gray-500">{((uploadedImage?.size || 0) / 1024 / 1024).toFixed(2)} MB</p>
+                          <p className="text-sm font-medium text-gray-900">
+                            {uploadedImage?.name}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {((uploadedImage?.size || 0) / 1024 / 1024).toFixed(
+                              2
+                            )}{" "}
+                            MB
+                          </p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
@@ -633,11 +724,13 @@ function RegistrationFeeContent() {
 
             {/* Help box */}
             <div className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3">
-              <p className="text-[12px] text-gray-800 font-medium mb-1">Butuh Bantuan?</p>
+              <p className="text-[12px] text-gray-800 font-medium mb-1">
+                Butuh Bantuan?
+              </p>
               <p className="text-[12px] text-gray-600">
                 Jika mengalami kendala, hubungi WhatsApp:{" "}
-                <Link 
-                  href="https://wa.me/6283879936397" 
+                <Link
+                  href="https://wa.me/6283879936397"
                   className="font-medium text-blue-600 hover:text-blue-700 hover:underline transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -649,7 +742,7 @@ function RegistrationFeeContent() {
 
             {/* Actions */}
             <div className="flex items-center gap-3">
-            <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
+              <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
               <button
                 type="button"
                 onClick={handleBackFlow}
@@ -659,10 +752,20 @@ function RegistrationFeeContent() {
               </button>
               <button
                 onClick={handleNext}
-                disabled={isLoading || isUploading || (selectedBank === "Cash Payment at School" && !uploadedImage && !existingPaymentProofUrl)}
+                disabled={
+                  isLoading ||
+                  isUploading ||
+                  (selectedBank === "Cash Payment at School" &&
+                    !uploadedImage &&
+                    !existingPaymentProofUrl)
+                }
                 className="inline-flex px-5 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {isLoading ? "Loading..." : isUploading ? "Uploading..." : "Next"}
+                {isLoading
+                  ? "Loading..."
+                  : isUploading
+                  ? "Uploading..."
+                  : "Next"}
               </button>
             </div>
           </div>
@@ -677,11 +780,13 @@ function RegistrationFeeContent() {
 // Main component with Suspense wrapper
 export default function RegistrationFeePage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-white">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        </div>
+      }
+    >
       <RegistrationFeeContent />
     </Suspense>
   );
