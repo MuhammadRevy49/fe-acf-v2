@@ -667,11 +667,7 @@ function StudentPageContent() {
       // Only add academic_year_id if it has a valid value
       if (formData.academicYearId && formData.academicYearId.trim() !== "") {
         submitData.academic_year_id = parseInt(formData.academicYearId);
-        console.log('✅ Academic Year ID added to submitData:', submitData.academic_year_id);
-      } else {
-        console.warn('⚠️ Academic Year ID is missing or empty:', formData.academicYearId);
       }
-
       // Validate required fields based on mode
       if (!isEditMode) {
         // In create mode, validate all required fields
@@ -808,7 +804,6 @@ function StudentPageContent() {
           // Add academic_year_id if available
           if (formData.academicYearId && formData.academicYearId.trim() !== "") {
             updateData.academic_year_id = parseInt(formData.academicYearId);
-            console.log('✅ Academic Year ID in edit mode:', updateData.academic_year_id);
           } else if (editData?.academic_year_id) {
             updateData.academic_year_id = editData.academic_year_id;
           }
@@ -902,7 +897,6 @@ function StudentPageContent() {
                         body: JSON.stringify({ academic_year_id: parseInt(formData.academicYearId) }),
                         mode: "cors",
                       });
-                      console.log('✅ Academic Year ID updated via PUT');
                     }
                   }
                 }

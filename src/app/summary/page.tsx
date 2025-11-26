@@ -474,7 +474,6 @@ function SummaryPageContent() {
   useEffect(() => {
     const editParam = searchParams.get('edit');
     if (editParam === 'true' && studentId && hasInitialFetchRef.current) {
-      console.log('🔄 Returning from edit mode, refreshing data from API...');
       fetchStudentData(true);
     }
   }, [searchParams, studentId, fetchStudentData]);
