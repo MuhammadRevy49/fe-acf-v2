@@ -474,7 +474,6 @@ function SummaryPageContent() {
   useEffect(() => {
     const editParam = searchParams.get('edit');
     if (editParam === 'true' && studentId && hasInitialFetchRef.current) {
-      console.log('🔄 Returning from edit mode, refreshing data from API...');
       fetchStudentData(true);
     }
   }, [searchParams, studentId, fetchStudentData]);
@@ -698,7 +697,7 @@ function SummaryPageContent() {
                   />
                 </SummarySection>
 
-            <SummarySection title="Selection Result" actionLabel="Edit">
+            <SummarySection title="Selection Result">
               <SummaryRow label="Psychology Test" value={studentData?.psychology_test || "Not scheduled"} valueClass={studentData?.psychology_test === "complete" ? "text-emerald-600" : "text-gray-500"} />
               <SummaryRow label="Parent Interview" value={studentData?.parent_interview || "Not scheduled"} valueClass={studentData?.parent_interview === "complete" ? "text-emerald-600" : "text-gray-500"} />
               <SummaryRow label="Selection Results" value={studentData?.selection_results || "Pending"} valueClass={studentData?.selection_results === "accepted" ? "text-emerald-600" : studentData?.selection_results === "rejected" ? "text-red-600" : "text-amber-600"} />

@@ -319,7 +319,7 @@ function RegistrationFeeContent() {
     }
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     // Validation - check for either existing payment proof or newly uploaded image
     if (
       selectedBank === "Cash Payment at School" &&
@@ -331,18 +331,48 @@ function RegistrationFeeContent() {
     }
 
     setIsLoading(true);
+    
+    try {
+      // Save payment_method_id to database before proceeding
+      if (paymentMethodId && studentId) {
+        try {
+          const accessToken = await getOrFetchAccessToken();
+          const response = await fetch(
+            `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`,
+            {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'access-token': accessToken
+              },
+              body: JSON.stringify({
+                payment_method_id: parseInt(paymentMethodId)
+              }),
+              mode: 'cors'
+            }
+          );
 
-    // Use flow system untuk determine next page
-    const currentFullPath = `${pathname}${window.location.search}`;
-    const nextPath = getNextPath(currentFullPath);
-
-    if (nextPath) {
-      router.push(nextPath);
-    } else {
-      // Fallback ke summary
-      const admissionId =
-        searchParams.get("id") || sessionStorage.getItem("admissionId");
-      router.push(admissionId ? `/summary?id=${admissionId}` : "/summary");
+          if (!response.ok) {
+            console.error('❌ Failed to save payment method:', response.status);
+          }
+        } catch (error) {
+          console.error('❌ Error saving payment method:', error);
+        }
+      }
+      
+      const currentFullPath = `${pathname}${window.location.search}`;
+      const nextPath = getNextPath(currentFullPath);
+      
+      if (nextPath) {
+        router.push(nextPath);
+      } else {
+        // Fallback ke summary
+        const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
+        router.push(admissionId ? `/summary?id=${admissionId}` : '/summary');
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
