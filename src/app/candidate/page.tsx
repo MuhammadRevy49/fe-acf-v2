@@ -71,14 +71,14 @@ function CandidatePageContent() {
     gender: "",
     placeOfBirth: "",
     birthDate: "",
-    studentStatus: "",
+    studentStatus: "New Student",
     hasAttendedSchool: "no",
     previousSchool: "",
     specialNeeds: "no",
     specialNeedsDetails: "",
     achievements: "no",
     achievementDetails: "",
-    dailyLanguage: "",
+    dailyLanguage: "Indonesia",
     nisn: "",
   });
 
