@@ -587,7 +587,9 @@ function StudentPageContent() {
     setError(null);
 
     try {
-      // AMBIL SEKOLAH (SOURCE OF TRUTH)
+      // =========================
+      // SOURCE OF TRUTH: SCHOOL
+      // =========================
       const selectedSchool = schools.find(
         (s) => s.id === formData.schoolId
       );
@@ -604,7 +606,9 @@ function StudentPageContent() {
         throw new Error("Academic Year is required.");
       }
 
-      // Create Mode
+      // =========================
+      // CREATE MODE
+      // =========================
       if (!isEditMode) {
         const submitData: any = {
           fullname: formData.registeredBy,
@@ -626,6 +630,55 @@ function StudentPageContent() {
           throw new Error("Failed to submit form");
         }
 
+        try {
+          const sessionResponse = await fetch("/api/auth/me");
+          if (sessionResponse.ok) {
+            const sessionData = await sessionResponse.json();
+            const userEmail = sessionData.user?.email;
+
+            if (userEmail) {
+              const authResponse = await fetch(
+                `${getApiUrl()}/api/eduhub/v1/auth`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                  },
+                  body: JSON.stringify({
+                    email: userEmail,
+                    token: getSsoToken(),
+                  }),
+                }
+              );
+
+              if (authResponse.ok) {
+                const authData = await authResponse.json();
+                const accessToken = authData.data?.token || authData.token;
+
+                if (accessToken) {
+                  await fetch(
+                    `${getApiUrl()}/api/eduhub/v1/form?id=${result.data.id_admission}`,
+                    {
+                      method: "PUT",
+                      headers: {
+                        "Content-Type": "application/json",
+                        Accept: "application/json",
+                        "access-token": accessToken,
+                      },
+                      body: JSON.stringify({
+                        academic_year_id: academicYearNum,
+                      }),
+                    }
+                  );
+                }
+              }
+            }
+          }
+        } catch (err) {
+          console.error("Failed to update academic_year_id:", err);
+        }
+
         alert(
           `Registration successful!
   Registration Number: ${result.data.registration_number}
@@ -637,7 +690,7 @@ function StudentPageContent() {
         return;
       }
 
-      // AUTH
+      // EDIT MODE
       const sessionResponse = await fetch("/api/auth/me");
       if (!sessionResponse.ok) throw new Error("SSO session failed");
 
@@ -677,33 +730,11 @@ function StudentPageContent() {
         message: formData.message || "",
         agree: isAgreed,
         level_id: parseInt(formData.levelId),
+        school_id: schoolIdNum,
+        academic_year_id: academicYearNum,
+        info_id: parseInt(formData.informationSourceId) || 1,
       };
 
-      const schoolExists = schools.some(
-        (s) => parseInt(s.id) === schoolIdNum
-      );
-
-      if (schoolExists) {
-        updateData.school_id = schoolIdNum;
-      }
-
-      if (formData.informationSourceId) {
-        updateData.info_id = parseInt(formData.informationSourceId);
-      } else if (editData?.info_id) {
-        updateData.info_id = editData.info_id;
-      } else {
-        updateData.info_id = 1;
-      }
-
-      if (formData.academicYearId) {
-        updateData.academic_year_id = parseInt(formData.academicYearId);
-      } else if (editData?.academic_year_id) {
-        updateData.academic_year_id = editData.academic_year_id;
-      } else {
-        throw new Error("Academic year is required.");
-      }
-
-      // update
       const response = await fetch(
         `${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`,
         {
