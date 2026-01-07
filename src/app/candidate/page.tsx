@@ -46,6 +46,7 @@ function CandidatePageContent() {
     achievements: "yes" | "no";
     achievementDetails: string;
     dailyLanguage: string;
+    nisn: string,
   }
 
   const todayString = useMemo(() => {
@@ -77,7 +78,8 @@ function CandidatePageContent() {
     specialNeedsDetails: "",
     achievements: "no",
     achievementDetails: "",
-    dailyLanguage: ""
+    dailyLanguage: "",
+    nisn: "",
   });
 
   // Fetch existing candidate data for edit mode
@@ -155,7 +157,8 @@ function CandidatePageContent() {
             specialNeedsDetails: candidateData.special_needs_details || "",
             achievements: candidateData.top_awards ? "yes" : "no",
             achievementDetails: candidateData.top_awards || "",
-            dailyLanguage: candidateData.daily_language || ""
+            dailyLanguage: candidateData.daily_language || "",
+            nisn: candidateData.hasAttendedSchool === 'yes' ? candidateData.nisn : '',
           };
           
           setFormData(newFormData);
@@ -263,6 +266,7 @@ function CandidatePageContent() {
         special_needs: formData.specialNeeds === 'yes' ? 'Yes' : 'No',
         top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
         previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
+        nisn: formData.hasAttendedSchool === 'yes' ? formData.nisn : '',
       };
 
       const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${admissionId}`, {
@@ -308,6 +312,7 @@ function CandidatePageContent() {
         special_needs_details: formData.specialNeeds === 'yes' ? formData.specialNeedsDetails : null,
         top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
         previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
+        nisn: formData.hasAttendedSchool === 'yes' ? formData.nisn : '',
         editMode: false,
         fromSummary: false,
         timestamp: Date.now()
@@ -440,6 +445,7 @@ function CandidatePageContent() {
             special_needs_details: formData.specialNeeds === 'yes' ? formData.specialNeedsDetails : null,
             top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
             previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
+            nisn: formData.hasAttendedSchool === 'yes' ? formData.nisn : '',
           };
 
           
@@ -521,6 +527,7 @@ function CandidatePageContent() {
             special_needs: formData.specialNeeds === 'yes' ? 'Yes' : 'No',
             top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
             previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
+            nisn: formData.hasAttendedSchool === 'yes' ? formData.nisn : '',
             timestamp: Date.now()
           };
           
@@ -724,6 +731,8 @@ function CandidatePageContent() {
                     <p className="text-[11px] text-gray-500 mt-0.5">Nomor Induk Sekolah Nasional</p>
                     <input
                       type="text"
+                      value={formData.nisn}
+                      onChange={(e) => handleInputChange('nisn', e.target.value)}
                       placeholder="Your Answer"
                       className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                     />
