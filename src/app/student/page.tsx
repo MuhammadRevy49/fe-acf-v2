@@ -127,6 +127,7 @@ function StudentPageContent() {
   const searchParams = useSearchParams();
   const studentId = searchParams.get("id");
   const { data: session, status } = useSession();
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   // Form states
   const [isAgreed, setIsAgreed] = useState(false);
@@ -500,8 +501,22 @@ function StudentPageContent() {
   };
 
   const handleWhatsappChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const filteredValue = e.target.value.replace(/[^0-9]/g, "");
-    handleInputChange("whatsapp", filteredValue);
+    let value = e.target.value.replace(/\D/g, "");
+
+    // max 13 digit
+    if (value.length > 13) {
+      value = value.slice(0, 13);
+    }
+
+    // update form data
+    handleInputChange("whatsapp", value);
+
+    // min 9 digit validation
+    if (value.length > 0 && value.length < 9) {
+      setPhoneError("Nomor HP minimal 9 digit");
+    } else {
+      setPhoneError(null);
+    }
   };
 
   const handleAgreementChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -539,6 +554,11 @@ function StudentPageContent() {
   };
 
   const handleSave = async (e: React.MouseEvent) => {
+    if (formData.whatsapp.length < 9 || formData.whatsapp.length > 13) {
+      setPhoneError("Nomor Whatsapp harus 9-13 digit");
+      return;
+    }
+    
     if (isEditMode) {
       router.push(`/summary?id=${studentId}`);
     }
@@ -555,6 +575,11 @@ function StudentPageContent() {
 
     if (!isEditMode && !isFormValid()) {
       setShowError(true);
+      return;
+    }
+
+    if (formData.whatsapp.length < 9 || formData.whatsapp.length > 13) {
+      setPhoneError("Nomor Whatsapp harus 9-13 digit");
       return;
     }
 
@@ -897,6 +922,11 @@ function StudentPageContent() {
                   onChange={handleWhatsappChange}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
+                {phoneError && (
+                  <p className="mt-1 text-[11px] text-red-600">
+                    {phoneError}
+                    </p>
+                  )}
               </div>
 
               {/* Select School */}

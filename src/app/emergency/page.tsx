@@ -17,14 +17,26 @@ function EmergencyPageContent() {
     // Edit mode state
     const [isEditMode, setIsEditMode] = useState(false);
     const [editData, setEditData] = useState<any>(null);
+    const [phoneError, setPhoneError] = useState<string | null>(null);
     
     const [numeric, setNumeric] = useState('');
     const [emergencyName, setEmergencyName] = useState('');
     const [emergencyRelationship, setEmergencyRelationship] = useState('');
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const filteredValue = e.target.value.replace(/[^0-9]/g, '');
-        setNumeric(filteredValue);
+        let value = e.target.value.replace(/\D/g, "");
+
+        if (value.length > 13) {
+            value = value.slice(0, 13);
+        }
+
+        setNumeric(value);
+
+        if (value.length > 0 && value.length < 9) {
+            setPhoneError("Nomor HP minimal 9 digit");
+        } else {
+            setPhoneError(null);
+        }
     };
 
     // Check for edit mode and load data
@@ -114,6 +126,11 @@ function EmergencyPageContent() {
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (numeric.length < 9 || numeric.length > 13) {
+            setPhoneError("Nomor WhatsApp harus 9–13 digit");
+            return;
+        }
         
         try {
             // Prepare updated data for summary page
@@ -294,6 +311,11 @@ function EmergencyPageContent() {
                                     onChange={handleChange}
                                     className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                                 />
+                                {phoneError && (
+                                    <p className="mt-1 text-[11px] text-red-600">
+                                        {phoneError}
+                                    </p>
+                                )}
                             </div>
 
 
@@ -344,6 +366,10 @@ function EmergencyPageContent() {
                                 <button
                                     type="button"
                                     onClick={async () => {
+                                        if (numeric.length < 9 || numeric.length > 13) {
+                                            setPhoneError("Nomor WhatsApp harus 9–13 digit");
+                                            return;
+                                        }
                                         try {
                                             const accessToken = await getOrFetchAccessToken();
                                             const studentId = editData?.id || searchParams.get('id');
