@@ -103,123 +103,135 @@ function AddressPageContent() {
     useEffect(() => {
         const fromSummary = searchParams.get('fromSummary');
         const studentDataParam = searchParams.get('studentData');
-        const studentId = searchParams.get('studentId') || searchParams.get('id'); // Support both parameters
-        
-        if (fromSummary === 'true' && studentDataParam) {
+        const studentId = searchParams.get('studentId') || searchParams.get('id');
+
+        const isEditFlow = fromSummary === 'true';
+
+        // STOP jika CREATE dan form sudah pernah diisi
+        if (!isEditFlow && isFormPopulatedRef.current) return;
+
+        /* =======================
+            FROM SUMMARY (URL DATA)
+            ======================= */
+        if (isEditFlow && studentDataParam) {
             try {
-                const studentData = JSON.parse(studentDataParam);
-                
-                // Set edit mode
-                setIsEditMode(true);
-                setEditData(studentData);
-                
-                // Pre-fill form with data from summary
-                setFormData(prev => ({
-                    ...prev,
-                    completeAddress: studentData.address || '',
-                    rt: studentData.rt?.toString() || '',
-                    rw: studentData.rw?.toString() || '',
-                    zipCode: studentData.zip_code || '',
-                    provinceId: studentData.province_id?.toString() || '',
-                    cityId: studentData.city_id?.toString() || '',
-                    districtId: studentData.district_id?.toString() || '',
-                    subdistrictId: studentData.sub_district_id?.toString() || ''
-                }));
-                
-                if (studentData.province_id) {
-                    loadDropdownDataForEditMode(
-                        studentData.province_id.toString(),
-                        studentData.city_id?.toString(),
-                        studentData.district_id?.toString()
-                    );
-                }
-                
-            } catch (error) {
-                console.error('❌ Error parsing student data from summary:', error);
-            }
-        } else if (fromSummary === 'true' && studentId) {
-            // If no data in URL but have studentId, fetch from API
+            const studentData = JSON.parse(studentDataParam);
+
+            if (isFormPopulatedRef.current) return;
+
             setIsEditMode(true);
-            setEditData({ id: studentId }); // Set edit data with student ID
-            
-            setLoading(prev => ({ ...prev, loadingData: true }));
-            getStudentDataById(studentId).then(studentData => {
-                if (studentData) {
-                    // Update editData with full student data
-                    setEditData(studentData);
-                    
-                    setFormData(prev => ({
-                        ...prev,
-                        completeAddress: studentData.address || '',
-                        rt: studentData.rt?.toString() || '',
-                        rw: studentData.rw?.toString() || '',
-                        zipCode: studentData.zip_code || '',
-                        provinceId: studentData.province_id?.toString() || '',
-                        cityId: studentData.city_id?.toString() || '',
-                        districtId: studentData.district_id?.toString() || '',
-                        subdistrictId: studentData.sub_district_id?.toString() || ''
-                    }));
-                    
-                    // Load dropdown data after form is populated
-                    if (studentData.province_id) {
-                        loadDropdownDataForEditMode(
-                            studentData.province_id.toString(),
-                            studentData.city_id?.toString(),
-                            studentData.district_id?.toString()
-                        );
-                    }
-                } else {
-                }
-            }).finally(() => {
-                setLoading(prev => ({ ...prev, loadingData: false }));
-            });
+            setEditData(studentData);
+
+            setFormData(prev => ({
+                ...prev,
+                completeAddress: studentData.address || '',
+                rt: studentData.rt?.toString() || '',
+                rw: studentData.rw?.toString() || '',
+                zipCode: studentData.zip_code || '',
+                provinceId: studentData.province_id?.toString() || '',
+                cityId: studentData.city_id?.toString() || '',
+                districtId: studentData.district_id?.toString() || '',
+                subdistrictId: studentData.sub_district_id?.toString() || ''
+            }));
+
+            if (studentData.province_id) {
+                loadDropdownDataForEditMode(
+                studentData.province_id.toString(),
+                studentData.city_id?.toString(),
+                studentData.district_id?.toString()
+                );
+            }
+
+            isFormPopulatedRef.current = true;
+            return;
+            } catch (e) {
+            console.error('Error parsing student data from summary:', e);
+            }
         }
-        
-        // Also check localStorage as backup
+
+        /* =======================
+            FROM SUMMARY (API)
+            ======================= */
+        if (isEditFlow && studentId && !isFormPopulatedRef.current) {
+            setIsEditMode(true);
+            setEditData({ id: studentId });
+
+            setLoading(p => ({ ...p, loadingData: true }));
+            getStudentDataById(studentId)
+            .then(studentData => {
+                if (!studentData || isFormPopulatedRef.current) return;
+
+                setEditData(studentData);
+                setFormData(prev => ({
+                ...prev,
+                completeAddress: studentData.address || '',
+                rt: studentData.rt?.toString() || '',
+                rw: studentData.rw?.toString() || '',
+                zipCode: studentData.zip_code || '',
+                provinceId: studentData.province_id?.toString() || '',
+                cityId: studentData.city_id?.toString() || '',
+                districtId: studentData.district_id?.toString() || '',
+                subdistrictId: studentData.sub_district_id?.toString() || ''
+                }));
+
+                if (studentData.province_id) {
+                loadDropdownDataForEditMode(
+                    studentData.province_id.toString(),
+                    studentData.city_id?.toString(),
+                    studentData.district_id?.toString()
+                );
+                }
+
+                isFormPopulatedRef.current = true;
+            })
+            .finally(() =>
+                setLoading(p => ({ ...p, loadingData: false }))
+            );
+
+            return;
+        }
+
+        /* =======================
+            LOCALSTORAGE (EDIT ONLY)
+            ======================= */
+        if (!isEditFlow) return; // CREATE TIDAK BOLEH RESTORE
+
         const latestData = localStorage.getItem('latestStudentData');
         const latestTimestamp = localStorage.getItem('latestStudentDataTimestamp');
-        
-        if (latestData && latestTimestamp) {
+
+        if (latestData && latestTimestamp && !isFormPopulatedRef.current) {
             const timestamp = parseInt(latestTimestamp);
-            const now = Date.now();
-            // Use localStorage data if it's less than 5 minutes old
-            if (now - timestamp < 5 * 60 * 1000) {
-                try {
-                    const studentData = JSON.parse(latestData);
-                    
-                    // Only set edit mode if explicitly marked OR if coming from summary page
-                    // For registration flow (new student), keep isEditMode = false
-                    if (studentData.editMode === true || searchParams.get('fromSummary') === 'true') {
-                        setIsEditMode(true);
-                    }
-                    
-                    const formDataToSet = {
-                        completeAddress: studentData.address || '',
-                        rt: studentData.rt?.toString() || '',
-                        rw: studentData.rw?.toString() || '',
-                        zipCode: studentData.zip_code || '',
-                        provinceId: studentData.province_id?.toString() || '',
-                        cityId: studentData.city_id?.toString() || '',
-                        districtId: studentData.district_id?.toString() || '',
-                        subdistrictId: studentData.sub_district_id?.toString() || ''
-                    };
-                    
-                    setFormData(prev => ({
-                        ...prev,
-                        ...formDataToSet
-                    }));
-                    
-                    // Load dropdown data after form is populated
-                    if (formDataToSet.provinceId) {
-                        loadDropdownDataForEditMode(
-                            formDataToSet.provinceId,
-                            formDataToSet.cityId,
-                            formDataToSet.districtId
-                        );
-                    }
-                } catch (error) {
-                    console.error('❌ Error parsing localStorage data:', error);
+            if (Date.now() - timestamp < 5 * 60 * 1000) {
+            try {
+                const studentData = JSON.parse(latestData);
+
+                setIsEditMode(true);
+
+                const formDataToSet = {
+                completeAddress: studentData.address || '',
+                rt: studentData.rt?.toString() || '',
+                rw: studentData.rw?.toString() || '',
+                zipCode: studentData.zip_code || '',
+                provinceId: studentData.province_id?.toString() || '',
+                cityId: studentData.city_id?.toString() || '',
+                districtId: studentData.district_id?.toString() || '',
+                subdistrictId: studentData.sub_district_id?.toString() || ''
+                };
+
+                setFormData(prev => ({ ...prev, ...formDataToSet }));
+
+                if (formDataToSet.provinceId) {
+                loadDropdownDataForEditMode(
+                    formDataToSet.provinceId,
+                    formDataToSet.cityId,
+                    formDataToSet.districtId
+                );
                 }
+
+                isFormPopulatedRef.current = true;
+            } catch (e) {
+                console.error('Error parsing localStorage data:', e);
+            }
             }
         }
     }, [searchParams]);
