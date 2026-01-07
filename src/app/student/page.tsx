@@ -2,7 +2,6 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, Suspense, useRef, useCallback } from "react";
-import Link from "next/link";
 import { useSession } from "next-auth/react";
 import {
   fetchSchoolsDirect,
@@ -79,7 +78,7 @@ const getStudentDataById = async (studentId: string) => {
 
     return data.data || data;
   } catch (error) {
-    console.error("❌ Error getting student data:", error);
+    console.error("Error getting student data:", error);
     return null;
   }
 };
@@ -111,6 +110,7 @@ interface InformationSource {
 
 interface FormData {
   registeredBy: string;
+  studentName: string;
   email: string;
   whatsapp: string;
   schoolId: string;
@@ -122,6 +122,7 @@ interface FormData {
 
 // Component that uses useSearchParams
 function StudentPageContent() {
+  const isEditDataLoadedRef = useRef(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const studentId = searchParams.get("id");
@@ -130,19 +131,17 @@ function StudentPageContent() {
   // Form states
   const [isAgreed, setIsAgreed] = useState(false);
   const [showError, setShowError] = useState(false);
-  const [ssoUser, setSsoUser] = useState<{
-    email: string;
-    fullname: string;
-  } | null>(null);
+  const [ssoUser, setSsoUser] = useState<{email: string; fullname: string;} | null>(null);
   const [existingStudent, setExistingStudent] = useState<any>(null);
 
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
   const [editData, setEditData] = useState<any>(null);
-  const [isFormPopulated, setIsFormPopulated] = useState(false); // Track if form already populated
-  const hasFetchedDataRef = useRef(false); // Track if we've already fetched dropdown data
+  const [isFormPopulated, setIsFormPopulated] = useState(false);
+  const hasFetchedDataRef = useRef(false);
   const [formData, setFormData] = useState<FormData>({
     registeredBy: "",
+    studentName: "",
     email: "",
     whatsapp: "",
     schoolId: "",
@@ -156,9 +155,7 @@ function StudentPageContent() {
   const [schools, setSchools] = useState<School[]>([]);
   const [levels, setLevels] = useState<Level[]>([]);
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
-  const [informationSources, setInformationSources] = useState<
-    InformationSource[]
-  >([]);
+  const [informationSources, setInformationSources] = useState<InformationSource[]>([]);
 
   // Loading states
   const [loading, setLoading] = useState({
@@ -175,22 +172,17 @@ function StudentPageContent() {
 
   // Edit mode detection and data loading
   useEffect(() => {
+    if (status !== "authenticated") return;
+    if (schools.length === 0) return;
+
     const edit = searchParams.get("edit");
     const id = searchParams.get("id");
-    
-    
 
-    if (edit === "true" && id) {
-      
+    if (edit === "true" && id && !isEditDataLoadedRef.current) {
       setIsEditMode(true);
-      setEditData({ id: id });
-
-      // Load data from API for edit mode
       loadStudentDataForEdit(id);
-    } else {
-      
     }
-  }, [searchParams]);
+  }, [status, schools.length]);
 
   // Function to load student data for edit mode
   const loadStudentDataForEdit = async (studentId: string) => {
@@ -209,7 +201,6 @@ function StudentPageContent() {
         );
       }
     } catch (error) {
-      console.error("❌ STUDENT - Error loading student data from API:", error);
       setError("Could not load existing data. Please fill the form manually.");
     } finally {
       setLoading((prev) => ({ ...prev, loadingData: false }));
@@ -218,47 +209,29 @@ function StudentPageContent() {
 
   // Function to populate form with student data
   const populateFormWithStudentData = (data: any) => {
-    
-    
-    // Determine the correct school ID
-    const schoolId =
-      data.company_id?.toString() || data.school_id?.toString() || "";
-
-    const newFormData = {
-      registeredBy: data.fullname || data.student_name || "",
+    setFormData({
+      registeredBy: data.fullname || "",
+      studentName: data.student_name || "",
       email: data.email || "",
-      whatsapp: data.phone || data.whatsapp || "",
-      schoolId: schoolId,
+      whatsapp: data.phone || "",
+      schoolId: data.school_id?.toString() || "",
       levelId: data.level_id?.toString() || "",
       academicYearId: data.academic_year_id?.toString() || "",
-      informationSourceId:
-        data.info_id?.toString() ||
-        data.information_source_id?.toString() ||
-        "",
+      informationSourceId: data.info_id?.toString() || "",
       message: data.message || "",
-    };
+    });
 
-    setFormData((prev) => ({
-      ...prev,
-      ...newFormData,
-    }));
-    
-    // Mark form as populated to prevent overwriting
-    setIsFormPopulated(true);
-
-    // Set agree checkbox if available
-    if (data.agree !== undefined) {
-      setIsAgreed(data.agree);
+    if (data.school_id) {
+      fetchLevels(data.school_id.toString());
     }
 
-    // Fetch levels for the student's school
-    if (schoolId) {
-      fetchLevels(schoolId);
-    }
+    setIsAgreed(Boolean(data.agree));
+    isEditDataLoadedRef.current = true;
   };
 
   // Load existing student data if studentId is provided
   useEffect(() => {
+    if (!studentId || isEditMode) return;
     const loadExistingStudent = async () => {
       if (studentId) {
         
@@ -272,11 +245,8 @@ function StudentPageContent() {
               
               setExistingStudent(foundStudent);
 
-              // Pre-fill form with existing student data
-              
-              
               const newFormData = {
-                registeredBy: foundStudent.student_name || "",
+                registeredBy: foundStudent.fullname || "",
                 email: foundStudent.email || session?.user?.email || "",
                 whatsapp: foundStudent.whatsapp || "",
                 schoolId: foundStudent.school_id.toString(),
@@ -298,7 +268,6 @@ function StudentPageContent() {
               if (foundStudent.school_id) {
                 fetchLevels(foundStudent.school_id.toString());
               }
-            } else {
             }
           }
         } catch (error) {
@@ -308,10 +277,32 @@ function StudentPageContent() {
     };
 
     loadExistingStudent();
-  }, [studentId]); // Removed ssoUser dependency to prevent re-fetch
+  }, [studentId, isEditMode]);
 
-  // Debug formData changes
-  useEffect(() => {}, [formData]);
+  useEffect(() => {
+    if (
+      isEditMode &&
+      !isEditDataLoadedRef.current &&
+      schools.length > 0 &&
+      levels.length > 0
+    ) {
+      isEditDataLoadedRef.current = true;
+    }
+  }, [schools, levels, isEditMode]);
+
+  // lindungi level
+  useEffect(() => {
+    if (
+      isEditMode &&
+      editData?.level_id &&
+      levels.length > 0
+    ) {
+      setFormData((prev) => ({
+        ...prev,
+        levelId: editData.level_id.toString(),
+      }));
+    }
+  }, [isEditMode, editData, levels]);
 
   // Update form data when session becomes available and we have existing student
   useEffect(() => {
@@ -324,52 +315,6 @@ function StudentPageContent() {
       }));
     }
   }, [session, existingStudent, isFormPopulated]);
-
-  // Debug schools changes and ensure form data is preserved
-  useEffect(() => {
-    if (schools.length > 0) {
-      // If we have an existing student and schools are loaded, ensure school is still selected
-      if (existingStudent && formData.schoolId) {
-        const schoolExists = schools.find((s) => s.id === formData.schoolId);
-        if (!schoolExists) {
-          setFormData((prev) => ({
-            ...prev,
-            schoolId: existingStudent.school_id.toString(),
-          }));
-        }
-      }
-    } else {
-    }
-  }, [schools, existingStudent]);
-
-  // Debug levels changes and ensure form data is preserved
-  useEffect(() => {
-    if (levels.length > 0) {
-      // If we have an existing student and levels are loaded, ensure level is still selected
-      if (existingStudent && formData.levelId) {
-        const levelExists = levels.find(
-          (l) => l.id.toString() === formData.levelId
-        );
-        if (!levelExists) {
-          setFormData((prev) => ({
-            ...prev,
-            levelId: existingStudent.level_id.toString(),
-          }));
-        }
-      }
-    } else {
-    }
-  }, [levels, existingStudent]);
-
-  // Debug information sources changes
-  useEffect(() => {
-    if (informationSources.length > 0) {
-    } else {
-    }
-  }, [informationSources]);
-
-  // Debug JSX render
-  useEffect(() => {}, [informationSources, loading.informationSources]);
 
   // Fetch data on component mount - only once when authenticated
   useEffect(() => {
@@ -392,22 +337,15 @@ function StudentPageContent() {
           fullname: userName,
         });
 
-        // ✅ FIXED: Only update form if NOT already populated with student data
-        // This prevents SSO data from overwriting existing student data
-        if (!isFormPopulated) {
-          
+        if (!isEditMode && !isFormPopulated) {
           setFormData((prev) => ({
             ...prev,
             registeredBy: prev.registeredBy || userName,
-            email: prev.email || userEmail, // Only set if empty
+            email: prev.email || userEmail,
           }));
-        } else {
-          
         }
       } else {
         console.warn("No SSO session found");
-
-        // Don't set any data - let user see they need to login
         setSsoUser(null);
       }
     } catch (error) {
@@ -417,12 +355,10 @@ function StudentPageContent() {
 
   // Load SSO data - separate effect with proper dependency
   useEffect(() => {
-    if (status === 'authenticated') {
+    if (status === 'authenticated' && !isEditMode) {
       loadSSOUserData();
     }
-  }, [status, loadSSOUserData]);
-
-
+  }, [status, isEditMode]);
 
   const fetchAllData = async () => {
     await Promise.all([
@@ -551,10 +487,10 @@ function StudentPageContent() {
     // If school is changed, fetch levels for that school
     if (field === "schoolId") {
       fetchLevels(value);
-
-      // Only reset level selection if we're not editing an existing student
-      // or if the school is different from the existing student's school
-      if (!existingStudent || existingStudent.school_id.toString() !== value) {
+      if (
+        !isEditMode ||
+        (editData && editData.school_id.toString() !== value)
+      ) {
         setFormData((prev) => ({
           ...prev,
           levelId: "",
@@ -602,30 +538,23 @@ function StudentPageContent() {
     return errors;
   };
 
+  const handleSave = async (e: React.MouseEvent) => {
+    if (isEditMode) {
+      router.push(`/summary?id=${studentId}`);
+    }
+  }
+
   const handleSaveAndNext = async (e: React.MouseEvent) => {
     e.preventDefault();
 
-    // Validate form data
     const validationErrors = validateForm();
     if (validationErrors.length > 0) {
-      setError(
-        `Please fix the following errors:\n${validationErrors.join("\n")}`
-      );
+      setError(`Please fix the following errors:\n${validationErrors.join("\n")}`);
       return;
     }
 
-    // In edit mode, skip strict validation for agreement
     if (!isEditMode && !isFormValid()) {
       setShowError(true);
-      const firstInvalid =
-        document.querySelector('[data-invalid="true"]') ||
-        document.getElementById("agree");
-      if (firstInvalid) {
-        (firstInvalid as HTMLElement).scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
-      }
       return;
     }
 
@@ -633,362 +562,147 @@ function StudentPageContent() {
     setError(null);
 
     try {
-      // Find the selected school to get its company_id
+      // AMBIL SEKOLAH (SOURCE OF TRUTH)
       const selectedSchool = schools.find(
-        (school) => school.id === formData.schoolId
+        (s) => s.id === formData.schoolId
       );
-      const companyId = selectedSchool?.company_id || formData.schoolId;
 
-      // Prepare the data according to API requirements
-      const submitData: any = {
-        fullname: formData.registeredBy,
-        email: formData.email,
-        phone: formData.whatsapp || "0000000000", // Default phone number to avoid null constraint
-        level_id: formData.levelId,
-        company_id: companyId,
-        message: formData.message || "No message",
-        agree: isAgreed,
-        // Required fields for API
-        school_id: companyId, // Use company_id as school_id
-        grade_id: formData.levelId, // Use level_id as grade_id
-      };
+      const schoolIdNum = parseInt(formData.schoolId);
+      const academicYearNum = parseInt(formData.academicYearId);
+      const companyId = selectedSchool?.company_id ?? null;
 
-      // Only add info_id if it has a valid value to avoid foreign key constraint
-      if (
-        formData.informationSourceId &&
-        formData.informationSourceId.trim() !== ""
-      ) {
-        submitData.info_id = parseInt(formData.informationSourceId);
-      } else {
-        // Add default info_id if not provided
-        submitData.info_id = 1;
+      if (!schoolIdNum || Number.isNaN(schoolIdNum)) {
+        throw new Error("School is required.");
       }
 
-      // Only add academic_year_id if it has a valid value
-      if (formData.academicYearId && formData.academicYearId.trim() !== "") {
-        submitData.academic_year_id = parseInt(formData.academicYearId);
+      if (!academicYearNum || Number.isNaN(academicYearNum)) {
+        throw new Error("Academic Year is required.");
       }
-      // Validate required fields based on mode
+
+      // Create Mode
       if (!isEditMode) {
-        // In create mode, validate all required fields
-        const missingFields = [];
-        if (!submitData.fullname) missingFields.push("fullname");
-        if (!submitData.email) missingFields.push("email");
-        if (!submitData.level_id) missingFields.push("level_id");
-        if (!submitData.company_id) missingFields.push("company_id");
-        // Note: All fields now have safe defaults to avoid null constraints
-
-        if (missingFields.length > 0) {
-          console.error("Missing required fields:", missingFields);
-          alert(`Missing required fields: ${missingFields.join(", ")}`);
-          return;
-        }
-      } else {
-        // In edit mode, validate essential fields
-        const missingFields = [];
-        if (!formData.registeredBy) missingFields.push("fullname");
-        if (!formData.email) missingFields.push("email");
-        if (!formData.schoolId) missingFields.push("school");
-        if (!formData.levelId) missingFields.push("level");
-        // Note: info_id is optional to avoid foreign key constraint
-
-        if (missingFields.length > 0) {
-          console.error("Missing essential fields:", missingFields);
-          alert(`Missing essential fields: ${missingFields.join(", ")}`);
-          return;
-        }
-      }
-
-      if (isEditMode) {
-        try {
-          // Get SSO session and auth token
-          const sessionResponse = await fetch("/api/auth/me");
-          if (!sessionResponse.ok) {
-            throw new Error("Failed to get SSO session");
-          }
-          const sessionData = await sessionResponse.json();
-          const userEmail = sessionData.user?.email;
-          if (!userEmail) {
-            throw new Error("No email found in SSO session");
-          }
-
-          const authResponse = await fetch(
-            `${getApiUrl()}/api/eduhub/v1/auth`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json",
-              },
-              body: JSON.stringify({ email: userEmail, token: getSsoToken() }),
-              mode: "cors",
-            }
-          );
-          if (!authResponse.ok) {
-            throw new Error(`Auth failed: ${authResponse.status}`);
-          }
-          const authData = await authResponse.json();
-          const accessToken = authData.data?.token || authData.token;
-          if (!accessToken) {
-            throw new Error("No access token found");
-          }
-
-          // Get student ID from editData or URL params as fallback
-          const currentId = editData?.id || searchParams.get("id");
-
-          if (!currentId) {
-            throw new Error(
-              "No valid student ID found. Please go back to selection page and try again."
-            );
-          }
-
-          if (currentId === "dummy-123") {
-            throw new Error(
-              "Cannot update dummy data via API. Please go back to selection page and select a real student first."
-            );
-          }
-
-          // Prepare data for API update - only send fields that have values
-          const updateData: any = {
-            fullname: formData.registeredBy || editData?.fullname || "Unknown",
-            // Don't overwrite student_name with registeredBy - keep original student_name
-            student_name: editData?.student_name || "Unknown",
-            email: formData.email || editData?.email || "unknown@email.com",
-            phone: formData.whatsapp || editData?.phone || "0000000000",
-            message: formData.message || editData?.message || "No message",
-            agree: isAgreed,
-          };
-
-          // Debug: Check school_id values
-          // Only add school_id if it has a valid value (don't send 0 or 1 as fallback)
-          // Priority: formData.schoolId (user selected) > companyId > editData values
-          const selectedSchoolId = formData.schoolId
-            ? parseInt(formData.schoolId)
-            : 0;
-          const companyIdNum = companyId
-            ? typeof companyId === "string"
-              ? parseInt(companyId)
-              : companyId
-            : 0;
-          const editCompanyId = editData?.company_id || 0;
-          const editSchoolId = editData?.school_id || 0;
-
-          const schoolIdValue =
-            selectedSchoolId > 0
-              ? selectedSchoolId
-              : companyIdNum > 0
-              ? companyIdNum
-              : editCompanyId > 0
-              ? editCompanyId
-              : editSchoolId > 0
-              ? editSchoolId
-              : null;
-
-          // IMPORTANT: Do NOT send school_id if value is invalid (0, 1, or null)
-          if (schoolIdValue && schoolIdValue > 1) {
-            updateData.school_id = schoolIdValue;
-          } else {
-            console.warn(
-              "⚠️ Skipping school_id - invalid value:",
-              schoolIdValue
-            );
-          }
-
-          // Only add level_id if it has a valid value
-          if (formData.levelId && parseInt(formData.levelId) > 0) {
-            updateData.level_id = parseInt(formData.levelId);
-          } else if (editData?.level_id) {
-            updateData.level_id = editData.level_id;
-          }
-
-          // Add academic_year_id if available
-          if (formData.academicYearId && formData.academicYearId.trim() !== "") {
-            updateData.academic_year_id = parseInt(formData.academicYearId);
-          } else if (editData?.academic_year_id) {
-            updateData.academic_year_id = editData.academic_year_id;
-          }
-
-          // Only add info_id if it has a valid value to avoid foreign key constraint
-          if (
-            formData.informationSourceId &&
-            formData.informationSourceId.trim() !== ""
-          ) {
-            updateData.info_id = formData.informationSourceId;
-          } else if (editData?.info_id) {
-            updateData.info_id = editData.info_id;
-          }
-
-          // Call update API with query parameter
-          const response = await fetch(
-            `${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`,
-            {
-              method: "PUT",
-              headers: {
-                "Content-Type": "application/json",
-                Accept: "application/json",
-                "access-token": accessToken,
-              },
-              body: JSON.stringify(updateData),
-              mode: "cors",
-            }
-          );
-
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error("❌ Update API error:", errorText);
-            throw new Error(
-              `Update API error: ${response.status} - ${errorText}`
-            );
-          }
-
-          const result = await response.json();
-
-
-          // Navigate back to summary with timestamp to force refresh
-          router.push(`/summary?id=${currentId}&refresh=${Date.now()}`);
-        } catch (error) {
-          console.error("❌ Error updating student data:", error);
-          setError(
-            `Failed to update student data: ${
-              error instanceof Error ? error.message : "Unknown error"
-            }`
-          );
-        }
-      } else {
-        // 🔥🔥🔥 API FORM SUBMISSION (CREATE MODE) 🔥🔥🔥
+        const submitData: any = {
+          fullname: formData.registeredBy,
+          email: formData.email,
+          phone: formData.whatsapp || "0000000000",
+          school_id: schoolIdNum,
+          company_id: companyId,
+          level_id: parseInt(formData.levelId),
+          grade_id: parseInt(formData.levelId),
+          message: formData.message || "No message",
+          agree: isAgreed,
+          academic_year_id: academicYearNum,
+          info_id: parseInt(formData.informationSourceId),
+        };
 
         const result = await submitFormDirectSimple(submitData);
 
-        if (result.success && "data" in result) {
-          // Success - show registration details
-          alert(
-            `Registration successful!\nRegistration Number: ${
-              result.data.registration_number
-            }\nAdmission ID: ${
-              result.data.id_admission
-            }\nFee: Rp ${result.data.fee.toLocaleString()}\n\nData has been saved to the server.`
-          );
-
-          // Update academic_year_id via PUT request
-          if (formData.academicYearId && formData.academicYearId.trim() !== "") {
-            try {
-              const sessionResponse = await fetch("/api/auth/me");
-              if (sessionResponse.ok) {
-                const sessionData = await sessionResponse.json();
-                const userEmail = sessionData.user?.email;
-                if (userEmail) {
-                  const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", Accept: "application/json" },
-                    body: JSON.stringify({ email: userEmail, token: getSsoToken() }),
-                    mode: "cors",
-                  });
-                  if (authResponse.ok) {
-                    const authData = await authResponse.json();
-                    const accessToken = authData.data?.token || authData.token;
-                    if (accessToken) {
-                      await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${result.data.id_admission}`, {
-                        method: "PUT",
-                        headers: {
-                          "Content-Type": "application/json",
-                          Accept: "application/json",
-                          "access-token": accessToken,
-                        },
-                        body: JSON.stringify({ academic_year_id: parseInt(formData.academicYearId) }),
-                        mode: "cors",
-                      });
-                    }
-                  }
-                }
-              }
-            } catch (error) {
-              console.error('❌ Failed to update academic_year_id:', error);
-              // Don't block flow if academic year update fails
-            }
-          }
-
-          // Store form data in localStorage for next pages
-          const studentFormData = {
-            ...submitData,
-            academic_year_id: submitData.academic_year_id, // Ensure academic_year_id is stored
-            academicYearId: submitData.academic_year_id, // Also store with alternative name for compatibility
-            fullname: formData.registeredBy,
-            email: formData.email,
-            phone: formData.whatsapp || "0000000000",
-            school_id: submitData.school_id,
-            grade_id: submitData.grade_id,
-            level_id: submitData.level_id,
-            company_id: submitData.company_id,
-            info_id: submitData.info_id,
-            information_source_id: submitData.info_id,
-            message: formData.message,
-            agree: submitData.agree,
-            registration_number: result.data.registration_number,
-            id_admission: result.data.id_admission,
-            fee: result.data.fee,
-          };
-
-          // Store in localStorage for next pages to merge data
-          localStorage.setItem(
-            "latestStudentData",
-            JSON.stringify(studentFormData)
-          );
-          localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
-
-          // Store admission ID and registration flag in sessionStorage
-          sessionStorage.setItem('admissionId', result.data.id_admission);
-          sessionStorage.setItem('registrationInProgress', 'true');
-
-          // Proceed to next page
-          router.push("/candidate");
-        } else {
-          // Log the error for debugging
-          console.error("Form submission failed:", result);
+        if (!result?.success) {
           throw new Error("Failed to submit form");
         }
-      }
-    } catch (error) {
-      console.error("Error saving data:", error);
 
-      // Set error state for display
-      if (error instanceof Error) {
-        if (error.message.includes("Unauthorized")) {
-          setError("Please login with Google first to submit the form.");
-        } else if (error.message.includes("temporarily unavailable")) {
-          setError(
-            "Service is temporarily unavailable. Please try again in a few moments."
-          );
-        } else if (error.message.includes("Failed to fetch")) {
-          setError(
-            "Network error. Please check your internet connection and try again."
-          );
-        } else if (error.message.includes("Database error")) {
-          setError(
-            "Server error: Database field mapping issue. Please contact support or try again later."
-          );
-        } else if (error.message.includes("Validation error")) {
-          setError(`Form validation error: ${error.message}`);
-        } else {
-          setError(
-            `Error: ${error.message}. Check browser console for more details.`
-          );
-        }
-      } else {
-        setError("Terjadi kesalahan saat menyimpan data. Silakan coba lagi.");
+        alert(
+          `Registration successful!
+  Registration Number: ${result.data.registration_number}
+  Admission ID: ${result.data.id_admission}
+  Fee: Rp ${result.data.fee.toLocaleString()}`);
+
+        sessionStorage.setItem("admissionId", result.data.id_admission);
+        router.push("/candidate");
+        return;
       }
+
+      // AUTH
+      const sessionResponse = await fetch("/api/auth/me");
+      if (!sessionResponse.ok) throw new Error("SSO session failed");
+
+      const sessionData = await sessionResponse.json();
+      const userEmail = sessionData.user?.email;
+      if (!userEmail) throw new Error("SSO email not found");
+
+      const authResponse = await fetch(
+        `${getApiUrl()}/api/eduhub/v1/auth`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            email: userEmail,
+            token: getSsoToken(),
+          }),
+        }
+      );
+
+      if (!authResponse.ok) throw new Error("Auth failed");
+
+      const authData = await authResponse.json();
+      const accessToken = authData.data?.token || authData.token;
+      if (!accessToken) throw new Error("Access token missing");
+
+      const currentId = editData?.id || searchParams.get("id");
+      if (!currentId) throw new Error("Student ID not found");
+
+      const updateData: any = {
+        fullname: formData.registeredBy,
+        student_name: formData.studentName,
+        email: formData.email,
+        phone: formData.whatsapp || "0000000000",
+        message: formData.message || "",
+        agree: isAgreed,
+        level_id: parseInt(formData.levelId),
+      };
+
+      const schoolExists = schools.some(
+        (s) => parseInt(s.id) === schoolIdNum
+      );
+
+      if (schoolExists) {
+        updateData.school_id = schoolIdNum;
+      }
+
+      if (formData.informationSourceId) {
+        updateData.info_id = parseInt(formData.informationSourceId);
+      } else if (editData?.info_id) {
+        updateData.info_id = editData.info_id;
+      } else {
+        updateData.info_id = 1;
+      }
+
+      if (formData.academicYearId) {
+        updateData.academic_year_id = parseInt(formData.academicYearId);
+      } else if (editData?.academic_year_id) {
+        updateData.academic_year_id = editData.academic_year_id;
+      } else {
+        throw new Error("Academic year is required.");
+      }
+
+      // update
+      const response = await fetch(
+        `${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "access-token": accessToken,
+          },
+          body: JSON.stringify(updateData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText);
+      }
+
+      alert("Student data updated successfully!");
+      router.push(`/summary?id=${currentId}&refresh=${Date.now()}`);
+    } catch (err: any) {
+      setError(err?.message || "Failed to save data");
     } finally {
       setLoading((prev) => ({ ...prev, submitting: false }));
-    }
-  };
-
-  const handleSave = async (e: React.MouseEvent) => {
-    e.preventDefault();
-
-    if (isEditMode) {
-      // In edit mode, call the same update logic as handleSaveAndNext
-
-      await handleSaveAndNext(e);
-      return;
     }
   };
 
@@ -1122,25 +836,6 @@ function StudentPageContent() {
             <p className="text-[13px] text-rose-500 mb-4">
               * Indicates required question
             </p>
-
-            {/* SSO User Info */}
-            {ssoUser ? (
-              <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                {/* SSO Debug Info */}
-              </div>
-            ) : (
-              <div>
-                {/* <h2 className="text-sm font-semibold text-red-900 mb-2">⚠️ Tidak Login</h2>
-                <div className="text-xs space-y-1">
-                  <p>• Silakan login dengan Google terlebih dahulu</p>
-                  <p>• Form memerlukan session SSO untuk auto-fill</p>
-                  <Link href="/login" className="text-blue-600 underline">Klik untuk Login →</Link>
-                </div> */}
-              </div>
-            )}
-
-            {/* Existing Student Info */}
-            {existingStudent && <div></div>}
 
             <form className="space-y-5">
               {/* Registered By */}
@@ -1291,7 +986,7 @@ function StudentPageContent() {
                         : "Choose Grade Level"}
                     </option>
                     {levels.map((level) => (
-                      <option key={level.id} value={level.id}>
+                      <option key={level.id} value={String(level.id)}>
                         Grade {level.level}
                       </option>
                     ))}
@@ -1523,7 +1218,7 @@ function StudentPageContent() {
                       {isEditMode ? "Updating..." : "Saving..."}
                     </>
                   ) : (
-                    "Save & Next"
+                    "Save"
                   )}
                 </button>
               </div>
