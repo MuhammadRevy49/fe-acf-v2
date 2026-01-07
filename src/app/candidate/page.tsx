@@ -158,7 +158,7 @@ function CandidatePageContent() {
             achievements: candidateData.top_awards ? "yes" : "no",
             achievementDetails: candidateData.top_awards || "",
             dailyLanguage: candidateData.daily_language || "",
-            nisn: candidateData.hasAttendedSchool === 'yes' ? candidateData.nisn : '',
+            nisn: candidateData.nisn || "",
           };
           
           setFormData(newFormData);
@@ -367,7 +367,7 @@ function CandidatePageContent() {
     // Validate form data
     const validationErrors = validateForm();
     if (validationErrors.length > 0) {
-      setError(`Please fix the following errors:\n${validationErrors.join('\n')}`);
+      setError(`${validationErrors.join('\n')}`);
       return;
     }
     
@@ -886,7 +886,7 @@ function CandidatePageContent() {
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                     </svg>
                     <div>
-                      <p className="text-red-800 text-sm font-medium">Please fix the following errors:</p>
+                      <p className="text-red-800 text-sm font-medium">Please fix the following errors :</p>
                       <div className="text-red-600 text-sm mt-1">
                         {error.split('\n').map((line, index) => (
                           <div key={index} className="flex items-start gap-1">
