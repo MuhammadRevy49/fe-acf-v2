@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from 'react';
+import { CheckCircle, X, AlertTriangle, Info } from 'lucide-react';
 
 interface ModalProps {
   isOpen: boolean;
@@ -56,34 +57,34 @@ export default function Modal({
     switch (type) {
       case 'success':
         return {
-          icon: '✅',
-          bgColor: 'bg-green-50',
-          borderColor: 'border-green-200',
-          textColor: 'text-green-800',
+          icon: <CheckCircle className='text-green-600'/>,
+          bgColor: 'bg-gray-50',
+          borderColor: 'border-green-600',
+          textColor: 'text-green-600',
           buttonColor: 'bg-green-600 hover:bg-green-700'
         };
       case 'error':
         return {
-          icon: '❌',
-          bgColor: 'bg-red-50',
-          borderColor: 'border-red-200',
-          textColor: 'text-red-800',
+          icon: <X className='text-red-600'/>,
+          bgColor: 'bg-gray-50',
+          borderColor: 'border-red-600',
+          textColor: 'text-red-600',
           buttonColor: 'bg-red-600 hover:bg-red-700'
         };
       case 'warning':
         return {
-          icon: '⚠️',
-          bgColor: 'bg-yellow-50',
-          borderColor: 'border-yellow-200',
-          textColor: 'text-yellow-800',
+          icon: <AlertTriangle className='text-yellow-600'/>,
+          bgColor: 'bg-gray-50',
+          borderColor: 'border-yellow-600',
+          textColor: 'text-yellow-600',
           buttonColor: 'bg-yellow-600 hover:bg-yellow-700'
         };
       default:
         return {
-          icon: 'ℹ️',
-          bgColor: 'bg-blue-50',
-          borderColor: 'border-blue-200',
-          textColor: 'text-blue-800',
+          icon: <Info className='text-blue-600'/>,
+          bgColor: 'bg-gray-50',
+          borderColor: 'border-blue-600',
+          textColor: 'text-blue-600',
           buttonColor: 'bg-blue-600 hover:bg-blue-700'
         };
     }
@@ -95,7 +96,7 @@ export default function Modal({
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40"
         onClick={onClose}
       />
       

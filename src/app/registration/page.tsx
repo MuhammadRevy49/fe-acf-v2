@@ -7,6 +7,8 @@ import { usePathname } from "next/navigation";
 import { getPreviousPath, getNextPath } from "@/utils/flow";
 import FlowBackButton from "@/components/FlowBackButton";
 import { getApiUrl, getOrFetchAccessToken } from "@/utils/api-config";
+import { useModal } from "@/hooks/useModal";
+import Modal from "@/components/Modal";
 
 // Wrap the main component content in Suspense to handle useSearchParams
 function RegistrationFeeContent() {
@@ -15,6 +17,7 @@ function RegistrationFeeContent() {
   const searchParams = useSearchParams();
   const [selectedBank, setSelectedBank] = useState("");
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
+  const { modalState, showSuccess, showError, hideModal } = useModal();
   const [existingPaymentProofUrl, setExistingPaymentProofUrl] = useState<
     string | null
   >(null);
@@ -159,7 +162,7 @@ function RegistrationFeeContent() {
 
     // Check file size (5MB limit)
     if (file.size > 5 * 1024 * 1024) {
-      alert("File size must be less than 5MB");
+      showError("Warning", "File size must be less than 5MB");
       return;
     }
 
@@ -171,7 +174,7 @@ function RegistrationFeeContent() {
       "application/pdf",
     ];
     if (!allowedTypes.includes(file.type)) {
-      alert("Please upload only JPG, PNG, or PDF files");
+      showError("Warning", "Please upload only JPG, PNG, or PDF files");
       return;
     }
 
@@ -245,14 +248,9 @@ function RegistrationFeeContent() {
         }
       } catch (imgError) {}
 
-      alert("Payment proof uploaded successfully!");
+      showSuccess("Success", "Payment proof uploaded successfully!");
     } catch (error) {
-      console.error("❌ Error uploading payment proof:", error);
-      alert(
-        `Failed to upload payment proof: ${
-          error instanceof Error ? error.message : "Unknown error"
-        }`
-      );
+      showError('Error', `Failed to upload payment proof: ${error instanceof Error ? error.message : "Unknown error"}`);
 
       // Reset file input
       if (fileInputRef.current) {
@@ -326,7 +324,7 @@ function RegistrationFeeContent() {
       !uploadedImage &&
       !existingPaymentProofUrl
     ) {
-      alert("Please upload payment proof before proceeding");
+      showError("Warning", "Please upload payment proof before proceeding");
       return;
     }
 
@@ -397,6 +395,13 @@ function RegistrationFeeContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
+      <Modal
+      isOpen={modalState.isOpen}
+      onClose={hideModal}
+      title={modalState.title}
+      message={modalState.message}
+      type={modalState.type}
+      />
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <button

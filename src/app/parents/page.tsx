@@ -450,11 +450,13 @@ function ParentsPageContent() {
           localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
           
           
-            // Show success message
-            showSuccess('Success', 'Parents data updated successfully!');
+          // Show success message
+          showSuccess('Success', 'Parents data updated successfully!');
           
           // Navigate back to summary
-          router.push(`/summary?id=${studentId}`);
+          setTimeout(() => {
+            router.push(`/summary?id=${studentId}`);
+          }, 2000);
           
         } catch (error) {
           showError('Error', `Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -534,7 +536,6 @@ function ParentsPageContent() {
         }
       }
     } catch (error) {
-      console.error('❌ Error in parents form submission:', error);
       setError(error instanceof Error ? error.message : 'An error occurred');
     } finally {
       setLoading(prev => ({ ...prev, submitting: false }));

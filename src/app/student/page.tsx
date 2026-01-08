@@ -2,6 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, Suspense, useRef, useCallback } from "react";
+import { useModal } from "@/hooks/useModal";
+import Modal from "@/components/Modal";
 import { useSession } from "next-auth/react";
 import {
   fetchSchoolsDirect,
@@ -128,10 +130,11 @@ function StudentPageContent() {
   const studentId = searchParams.get("id");
   const { data: session, status } = useSession();
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const { modalState, showSuccess, showError, hideModal } = useModal();
 
   // Form states
   const [isAgreed, setIsAgreed] = useState(false);
-  const [showError, setShowError] = useState(false);
+  const [showErrorState, setShowErrorState] = useState(false);
   const [ssoUser, setSsoUser] = useState<{email: string; fullname: string;} | null>(null);
   const [existingStudent, setExistingStudent] = useState<any>(null);
 
@@ -521,7 +524,7 @@ function StudentPageContent() {
 
   const handleAgreementChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!areRequiredFieldsFilledExcludingAgreement()) {
-      setShowError(true);
+      setShowErrorState(true);
       const firstInvalid = document.querySelector('[data-invalid="true"]');
       if (firstInvalid) {
         (firstInvalid as HTMLElement).scrollIntoView({
@@ -532,7 +535,7 @@ function StudentPageContent() {
       return;
     }
     setIsAgreed(e.target.checked);
-    if (e.target.checked) setShowError(false);
+    if (e.target.checked) setShowErrorState(false);
   };
 
   // Validate form data
@@ -574,7 +577,7 @@ function StudentPageContent() {
     }
 
     if (!isEditMode && !isFormValid()) {
-      setShowError(true);
+      setShowErrorState(true);
       return;
     }
 
@@ -679,14 +682,16 @@ function StudentPageContent() {
           console.error("Failed to update academic_year_id:", err);
         }
 
-        alert(
-          `Registration successful!
-  Registration Number: ${result.data.registration_number}
-  Admission ID: ${result.data.id_admission}
-  Fee: Rp ${result.data.fee.toLocaleString()}`);
+        showSuccess('Registration successful!',
+          `Registration Number: ${result.data.registration_number}
+          Admission ID: ${result.data.id_admission}
+          Fee: Rp ${result.data.fee.toLocaleString()}
+          `);
 
         sessionStorage.setItem("admissionId", result.data.id_admission);
-        router.push("/candidate");
+        setTimeout(() => {
+          router.push("/candidate");
+        }, 2000);
         return;
       }
 
@@ -753,8 +758,10 @@ function StudentPageContent() {
         throw new Error(errorText);
       }
 
-      alert("Student data updated successfully!");
-      router.push(`/summary?id=${currentId}&refresh=${Date.now()}`);
+      showSuccess("Success", "Student data updated successfully!");
+      setTimeout(() => {
+        router.push(`/summary?id=${currentId}&refresh=${Date.now()}`);
+      }, 2000);
     } catch (err: any) {
       setError(err?.message || "Failed to save data");
     } finally {
@@ -796,6 +803,13 @@ function StudentPageContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
+      <Modal
+        isOpen={modalState.isOpen}
+        onClose={hideModal}
+        title={modalState.title}
+        message={modalState.message}
+        type={modalState.type}
+      />
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
@@ -909,10 +923,10 @@ function StudentPageContent() {
                     handleInputChange("registeredBy", e.target.value)
                   }
                   data-invalid={
-                    showError && !formData.registeredBy ? "true" : "false"
+                    showErrorState && !formData.registeredBy ? "true" : "false"
                   }
                   className={`mt-2 w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${
-                    showError && !formData.registeredBy
+                    showErrorState && !formData.registeredBy
                       ? "border-red-500 border"
                       : "border border-gray-300"
                   }`}
@@ -929,9 +943,9 @@ function StudentPageContent() {
                   type="email"
                   value={formData.email}
                   onChange={(e) => handleInputChange("email", e.target.value)}
-                  data-invalid={showError && !formData.email ? "true" : "false"}
+                  data-invalid={showErrorState && !formData.email ? "true" : "false"}
                   className={`mt-2 w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${
-                    showError && !formData.email
+                    showErrorState && !formData.email
                       ? "border-red-500 border"
                       : "border border-gray-300"
                   }`}
@@ -974,10 +988,10 @@ function StudentPageContent() {
                     }
                     disabled={loading.schools}
                     data-invalid={
-                      showError && !formData.schoolId ? "true" : "false"
+                      showErrorState && !formData.schoolId ? "true" : "false"
                     }
                     className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
-                      showError && !formData.schoolId
+                      showErrorState && !formData.schoolId
                         ? "border-red-500 border"
                         : "border border-gray-300"
                     }`}
@@ -1031,10 +1045,10 @@ function StudentPageContent() {
                       loading.levels || (!formData.schoolId && !existingStudent)
                     }
                     data-invalid={
-                      showError && !formData.levelId ? "true" : "false"
+                      showErrorState && !formData.levelId ? "true" : "false"
                     }
                     className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
-                      showError && !formData.levelId
+                      showErrorState && !formData.levelId
                         ? "border-red-500 border"
                         : "border border-gray-300"
                     }`}
@@ -1085,10 +1099,10 @@ function StudentPageContent() {
                     }
                     disabled={loading.academicYears}
                     data-invalid={
-                      showError && !formData.academicYearId ? "true" : "false"
+                      showErrorState && !formData.academicYearId ? "true" : "false"
                     }
                     className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
-                      showError && !formData.academicYearId
+                      showErrorState && !formData.academicYearId
                         ? "border-red-500 border"
                         : "border border-gray-300"
                     }`}
@@ -1140,12 +1154,12 @@ function StudentPageContent() {
                     }
                     disabled={loading.informationSources}
                     data-invalid={
-                      showError && !formData.informationSourceId
+                      showErrorState && !formData.informationSourceId
                         ? "true"
                         : "false"
                     }
                     className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
-                      showError && !formData.informationSourceId
+                      showErrorState && !formData.informationSourceId
                         ? "border-red-500 border"
                         : "border border-gray-300"
                     }`}
@@ -1211,7 +1225,7 @@ function StudentPageContent() {
                     onChange={handleAgreementChange}
                     disabled={!areRequiredFieldsFilledExcludingAgreement()}
                     className={`mt-1 h-4 w-4 rounded text-blue-600 focus:ring-blue-500 ${
-                      showError && !isAgreed
+                      showErrorState && !isAgreed
                         ? "border-red-500"
                         : "border border-gray-300"
                     } ${
@@ -1227,7 +1241,7 @@ function StudentPageContent() {
                     </span>
                   </label>
                 </div>
-                {showError && !isAgreed && (
+                {showErrorState && !isAgreed && (
                   <div className="mt-2 flex items-center gap-2 text-red-600">
                     <svg
                       className="h-4 w-4"

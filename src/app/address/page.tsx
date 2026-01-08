@@ -674,7 +674,9 @@ function AddressPageContent() {
                     showSuccess('Success', 'Address data updated successfully!');
                     
                     // Navigate back to summary with timestamp to force refresh
-                    router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
+                    setTimeout(() => {
+                        router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
+                    }, 2000);
                     
                 } catch (error) {
                     showError('Error', `Failed to update address data: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -684,7 +686,7 @@ function AddressPageContent() {
                 // In registration mode, submit data to API then go to next page
                 
                 try {
-                    // ✅ Use cached access token
+                    // Use cached access token
                     const accessToken = await getOrFetchAccessToken();
 
                     // Get student ID from sessionStorage
@@ -747,7 +749,6 @@ function AddressPageContent() {
                 }
             }
         } catch (error) {
-            console.error('❌ Error in address form submission:', error);
             setError(error instanceof Error ? error.message : 'An error occurred');
         } finally {
             setLoading(prev => ({ ...prev, submitting: false }));

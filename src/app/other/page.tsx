@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import Modal from "@/components/Modal";
+import { useModal } from "@/hooks/useModal";
 import { useState, Suspense, useEffect } from "react";
 import Link from "next/link";
 import FlowBackButton from '@/components/FlowBackButton';
@@ -14,6 +16,7 @@ function OtherPageContent() {
     const [allergyDetails, setAllergyDetails] = useState("");
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const { modalState, showSuccess, showError, hideModal } = useModal();
     
     const studentId = searchParams.get('id');
     const isEditMode = searchParams.get('edit') === 'true';
@@ -58,7 +61,7 @@ function OtherPageContent() {
         e.preventDefault();
         
         if (!studentId) {
-            alert('No student ID found');
+            showError('Error', 'No student ID found');
             return;
         }
 
@@ -88,18 +91,15 @@ function OtherPageContent() {
 
             if (!response.ok) {
                 const errorText = await response.text();
-                console.error('❌ API Error Response:', { status: response.status, body: errorText });
                 throw new Error(`Failed to save data: ${response.status} - ${errorText}`);
             }
 
             const result = await response.json();
-            console.log('✅ Save successful:', result);
 
             // Navigate back to summary
             router.push(`/summary?id=${studentId}`);
         } catch (error: any) {
-            console.error('❌ Error saving data:', error);
-            alert(`Failed to save data: ${error.message || 'Please try again.'}`);
+            showError('Error', `Failed to save data: ${error.message || 'Please try again.'}`);
 
         } finally {
             setSaving(false);
@@ -108,6 +108,13 @@ function OtherPageContent() {
 
     return (
         <div className="min-h-screen flex flex-col bg-white">
+            <Modal
+            isOpen={modalState.isOpen}
+            onClose={hideModal}
+            title={modalState.title}
+            message={modalState.message}
+            type={modalState.type}
+            />
             {/* Top bar */}
             <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
                 <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />

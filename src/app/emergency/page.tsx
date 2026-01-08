@@ -207,7 +207,9 @@ function EmergencyPageContent() {
                     showSuccess('Success', 'Emergency data updated successfully!');
                     
                     // Navigate back to summary
-                    router.push(`/other?edit=true&id=${studentId}`);
+                    setTimeout(() => {
+                        router.push(`/other?edit=true&id=${studentId}`);
+                    }, 2000);
                     
                 } catch (error) {
                     showError('Error', `Failed to update emergency data: ${error instanceof Error ? error.message : 'Unknown error'}`);

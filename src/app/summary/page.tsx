@@ -6,6 +6,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, Suspense, useRef, useCallback } from "react";
 import { getApiUrl, getOrFetchAccessToken, getSsoToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
+import Modal from "@/components/Modal";
+import { useModal } from "@/hooks/useModal";
 
 const updateStudentData = async (studentId: string, updatedData: Partial<StudentData>) => {
   try {
@@ -161,6 +163,7 @@ interface StudentData {
 function SummaryPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { modalState, showSuccess, showError, hideModal } = useModal();
   
   // Get student ID from URL params OR sessionStorage (for new registration flow)
   const urlStudentId = searchParams.get('id');
@@ -214,7 +217,7 @@ function SummaryPageContent() {
   const handleEdit = useCallback((section: string) => {
     if (!studentData?.id) {
       console.error('No student ID found for editing');
-      alert('No student ID found for editing. Please go back to selection page and select a student first.');
+      showError('Error', 'No student ID found for editing. Please go back to selection page and select a student first.');
       return;
     }
     
@@ -271,12 +274,10 @@ function SummaryPageContent() {
     
   }, [searchParams]);
 
-  // ✅ OPTIMIZED: Memoized fetch function dengan debouncing dan race condition handling
+  // OPTIMIZED: Memoized fetch function dengan debouncing dan race condition handling
   const fetchStudentData = useCallback(async (forceRefresh = false) => {
 
-    
     if (!studentId) {
-      console.error('❌ No studentId available');
       setError('No student ID provided. Please go back to selection page.');
       setLoading(false);
       return;
@@ -299,11 +300,8 @@ function SummaryPageContent() {
     try {
       setLoading(true);
       setError(null);
-
-      // ✅ FIXED: Selalu fetch dari API terlebih dahulu untuk mendapatkan data lengkap
-      // localStorage hanya digunakan sebagai fallback jika API gagal
       
-      // ✅ Fetch from API with token caching - PRIORITAS UTAMA
+      // Fetch from API with token caching - PRIORITAS UTAMA
       const accessToken = await getOrFetchAccessToken();
       
       const apiUrl = `${getApiUrl()}/api/eduhub/v1/form?id=${encodeURIComponent(studentId)}`;      
@@ -320,7 +318,6 @@ function SummaryPageContent() {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('❌ API Response Error:', { status: response.status, body: errorText });
         throw new Error(`API failed: ${response.status} - ${errorText}`);
       }
 
@@ -348,9 +345,9 @@ function SummaryPageContent() {
         return;
       }
 
-      console.error('❌ Error loading student data:', error);
+      console.error(' Error loading student data:', error);
       
-      // ✅ FALLBACK: Gunakan localStorage jika API gagal DAN ini adalah new registration
+      // FALLBACK: Gunakan localStorage jika API gagal DAN ini adalah new registration
       const isNewRegistration = sessionStorage.getItem('registrationInProgress') === 'true';
       if (isNewRegistration && isMountedRef.current) {
         const latestData = localStorage.getItem('latestStudentData');
@@ -359,10 +356,10 @@ function SummaryPageContent() {
             const parsedData = JSON.parse(latestData);
             const combinedData = { ...parsedData, id: studentId };
             setStudentData(combinedData);
-            setError('⚠️ Showing partial data from form. Some fields may be incomplete. Please refresh.');
+            setError('Showing partial data from form. Some fields may be incomplete. Please refresh.');
             return; // Skip error setting jika fallback berhasil
           } catch (parseError) {
-            console.error('❌ Failed to parse localStorage data:', parseError);
+            console.error('Failed to parse localStorage data:', parseError);
           }
         }
       }
@@ -378,7 +375,7 @@ function SummaryPageContent() {
     }
   }, [studentId]);
 
-  // ✅ OPTIMIZED: Separate function untuk fetch document images
+  // OPTIMIZED: Separate function untuk fetch document images
   const fetchDocumentImages = useCallback(async (studentId: string, accessToken: string) => {
     try {
       const documentResponse = await fetch(
@@ -448,13 +445,13 @@ function SummaryPageContent() {
     }
   }, [studentId, urlStudentId, sessionStudentId, router]);
 
-  // ✅ FIXED: Initial data fetch - hanya dipanggil ketika studentId sudah tersedia
+  // FIXED: Initial data fetch - hanya dipanggil ketika studentId sudah tersedia
   useEffect(() => {
     // Pastikan studentId sudah ada sebelum fetch
     if (studentId && !hasInitialFetchRef.current) {
       hasInitialFetchRef.current = true;
       
-      // ✅ FIXED: Jika ini adalah new registration, force refresh untuk memastikan data terbaru
+      // FIXED: Jika ini adalah new registration, force refresh untuk memastikan data terbaru
       const isNewRegistration = sessionStorage.getItem('registrationInProgress') === 'true';
       if (isNewRegistration) {
       }
@@ -494,7 +491,7 @@ function SummaryPageContent() {
     };
   }, []);
 
-  // ✅ OPTIMIZED: Check localStorage untuk updated data dari edit pages
+  // OPTIMIZED: Check localStorage untuk updated data dari edit pages
   useEffect(() => {
     const checkForUpdatedData = () => {
       try {
@@ -511,17 +508,14 @@ function SummaryPageContent() {
           }
         }
       } catch (error) {
-        console.error('❌ Error checking for updated data:', error);
+        console.error('Error checking for updated data:', error);
       }
     };
 
     checkForUpdatedData();
-  }, []); // Hanya check once on mount
+  }, []);
 
-  // ✅ REMOVED: Focus/visibility listener untuk avoid unnecessary API calls
-  // User harus manual refresh dengan tombol Refresh jika ingin update data
-
-  // ✅ OPTIMIZED: Cleanup - set mounted flag dan cancel fetch saat unmount
+  // OPTIMIZED: Cleanup - set mounted flag dan cancel fetch saat unmount
   useEffect(() => {
     isMountedRef.current = true;
     
@@ -535,6 +529,13 @@ function SummaryPageContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
+      <Modal
+      isOpen={modalState.isOpen}
+      onClose={hideModal}
+      title={modalState.title}
+      message={modalState.message}
+      type={modalState.type}
+      />
       {/* Top bar */}
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
                 <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />

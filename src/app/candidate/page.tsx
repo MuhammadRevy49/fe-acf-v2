@@ -374,12 +374,9 @@ function CandidatePageContent() {
     try {
       setLoading(true);
       setError(null);
-      
-      // Form data is ready for submission
 
       if (isEditMode) {
         // In edit mode, update the data to database and go back to summary
-        
         try {
           // Get SSO session first
           const sessionResponse = await fetch('/api/auth/me');
@@ -423,15 +420,10 @@ function CandidatePageContent() {
           // Fallback: Get ID from URL params if state is not available
           const currentId = studentId || searchParams.get('id');
           
-          
           if (!currentId) {
-            console.error('🔥 CANDIDATE - studentId is missing:', studentId);
-            console.error('🔥 CANDIDATE - Current searchParams:', searchParams.toString());
             throw new Error('No valid student ID found. Please go back to selection page and try again.');
           }
 
-
-          // Prepare data for API update - only send candidate-specific fields
           // Don't send student_name as it should only be updated from student page
           const updateData = {
             id: currentId,
@@ -453,7 +445,6 @@ function CandidatePageContent() {
           const apiUrl = `${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`;
           const requestBody = JSON.stringify(updateData);
           
-          
           const response = await fetch(apiUrl, {
             method: 'PUT',
             headers: {
@@ -468,30 +459,18 @@ function CandidatePageContent() {
 
           if (!response.ok) {
             const errorText = await response.text();
-            console.error('❌ Update API error:', errorText);
-            console.error('🔥 CANDIDATE - Error response status:', response.status);
-            console.error('🔥 CANDIDATE - Error response headers:', Object.fromEntries(response.headers.entries()));
-            console.error('🔥 CANDIDATE - Request that failed:', {
-              url: apiUrl,
-              method: 'PUT',
-              body: requestBody,
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'access-token': accessToken ? 'Present' : 'Missing'
-              }
-            });
             throw new Error(`Update API error: ${response.status} - ${errorText}`);
           }
 
           const result = await response.json();
-
           
-            // Show success message
-            showSuccess('Success', 'Candidate data updated successfully!');
+          // Show success message
+          showSuccess('Success', 'Candidate data updated successfully!');
           
           // Navigate back to summary with timestamp to force refresh
-          router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
+          setTimeout(() => {
+            router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
+          }, 2000);
           
         } catch (error) {
           showError('Error', `Failed to update candidate data: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -541,7 +520,6 @@ function CandidatePageContent() {
           }
       }
     } catch (error) {
-      console.error('❌ Error in form submission:', error);
       setError(error instanceof Error ? error.message : 'An error occurred');
     } finally {
       setLoading(false);
@@ -563,7 +541,6 @@ function CandidatePageContent() {
         <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
         <h1 className="text-base font-medium text-gray-800">Student Candidate</h1>
       </header>
-
 
       {/* Main area with side gutters */}
       <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
