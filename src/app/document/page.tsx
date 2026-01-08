@@ -85,6 +85,8 @@ const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB in bytes
 function DocumentPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [messError, setMessError] = useState<string | null>(null);
+  const [messErrorNik, setMessErrorNik] = useState<string | null>(null);
 
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
@@ -539,6 +541,9 @@ function DocumentPageContent() {
   const handleSave = async (e: React.MouseEvent) => {
     e.preventDefault();
 
+    const isFamilyIdValid = familyId.length === 16;
+    const isNikValid = nik.length === 16;
+
     // Validate form data
     const validationErrors = validateForm();
     if (validationErrors.length > 0) {
@@ -547,6 +552,10 @@ function DocumentPageContent() {
       );
       return;
     }
+
+    setMessError(isFamilyIdValid ? "" : "Family ID harus terdiri dari 16 digit");
+    setMessErrorNik(isNikValid ? "" : "NIK harus terdiri dari 16 digit");
+    if (!isFamilyIdValid || !isNikValid) return;
 
     setLoading((prev) => ({ ...prev, submitting: true }));
     setError(null);
@@ -601,6 +610,9 @@ function DocumentPageContent() {
   const handleSaveAndNext = async (e: React.MouseEvent) => {
     e.preventDefault();
 
+    const isFamilyIdValid = familyId.length === 16;
+    const isNikValid = nik.length === 16;
+
     // Validate form data
     const validationErrors = validateForm();
     if (validationErrors.length > 0) {
@@ -609,6 +621,10 @@ function DocumentPageContent() {
       );
       return;
     }
+
+    setMessError(isFamilyIdValid ? "" : "Family ID harus terdiri dari 16 digit");
+    setMessErrorNik(isNikValid ? "" : "NIK harus terdiri dari 16 digit");
+    if (!isFamilyIdValid || !isNikValid) return;
 
     if (!isEditMode && !isAgreed) {
       setError("Please agree to the Privacy Policy & Terms of Use to continue.");
@@ -1124,11 +1140,19 @@ function DocumentPageContent() {
                   pattern="[0-9]*"
                   placeholder="Masukkan Family id"
                   value={familyId}
-                  onChange={(e) =>
-                    setFamilyId(e.target.value.replace(/[^0-9]/g, ""))
-                  }
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^0-9]/g, "");
+                    if (value.length <= 16) {
+                      setFamilyId(value)
+                    }
+                  }}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
+                {messError && (
+                  <p className="mt-1 text-[11px] text-red-600">
+                    {messError}
+                  </p>
+                )}
               </div>
 
               {/* NIK */}
@@ -1143,11 +1167,19 @@ function DocumentPageContent() {
                   pattern="[0-9]*"
                   placeholder="Masukkan NIK"
                   value={nik}
-                  onChange={(e) =>
-                    setNik(e.target.value.replace(/[^0-9]/g, ""))
-                  }
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^0-9]/g, "");
+                    if (value.length <= 16) {
+                      setNik(e.target.value.replace(/[^0-9]/g, ""));
+                    }
+                  }}
                   className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                 />
+                {messErrorNik && (
+                  <p className="mt-1 text-[11px] text-red-600">
+                    {messErrorNik}
+                  </p>
+                )}
               </div>
 
               {/* Consent - only show in registration mode */}
