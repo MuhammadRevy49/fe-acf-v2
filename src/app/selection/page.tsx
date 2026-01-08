@@ -7,6 +7,7 @@ import { getApiUrl, getSsoToken } from "@/utils/api-config";
 import { useAutoTokenStorage } from "@/hooks/useAutoTokenStorage";
 import { fetchAndCacheImage } from "@/utils/image-cache";
 import { useImageCache } from "@/hooks/useImageCache";
+import { Plus } from "lucide-react";
 
 // Interface untuk response API yang baru
 interface ApiStudentResponse {
@@ -463,11 +464,12 @@ export default function SelectionPage() {
             )}
 
             {/* New Student button */}
-            <div className="flex justify-center mt-8 sm:mt-10">
+            <div className="flex justify-center mt-8 sm:mt-10 mb-8">
               <Link
                 href="/student"
                 className="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 sm:px-6 py-3 text-sm sm:text-[15px] font-medium text-gray-800 hover:bg-gray-50 active:bg-gray-100 transition-colors w-full sm:w-auto"
               >
+                <Plus size={16} className="mr-2"/>
                 New Student
               </Link>
             </div>
