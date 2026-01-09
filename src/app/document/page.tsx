@@ -59,13 +59,10 @@ const getDocumentDataById = async (studentId: string) => {
         mode: "cors",
       }
     );
-    if (!response.ok) {
-      throw new Error(`Document API failed: ${response.status}`);
-    }
+
     const data = await response.json();
     return data.data || data;
   } catch (error) {
-    console.error("❌ Error getting document data:", error);
     return null;
   }
 };
@@ -506,10 +503,6 @@ function DocumentPageContent() {
         }
         return;
       }
-
-      throw new Error(
-        "No data to update. Please fill in at least one field or upload a document."
-      );
     }
 
     // Invalidate cache for updated images before redirect
@@ -548,7 +541,7 @@ function DocumentPageContent() {
     const validationErrors = validateForm();
     if (validationErrors.length > 0) {
       setError(
-        `Please fix the following errors:\n${validationErrors.join("\n")}`
+        `${validationErrors.join("\n")}`
       );
       return;
     }
@@ -617,7 +610,7 @@ function DocumentPageContent() {
     const validationErrors = validateForm();
     if (validationErrors.length > 0) {
       setError(
-        `Please fix the following errors:\n${validationErrors.join("\n")}`
+        `${validationErrors.join("\n")}`
       );
       return;
     }
