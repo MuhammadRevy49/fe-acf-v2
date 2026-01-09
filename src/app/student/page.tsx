@@ -217,7 +217,7 @@ function StudentPageContent() {
       registeredBy: data.fullname || "",
       studentName: data.student_name || "",
       email: data.email || "",
-      whatsapp: data.phone || "",
+      whatsapp: normalizePhone(data.phone || ""),
       schoolId: data.school_id?.toString() || "",
       levelId: data.level_id?.toString() || "",
       academicYearId: data.academic_year_id?.toString() || "",
@@ -252,7 +252,7 @@ function StudentPageContent() {
               const newFormData = {
                 registeredBy: foundStudent.fullname || "",
                 email: foundStudent.email || session?.user?.email || "",
-                whatsapp: foundStudent.whatsapp || "",
+                whatsapp: normalizePhone(foundStudent.whatsapp || ""),
                 schoolId: foundStudent.school_id.toString(),
                 levelId: foundStudent.level_id.toString(),
                 academicYearId: foundStudent.academic_year_id || "",
@@ -480,6 +480,13 @@ function StudentPageContent() {
       setInformationSources([]);
     }
     setLoading((prev) => ({ ...prev, informationSources: false }));
+  };
+
+  const normalizePhone = (phone: string) => {
+    if (phone.startsWith("62")) {
+      return "0" + phone.slice(2);
+    }
+    return phone;
   };
 
   const handleInputChange = (field: keyof FormData, value: string) => {
