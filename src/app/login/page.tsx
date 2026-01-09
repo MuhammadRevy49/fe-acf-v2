@@ -71,7 +71,7 @@ export default function LoginPage() {
 
           <button
             onClick={() => signIn("google", { callbackUrl: "/home" })}
-            className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-700 shadow-sm transition hover:border-gray-300 hover:bg-gray-50 active:bg-gray-100"
+            className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-gray-700 shadow-sm transition hover:border-gray-300 hover:bg-gray-100 active:bg-gray-100 hover:cursor-pointer"
           >
             <Image src="/google.svg" alt="Google" width={40} height={40} />
             <span className="font-medium">Login with Google</span>
