@@ -11,7 +11,6 @@ import { getApiUrl, getOrFetchAccessToken } from '@/utils/api-config';
 function OtherPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const [hasAttendedSchool, setHasAttendedSchool] = useState<"yes" | "no">("no");
     const [medicalConditions, setMedicalConditions] = useState("");
     const [allergyDetails, setAllergyDetails] = useState("");
     const [loading, setLoading] = useState(false);
@@ -157,38 +156,6 @@ function OtherPageContent() {
                                     disabled={loading || saving}
                                     className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-50"
                                 />
-                            </div>
-
-                            {/* Have Attended School */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-800">
-                                    Have Attended School <span className="text-rose-500">*</span>
-                                </label>
-                                <p className="text-[11px] text-gray-500 mt-0.5">Pernah Bersekolah</p>
-                                <div className="mt-2 flex items-center gap-5 text-sm text-gray-800">
-                                    <label className="inline-flex items-center gap-2">
-                                        <input
-                                            type="radio"
-                                            name="attended-school"
-                                            value="no"
-                                            checked={hasAttendedSchool === "no"}
-                                            onChange={() => setHasAttendedSchool("no")}
-                                            className="h-4 w-4 text-blue-600 border-gray-300"
-                                        />
-                                        No
-                                    </label>
-                                    <label className="inline-flex items-center gap-2">
-                                        <input
-                                            type="radio"
-                                            name="attended-school"
-                                            value="yes"
-                                            checked={hasAttendedSchool === "yes"}
-                                            onChange={() => setHasAttendedSchool("yes")}
-                                            className="h-4 w-4 text-blue-600 border-gray-300"
-                                        />
-                                        Yes
-                                    </label>
-                                </div>
                             </div>
 
                             {/* Actions */}
