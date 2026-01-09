@@ -213,7 +213,7 @@ function SummaryPageContent() {
     }
   }, [studentData]);
 
-  // ✅ OPTIMIZED: Handle edit functionality - memoized dengan useCallback
+  // OPTIMIZED: Handle edit functionality - memoized dengan useCallback
   const handleEdit = useCallback((section: string) => {
     if (!studentData?.id) {
       console.error('No student ID found for editing');
@@ -265,6 +265,13 @@ function SummaryPageContent() {
     
     router.push(`${targetPage}?${params.toString()}`);
   }, [studentData, router]);
+
+  const normalizePhone = (phone: string) => {
+    if (phone.startsWith("62")) {
+      return "0" + phone.slice(2);
+    }
+    return phone;
+  };
 
   // Detect if this is edit mode or create mode
   useEffect(() => {
@@ -556,7 +563,6 @@ function SummaryPageContent() {
           )}
           <button 
             onClick={() => {
-              // ✅ OPTIMIZED: Gunakan fetchStudentData dengan force refresh
               // (tidak perlu reload seluruh page)
               fetchStudentData(true);
             }}
@@ -625,7 +631,7 @@ function SummaryPageContent() {
                 >
                   <SummaryRow label="Full Name" value={studentData.student_name || studentData.fullname || "Not specified"} />
                   <SummaryRow label="Email" value={studentData.email || "Not specified"} />
-                  <SummaryRow label="Phone" value={studentData.phone || studentData.whatsapp || "Not specified"} />
+                  <SummaryRow label="Phone" value={normalizePhone(studentData.phone || studentData.whatsapp || "Not specified")} />
                   <SummaryRow label="Information Source" value={studentData.info || "Not specified"} />
                   <SummaryRow label="Message" value={studentData.message || "No message"} />
                 </SummarySection>
