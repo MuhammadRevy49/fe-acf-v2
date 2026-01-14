@@ -7,6 +7,7 @@ import ImageUpload from "@/components/ImageUpload";
 import {getApiUrl, getSsoToken, getOrFetchAccessToken} from "@/utils/api-config";
 import FlowBackButton from "@/components/FlowBackButton";
 import { fetchAndCacheImage, getImageCache } from "@/utils/image-cache";
+import StepIndicator, { StepKey } from "@/components/StepIndicator";
 
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
@@ -84,6 +85,7 @@ function DocumentPageContent() {
   const searchParams = useSearchParams();
   const [messError, setMessError] = useState<string | null>(null);
   const [messErrorNik, setMessErrorNik] = useState<string | null>(null);
+  const currentStep: StepKey = 'document';
 
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
@@ -455,7 +457,7 @@ function DocumentPageContent() {
 
       if (!formResponse.ok) {
         const errorText = await formResponse.text();
-        console.error("❌ Form update error:", errorText);
+        console.error("Form update error:", errorText);
         throw new Error(`Failed to update form data: ${formResponse.status}`);
       }
 
@@ -480,7 +482,7 @@ function DocumentPageContent() {
 
       if (!docResponse.ok) {
         const errorText = await docResponse.text();
-        console.error("❌ Document API error:", errorText);
+        console.error("Document API error:", errorText);
         throw new Error(`Failed to update documents: ${docResponse.status}`);
       }
 
@@ -492,13 +494,11 @@ function DocumentPageContent() {
       Object.keys(formUpdateData).length === 0 &&
       Object.keys(updateData).length === 0
     ) {
-      console.warn("⚠️ No data to update - all fields are empty");
+      console.warn("No data to update - all fields are empty");
 
       // In edit mode, allow "no changes" - just show info message
       if (isEditMode) {
-        // Don't throw error, just skip update
         if (shouldRedirect) {
-          // Follow post-registration flow: document → emergency
           router.push(`/emergency?edit=true&id=${studentId}`);
         }
         return;
@@ -554,10 +554,7 @@ function DocumentPageContent() {
     setError(null);
 
     try {
-      await saveDocumentData(false); // false = don't redirect
-      // Document saved successfully - no need for modal, just reload data
-
-      // Clear uploaded images state first (so preview doesn't show old uploads)
+      await saveDocumentData(false);
 
       if (studentPicture.length > 0) setStudentPicture([]);
       if (birthCertificate.length > 0) setBirthCertificate([]);
@@ -587,7 +584,7 @@ function DocumentPageContent() {
         await loadDocumentDataForEdit(id);
       }
     } catch (error) {
-      console.error("❌ Error saving document:", error);
+      console.error("Error saving document:", error);
       setError(
         error instanceof Error
           ? error.message
@@ -640,9 +637,6 @@ function DocumentPageContent() {
         // In edit mode, save and redirect to summary
         await saveDocumentData(true);
       } else {
-        // In registration mode, submit data to API then go to summary page
-
-        // Use cached access token (no need to hit auth again!)
         const accessToken = await getOrFetchAccessToken();
 
         // Get student ID from sessionStorage (registration flow)
@@ -680,7 +674,7 @@ function DocumentPageContent() {
 
           if (!formResponse.ok) {
             const errorText = await formResponse.text();
-            console.error("❌ Form update error:", errorText);
+            console.error("Form update error:", errorText);
             throw new Error(
               `Failed to update form data: ${formResponse.status}`
             );
@@ -736,7 +730,7 @@ function DocumentPageContent() {
 
           if (!docResponse.ok) {
             const errorText = await docResponse.text();
-            console.error("❌ Document POST error:", errorText);
+            console.error("Document POST error:", errorText);
             throw new Error(
               `Failed to submit documents: ${docResponse.status}`
             );
@@ -782,7 +776,7 @@ function DocumentPageContent() {
         router.push(`/emergency?edit=true&id=${currentId}`);
       }
     } catch (error) {
-      console.error("❌ Error in document form submission:", error);
+      console.error("Error in document form submission:", error);
       setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
       setLoading((prev) => ({ ...prev, submitting: false }));
@@ -1010,6 +1004,7 @@ function DocumentPageContent() {
 
           <section className="flex justify-center">
             <div className="w-full max-w-[560px] px-5 py-6">
+              <StepIndicator activeKey={currentStep}/>
               {/* Loading State for Edit Mode */}
               {isEditMode && loading.loadingData && (
                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
@@ -1194,8 +1189,15 @@ function DocumentPageContent() {
 
               {/* Actions */}
               <div className="mt-8 flex items-center gap-3">
-                <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
-
+                <Link 
+                href={isEditMode ? `/parents?edit=true&section=parents&id=${editData?.id || searchParams.get('id')}` : "/parents"} 
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
+                aria-label="Back"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </Link>
                 {/* Save button (edit mode only) - saves without redirecting */}
                 {isEditMode && (
                   <button

@@ -7,12 +7,14 @@ import Link from "next/link";
 import { useState, useEffect, Suspense } from "react";
 import { getApiUrl, getOrFetchAccessToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
+import StepIndicator, { StepKey } from "@/components/StepIndicator";
 
 // Component that uses useSearchParams
 function EmergencyPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { modalState, showSuccess, showError, hideModal } = useModal();
+    const currentStep: StepKey = 'emergency';
     
     // Edit mode state
     const [isEditMode, setIsEditMode] = useState(false);
@@ -145,10 +147,7 @@ function EmergencyPageContent() {
                 // In edit mode, update the data to database and go back to summary
                 
                 try {
-                    // Get access token using cached token helper
                     const accessToken = await getOrFetchAccessToken();
-
-                    // Get student ID from editData or URL params as fallback
                     const studentId = editData?.id || searchParams.get('id') || searchParams.get('id');
                     
                     if (!studentId) {
@@ -162,7 +161,7 @@ function EmergencyPageContent() {
                     
                     // Prepare data for API update
                     const updateData = {
-                        id: studentId, // Required field for API
+                        id: studentId,
                         emergency_contact: emergencyName,
                         emergency_phone: numeric,
                         emergency_relationship: emergencyRelationship
@@ -184,7 +183,7 @@ function EmergencyPageContent() {
 
                     if (!response.ok) {
                         const errorText = await response.text();
-                        console.error('❌ Update API error:', errorText);
+                        console.error('Update API error:', errorText);
                         throw new Error(`Update API error: ${response.status} - ${errorText}`);
                     }
 
@@ -228,8 +227,8 @@ function EmergencyPageContent() {
                 
                 // Save the data to localStorage for next pages
                 const createdData = {
-                    ...parsedExisting,  // Keep existing data
-                    ...updatedData,     // Merge with new emergency data
+                    ...parsedExisting,
+                    ...updatedData,
                     editMode: false,
                     fromSummary: false,
                     timestamp: Date.now()
@@ -242,7 +241,7 @@ function EmergencyPageContent() {
                 router.push(`/other?edit=true&id=${admissionId}`);
             }
         } catch (error) {
-            console.error('❌ Error in emergency form submission:', error);
+            console.error('Error in emergency form submission:', error);
         }
     };
 
@@ -270,12 +269,9 @@ function EmergencyPageContent() {
 
                 <section className="flex justify-center">
                     <div className="w-full max-w-[560px] px-5 py-6">
+                        <StepIndicator activeKey={currentStep}/>
                         <p className="text-[13px] text-rose-500 mb-4">* Indicates required question</p>
-
                         <form onSubmit={handleSubmit} className="space-y-5">
-
-
-
                             {/* Nama */}
                             <div>
                                 <label className="block text-sm font-medium text-gray-800">
@@ -345,7 +341,7 @@ function EmergencyPageContent() {
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
                                 <Link 
-                                    href={isEditMode ? `/summary?id=${editData?.id || searchParams.get('id')}` : "/parents"} 
+                                    href={isEditMode ? `/document?edit=true&section=document&id=${editData?.id || searchParams.get('id')}` : "/document"} 
                                     className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                                     aria-label="Back"
                                 >

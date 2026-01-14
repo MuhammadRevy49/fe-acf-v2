@@ -8,12 +8,14 @@ import Link from "next/link";
 import ImageUpload from "@/components/ImageUpload";
 import { getApiUrl, getSsoToken, getOrFetchAccessToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
+import StepIndicator, { StepKey } from "@/components/StepIndicator";
 
 // Component that uses useSearchParams
 function CandidatePageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { modalState, showSuccess, showError, hideModal } = useModal();
+  const currentStep: StepKey = 'candidate';
   
   // Debug: Log page load
   
@@ -469,7 +471,7 @@ function CandidatePageContent() {
           
           // Navigate back to summary with timestamp to force refresh
           setTimeout(() => {
-            router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
+            router.push(`/address?edit=true&section=address&id=${studentId}`);
           }, 2000);
           
         } catch (error) {
@@ -548,6 +550,7 @@ function CandidatePageContent() {
 
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
+            <StepIndicator activeKey={currentStep}/>
             {/* Loading State */}
               {loading && isEditMode && (
                 <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
@@ -889,7 +892,7 @@ function CandidatePageContent() {
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
                 <Link 
-                  href={isEditMode ? `/summary?id=${studentId}` : "/student"} 
+                  href={isEditMode ? `/student?edit=true&section=school&id=${studentId}` : "/student"}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                   aria-label="Back"
                 >

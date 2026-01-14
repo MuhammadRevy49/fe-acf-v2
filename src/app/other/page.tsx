@@ -7,6 +7,7 @@ import { useState, Suspense, useEffect } from "react";
 import Link from "next/link";
 import FlowBackButton from '@/components/FlowBackButton';
 import { getApiUrl, getOrFetchAccessToken } from '@/utils/api-config';
+import StepIndicator, { StepKey } from "@/components/StepIndicator";
 
 function OtherPageContent() {
     const router = useRouter();
@@ -16,6 +17,7 @@ function OtherPageContent() {
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const { modalState, showSuccess, showError, hideModal } = useModal();
+    const currentStep: StepKey = 'other';
     
     const studentId = searchParams.get('id');
     const isEditMode = searchParams.get('edit') === 'true';
@@ -58,7 +60,7 @@ function OtherPageContent() {
 
     const handleSave = async (e: React.MouseEvent<HTMLAnchorElement>) => {
         e.preventDefault();
-        
+
         if (!studentId) {
             showError('Error', 'No student ID found');
             return;
@@ -74,8 +76,6 @@ function OtherPageContent() {
                 medical_conditions: medicalConditions,
                 allergy_details: allergyDetails
             };
-
-            console.log('📤 Sending update to API:', { studentId, updateData });
             
             const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
                 method: 'PUT',
@@ -105,6 +105,50 @@ function OtherPageContent() {
         }
     };
 
+    const handleSaveAndNext = async (e: React.MouseEvent<HTMLButtonElement>) => {
+        e.preventDefault();
+
+        if (!studentId) {
+            showError('Error', 'No student ID found');
+            return;
+        }
+
+        try {
+            setSaving(true);
+            const accessToken = await getOrFetchAccessToken();
+            
+            const updateData = {
+                medical_conditions: medicalConditions,
+                allergy_details: allergyDetails
+            };
+            
+            const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'access-token': accessToken
+                },
+                body: JSON.stringify(updateData),
+                mode: 'cors'
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Failed to save data: ${response.status} - ${errorText}`);
+            }
+
+            const result = await response.json();
+
+            router.push(`/registration?edit=true&section=registration&id=${studentId}`);
+        } catch (error: any) {
+            showError('Error', `Failed to save data: ${error.message || 'Please try again.'}`);
+
+        } finally {
+            setSaving(false);
+        }
+    };
+
     return (
         <div className="min-h-screen flex flex-col bg-white">
             <Modal
@@ -119,14 +163,12 @@ function OtherPageContent() {
                 <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
                 <h1 className="text-base font-medium text-gray-800">Other</h1>
             </header>
-
-
             {/* Main area with side gutters */}
             <main className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_minmax(400px,530px)_1fr] pt-16">
                 <div className="hidden md:block bg-[#F4F6FA]" />
-
                 <section className="flex justify-center">
                     <div className="w-full max-w-[560px] px-5 py-6">
+                        <StepIndicator activeKey={currentStep}/>
                         <p className="text-[13px] text-rose-500 mb-4">* Indicates required question</p>
 
                         <form className="space-y-5">
@@ -160,8 +202,15 @@ function OtherPageContent() {
 
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
-                                <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
-
+                                <Link 
+                                    href={isEditMode ? `/emergency?edit=true&section=emergency&id=${searchParams.get('id')}` : "/emergency"} 
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
+                                    aria-label="Back"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                                        <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                </Link>
                                 <Link
                                     href="#"
                                     onClick={handleSave}
@@ -169,7 +218,13 @@ function OtherPageContent() {
                                 >
                                     {saving ? 'Saving...' : 'Save'}
                                 </Link>
-
+                                <button
+                                type="button"
+                                onClick={handleSaveAndNext}
+                                className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed hover:cursor-pointer"
+                                >
+                                    Save & Next
+                                </button>
                             </div>
                         </form>
                     </div>

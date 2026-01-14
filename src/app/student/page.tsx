@@ -16,6 +16,7 @@ import {
   getSsoToken,
 } from "@/utils/api-config";
 import FlowBackButton from "@/components/FlowBackButton";
+import StepIndicator, { StepKey } from '@/components/StepIndicator';
 
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
@@ -131,6 +132,7 @@ function StudentPageContent() {
   const { data: session, status } = useSession();
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const { modalState, showSuccess, showError, hideModal } = useModal();
+  const currentStep: StepKey = 'registration';
 
   // Form states
   const [isAgreed, setIsAgreed] = useState(false);
@@ -597,9 +599,7 @@ function StudentPageContent() {
     setError(null);
 
     try {
-      // =========================
       // SOURCE OF TRUTH: SCHOOL
-      // =========================
       const selectedSchool = schools.find(
         (s) => s.id === formData.schoolId
       );
@@ -616,9 +616,7 @@ function StudentPageContent() {
         throw new Error("Academic Year is required.");
       }
 
-      // =========================
       // CREATE MODE
-      // =========================
       if (!isEditMode) {
         const submitData: any = {
           fullname: formData.registeredBy,
@@ -767,7 +765,7 @@ function StudentPageContent() {
 
       showSuccess("Success", "Student data updated successfully!");
       setTimeout(() => {
-        router.push(`/summary?id=${currentId}&refresh=${Date.now()}`);
+        router.push(`/candidate?edit=true&section=candidate&id=${currentId}`);
       }, 2000);
     } catch (err: any) {
       setError(err?.message || "Failed to save data");
@@ -821,7 +819,7 @@ function StudentPageContent() {
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
         <h1 className="text-base font-medium text-gray-800">
-          Student Information
+          Student Registration
         </h1>
       </header>
 
@@ -831,6 +829,10 @@ function StudentPageContent() {
 
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
+            <div className="mb-3"
+            >
+              <StepIndicator activeKey={currentStep}/>
+            </div>
             {/* Loading State for Edit Mode */}
             {isEditMode && loading.loadingData && (
               <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">

@@ -830,14 +830,12 @@ function SummaryPageContent() {
                 {/* Footer actions - only show in create mode */}
                 {!isEditMode && (
                   <div className="pt-2 flex items-center gap-3">
-                    <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
-
-                    <Link
-                      href="/home"
+                    <button
+                      onClick={() => router.push('/selection')}
                       className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                     >
-                      Save
-                    </Link>
+                      Back
+                    </button>
 
                     {/* Only show Next button if payment status is incomplete */}
                     {studentData?.payment_status !== 'complete' && (

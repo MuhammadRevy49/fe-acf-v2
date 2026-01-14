@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState, useEffect, Suspense, useRef } from "react";
 import { fetchProvincesDirect, fetchCitiesDirect, fetchDistrictsDirect, fetchSubdistrictsDirect, getApiUrl, getSsoToken, getOrFetchAccessToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
+import StepIndicator, { StepKey } from "@/components/StepIndicator";
 
 
 interface City {
@@ -80,6 +81,7 @@ function AddressPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { modalState, showSuccess, showError, hideModal } = useModal();
+    const currentStep: StepKey = 'address';
 
     // Form data state
     const [formData, setFormData] = useState<FormData>({
@@ -651,7 +653,7 @@ function AddressPageContent() {
 
                     if (!response.ok) {
                         const errorText = await response.text();
-                        console.error('❌ Update API error:', errorText);
+                        console.error('Update API error:', errorText);
                         throw new Error(`Update API error: ${response.status} - ${errorText}`);
                     }
 
@@ -675,7 +677,7 @@ function AddressPageContent() {
                     
                     // Navigate back to summary with timestamp to force refresh
                     setTimeout(() => {
-                        router.push(`/summary?id=${studentId}&refresh=${Date.now()}`);
+                        router.push(`/parents?edit=true&section=parents&id=${studentId}`);
                     }, 2000);
                     
                 } catch (error) {
@@ -796,6 +798,7 @@ function AddressPageContent() {
 
                 <section className="flex justify-center">
                     <div className="w-full max-w-[560px] px-5 py-6">
+                        <StepIndicator activeKey={currentStep}/>
                         {/* Loading State for Edit Mode */}
                         {isEditMode && loading.loadingData && (
                             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
@@ -1008,7 +1011,7 @@ function AddressPageContent() {
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
                                 <Link 
-                                    href={isEditMode ? `/summary?id=${editData?.id}` : "/candidate"} 
+                                    href={isEditMode ? `/candidate?edit=true&section=candidate&id=${editData?.id}` : "/candidate"} 
                                     className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                                     aria-label="Back"
                                 >
@@ -1025,7 +1028,7 @@ function AddressPageContent() {
                                     }}
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                                 >
-                                    {isEditMode ? 'Update Address' : 'Save'}
+                                    Save
                                 </button>
 
                                 <button

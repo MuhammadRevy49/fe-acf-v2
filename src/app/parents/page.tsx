@@ -7,6 +7,7 @@ import { useMemo, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { fetchJobsDirect, fetchIncomesDirect, fetchEducationsDirect, getApiUrl, getSsoToken, getOrFetchAccessToken } from '@/utils/api-config';
 import FlowBackButton from '@/components/FlowBackButton';
+import StepIndicator, { StepKey } from "@/components/StepIndicator";
 
 // Function to get student data from API by ID
 const getStudentDataById = async (studentId: string) => {
@@ -58,6 +59,7 @@ function ParentsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { modalState, showSuccess, showError, hideModal } = useModal();
+  const currentStep: StepKey = 'parents';
 
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
@@ -431,7 +433,7 @@ function ParentsPageContent() {
 
           if (!response.ok) {
             const errorText = await response.text();
-            console.error('❌ Update API error:', errorText);
+            console.error('Update API error:', errorText);
             throw new Error(`Update API error: ${response.status} - ${errorText}`);
           }
 
@@ -455,7 +457,7 @@ function ParentsPageContent() {
           
           // Navigate back to summary
           setTimeout(() => {
-            router.push(`/summary?id=${studentId}`);
+            router.push(`/document?edit=true&section=document&id=${studentId}`);
           }, 2000);
           
         } catch (error) {
@@ -566,6 +568,7 @@ function ParentsPageContent() {
 
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6">
+            <StepIndicator activeKey={currentStep}/>
             {/* Loading State for Edit Mode */}
             {isEditMode && loading.loadingData && (
               <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
@@ -1036,7 +1039,7 @@ function ParentsPageContent() {
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
                 <Link 
-                  href={isEditMode ? `/summary?id=${editData?.id || searchParams.get('id')}` : "/candidate"} 
+                  href={isEditMode ? `/address?edit=true&section=address&id=${editData?.id || searchParams.get('id')}` : "/address"} 
                   className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                   aria-label="Back"
                 >

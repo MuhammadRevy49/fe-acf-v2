@@ -9,6 +9,7 @@ import FlowBackButton from "@/components/FlowBackButton";
 import { getApiUrl, getOrFetchAccessToken } from "@/utils/api-config";
 import { useModal } from "@/hooks/useModal";
 import Modal from "@/components/Modal";
+import StepIndicator, { StepKey } from "@/components/StepIndicator";
 
 // Wrap the main component content in Suspense to handle useSearchParams
 function RegistrationFeeContent() {
@@ -28,10 +29,11 @@ function RegistrationFeeContent() {
   const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasFetchedRef = useRef(false);
+  const currentStep: StepKey = 'registfee';
 
   // Extract studentId dari URL atau sessionStorage
-  const studentId =
-    searchParams.get("id") || sessionStorage.getItem("admissionId") || "";
+  const studentId = searchParams.get("id") || sessionStorage.getItem("admissionId") || "";
+  const isEditMode = searchParams.get('edit') === 'true';
 
   // Set payment method dari URL params
   useEffect(() => {
@@ -96,7 +98,7 @@ function RegistrationFeeContent() {
   // Fetch registration data - Pattern dari summary page
   useEffect(() => {
     if (!studentId) {
-      console.error("❌ No student ID found");
+      console.error("No student ID found");
       setDataLoading(false);
       return;
     }
@@ -352,36 +354,33 @@ function RegistrationFeeContent() {
           );
 
           if (!response.ok) {
-            console.error('❌ Failed to save payment method:', response.status);
+            console.error('Failed to save payment method:', response.status);
           }
         } catch (error) {
-          console.error('❌ Error saving payment method:', error);
+          console.error('Error saving payment method:', error);
         }
       }
+
+      router.push(`/summary?id=${searchParams.get('id')}`);
       
-      const currentFullPath = `${pathname}${window.location.search}`;
-      const nextPath = getNextPath(currentFullPath);
+      //const currentFullPath = `${pathname}${window.location.search}`;
+      //const nextPath = getNextPath(currentFullPath);
       
-      if (nextPath) {
-        router.push(nextPath);
-      } else {
+      //if (nextPath) {
+        //router.push(nextPath);
+      //} else {
         // Fallback ke summary
-        const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
-        router.push(admissionId ? `/summary?id=${admissionId}` : '/summary');
-      }
+        //const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
+       // router.push(admissionId ? `/summary?id=${admissionId}` : '/summary');
+     // }
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleBackFlow = () => {
-    const current = pathname || "";
-    const prev = getPreviousPath(current);
-    if (prev && prev !== current) {
-      router.push(prev);
-    } else {
-      router.push("/registration");
-    }
+    const studentId = searchParams.get("id");
+    router.push(`/summary?id=${studentId}`);
   };
 
   // Show loading saat fetch data dari API
@@ -441,6 +440,7 @@ function RegistrationFeeContent() {
         {/* Center column */}
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6 space-y-5">
+            <StepIndicator activeKey={currentStep}/>
             {/* Summary list */}
             <div className="bg-white rounded-md border border-gray-200 divide-y divide-gray-200">
               <SummaryLine
@@ -741,7 +741,15 @@ function RegistrationFeeContent() {
 
             {/* Actions */}
             <div className="flex items-center gap-3">
-              <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
+              <Link 
+                  href={isEditMode ? `/other?edit=true&section=other&id=${searchParams.get('id')}` : "/other"}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
+                  aria-label="Back"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5 text-gray-700">
+                    <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+              </Link>
               <button
                 type="button"
                 onClick={handleBackFlow}
