@@ -634,7 +634,6 @@ function SummaryPageContent() {
                   <SummaryRow label="Phone" value={normalizePhone(studentData.phone || studentData.whatsapp || "Not specified")} />
                   <SummaryRow label="Information Source" value={studentData.info || "Not specified"} />
                   <SummaryRow label="Message" value={studentData.message || "No message"} />
-                  <SummaryRow label="Student Name" value={studentData.student_name || "Not specified"} />
                   <SummaryRow label="Gender" value={studentData.student_gender || "Not specified"} />
                   <SummaryRow label="Place of Birth" value={studentData.student_place_of_birth || "Not specified"} />
                   <SummaryRow label="Birth Date" value={studentData.student_birth_date || "Not specified"} />
@@ -678,31 +677,6 @@ function SummaryPageContent() {
                   <SummaryRow label="Mother Education" value={studentData.mother_education || "Not specified"} />
                   <SummaryRow label="Mother Income" value={studentData.mother_income || "Not specified"} />
                 </SummarySection>
-
-                {/* Registration Fee */}
-                <SummarySection title="Registration Fee" actionLabel="View" onEdit={() => handleEdit('registration')}>
-                  <SummaryRow 
-                    label="Admission Fee" 
-                    value={studentData.admission_fee 
-                      ? `Rp${studentData.admission_fee.toLocaleString()}` 
-                      : "Not specified"
-                    } 
-                  />
-                  <SummaryRow label="Payment Method" value={studentData.payment_method || "Not specified"} />
-                  <SummaryRow 
-                    label="Payment Status" 
-                    value={studentData.payment_status|| "Incomplete"} 
-                    valueClass={studentData.payment_status === 'complete' ? "text-green-500" : "text-rose-500"} 
-                  />
-                </SummarySection>
-
-            <SummarySection title="Selection Result">
-              <SummaryRow label="Psychology Test" value={studentData?.psychology_test || "Not scheduled"} valueClass={studentData?.psychology_test === "complete" ? "text-emerald-600" : "text-gray-500"} />
-              <SummaryRow label="Parent Interview" value={studentData?.parent_interview || "Not scheduled"} valueClass={studentData?.parent_interview === "complete" ? "text-emerald-600" : "text-gray-500"} />
-              <SummaryRow label="Selection Results" value={studentData?.selection_results || "Pending"} valueClass={studentData?.selection_results === "accepted" ? "text-emerald-600" : studentData?.selection_results === "rejected" ? "text-red-600" : "text-amber-600"} />
-              <SummaryRow label="Test Score" value={studentData?.test_score || "Not available"} />
-              <SummaryRow label="Interview Notes" value={studentData?.interview_notes || "No notes"} />
-            </SummarySection>
 
             <SummarySection 
               title="Document" 
@@ -825,6 +799,31 @@ function SummaryPageContent() {
                 label="Allergy Details" 
                 value={studentData.allergy_details || "None"} 
               />
+            </SummarySection>
+
+            {/* Registration Fee */}
+            <SummarySection title="Registration Fee" actionLabel="View" onEdit={() => handleEdit('registration')}>
+              <SummaryRow 
+              label="Admission Fee" 
+              value={studentData.admission_fee 
+                ? `Rp${studentData.admission_fee.toLocaleString()}` 
+                : "Not specified"
+              } 
+              />
+                <SummaryRow label="Payment Method" value={studentData.payment_method || "Not specified"} />
+                <SummaryRow 
+                label="Payment Status" 
+                value={studentData.payment_status|| "Incomplete"} 
+                valueClass={studentData.payment_status === 'complete' ? "text-green-500" : "text-rose-500"} 
+              />
+            </SummarySection>
+
+            <SummarySection title="Selection Result">
+              <SummaryRow label="Psychology Test" value={studentData?.psychology_test || "Not scheduled"} valueClass={studentData?.psychology_test === "complete" ? "text-emerald-600" : "text-gray-500"} />
+              <SummaryRow label="Parent Interview" value={studentData?.parent_interview || "Not scheduled"} valueClass={studentData?.parent_interview === "complete" ? "text-emerald-600" : "text-gray-500"} />
+              <SummaryRow label="Selection Results" value={studentData?.selection_results || "Pending"} valueClass={studentData?.selection_results === "accepted" ? "text-emerald-600" : studentData?.selection_results === "rejected" ? "text-red-600" : "text-amber-600"} />
+              <SummaryRow label="Test Score" value={studentData?.test_score || "Not available"} />
+              <SummaryRow label="Interview Notes" value={studentData?.interview_notes || "No notes"} />
             </SummarySection>
 
                 {/* Footer actions - only show in create mode */}
