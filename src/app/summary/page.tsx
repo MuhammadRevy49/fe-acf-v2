@@ -634,14 +634,6 @@ function SummaryPageContent() {
                   <SummaryRow label="Phone" value={normalizePhone(studentData.phone || studentData.whatsapp || "Not specified")} />
                   <SummaryRow label="Information Source" value={studentData.info || "Not specified"} />
                   <SummaryRow label="Message" value={studentData.message || "No message"} />
-                </SummarySection>
-
-                {/* Student Details */}
-                <SummarySection 
-                  title="Student Details" 
-                  actionLabel="Edit"
-                  onEdit={() => handleEdit('student')}
-                >
                   <SummaryRow label="Student Name" value={studentData.student_name || "Not specified"} />
                   <SummaryRow label="Gender" value={studentData.student_gender || "Not specified"} />
                   <SummaryRow label="Place of Birth" value={studentData.student_place_of_birth || "Not specified"} />
