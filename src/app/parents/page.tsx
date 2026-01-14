@@ -556,7 +556,7 @@ function ParentsPageContent() {
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
         <h1 className="text-base font-medium text-gray-800">
-          {isEditMode ? 'Edit Parents Data' : 'Parents'}
+          Parents
         </h1>
       </header>
 

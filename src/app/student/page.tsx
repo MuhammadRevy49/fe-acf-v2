@@ -821,13 +821,7 @@ function StudentPageContent() {
       <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
         <FlowBackButton className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200" />
         <h1 className="text-base font-medium text-gray-800">
-          {isEditMode
-            ? `Edit Student Info - ID: ${
-                editData?.id || searchParams.get("id")
-              }`
-            : existingStudent
-            ? `Edit Student - ${existingStudent.student_name}`
-            : "Student Registration"}
+          Student Information
         </h1>
       </header>
 
@@ -845,35 +839,6 @@ function StudentPageContent() {
                   <p className="text-yellow-800 text-sm">
                     Loading existing student data...
                   </p>
-                </div>
-              </div>
-            )}
-
-            {/* Edit Mode Info Box */}
-            {isEditMode && !loading.loadingData && (
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-                <div className="flex items-start gap-2">
-                  <svg
-                    className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  <div>
-                    <p className="text-blue-800 text-sm font-medium">
-                      Edit Mode - Student ID:{" "}
-                      {editData?.id || searchParams.get("id")}
-                    </p>
-                    <p className="text-blue-600 text-sm mt-1">
-                      Fill the form with the data you want to update. All fields
-                      can be edited and will be saved to the database.
-                    </p>
-                  </div>
                 </div>
               </div>
             )}
@@ -1279,7 +1244,7 @@ function StudentPageContent() {
                   onClick={handleSave}
                   className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                 >
-                  {isEditMode ? "Update" : "Save"}
+                  Save
                 </button>
 
                 <button
@@ -1300,7 +1265,7 @@ function StudentPageContent() {
                       {isEditMode ? "Updating..." : "Saving..."}
                     </>
                   ) : (
-                    "Save"
+                    "Save & Next"
                   )}
                 </button>
               </div>

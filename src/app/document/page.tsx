@@ -1000,7 +1000,7 @@ function DocumentPageContent() {
         <header className="fixed top-0 left-0 right-0 z-50 flex items-center gap-3 px-5 py-4 border-b border-gray-200 bg-white">
           <FlowBackButton />
           <h1 className="text-base font-medium text-gray-800">
-            {isEditMode ? "Edit Document" : "Document"}
+            Document
           </h1>
         </header>
 
