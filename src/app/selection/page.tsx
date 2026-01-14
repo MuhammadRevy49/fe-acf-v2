@@ -333,7 +333,7 @@ export default function SelectionPage() {
       </header>
 
       {/* Content area with 3 columns */}
-      <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-14 sm:pt-16">
+      <main className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_minmax(400px,530px)_1fr] pt-14 sm:pt-16">
         {/* Left panel */}
         <div className="hidden md:block bg-[#F4F6FA]" />
 

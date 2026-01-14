@@ -78,7 +78,7 @@ export default function Home() {
 
       {/* Main content - centered with max width */}
       <div className="flex justify-center px-4 pt-16">
-        <div className="w-full max-w-md">
+        <div className="w-full min-w-auto max-w-[530px]">
           <div className="bg-white rounded-t-2xl shadow-sm border border-gray-100 border-b-0 overflow-hidden min-h-screen">
 
             {/* Profile section */}

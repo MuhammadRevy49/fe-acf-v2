@@ -149,7 +149,7 @@ function BankPageContent() {
         <h1 className="text-base font-medium text-gray-800">Payment Method</h1>
       </header>
 
-      <main className="flex-1 grid grid-cols-1 md:grid-cols-3 pt-16">
+      <main className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_minmax(400px,530px)_1fr] pt-16">
         <div className="hidden md:block bg-[#F4F6FA]" />
 
         <section className="flex justify-center">
