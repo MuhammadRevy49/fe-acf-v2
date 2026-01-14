@@ -466,14 +466,8 @@ function CandidatePageContent() {
 
           const result = await response.json();
           
-          // Show success message
-          showSuccess('Success', 'Candidate data updated successfully!');
-          
           // Navigate back to summary with timestamp to force refresh
-          setTimeout(() => {
-            router.push(`/address?edit=true&section=address&id=${studentId}`);
-          }, 2000);
-          
+          router.push(`/address?edit=true&section=address&id=${studentId}`);
         } catch (error) {
           showError('Error', `Failed to update candidate data: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
@@ -490,14 +484,12 @@ function CandidatePageContent() {
               showError('Error', 'No admission ID found. Please start from student page.');
               return;
             }
-            
-            showSuccess('Registration Successful', 'Candidate data updated successfully!');
           
           const existingData = localStorage.getItem('latestStudentData');
           const parsedExisting = existingData ? JSON.parse(existingData) : {};
           
           const updatedData = {
-            ...parsedExisting,  // Keep existing student data
+            ...parsedExisting,
             id: admissionId,
             student_name: formData.fullName,
             student_gender: formData.gender,

@@ -763,10 +763,7 @@ function StudentPageContent() {
         throw new Error(errorText);
       }
 
-      showSuccess("Success", "Student data updated successfully!");
-      setTimeout(() => {
-        router.push(`/candidate?edit=true&section=candidate&id=${currentId}`);
-      }, 2000);
+      router.push(`/candidate?edit=true&section=candidate&id=${currentId}`);
     } catch (err: any) {
       setError(err?.message || "Failed to save data");
     } finally {

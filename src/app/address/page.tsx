@@ -572,15 +572,6 @@ function AddressPageContent() {
         handleInputChange(field, filteredValue);
     };
 
-    const handleSave = async () => {
-        try {
-            // Simulate API call untuk save data
-            showSuccess('Success', 'Data berhasil disimpan!');
-        } catch (error) {
-            showError('Error', 'Terjadi kesalahan saat menyimpan data');
-        }
-    };
-
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -671,22 +662,13 @@ function AddressPageContent() {
                     localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
                     localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
                     
-                    
-                    // Show success message
-                    showSuccess('Success', 'Address data updated successfully!');
-                    
-                    // Navigate back to summary with timestamp to force refresh
-                    setTimeout(() => {
-                        router.push(`/parents?edit=true&section=parents&id=${studentId}`);
-                    }, 2000);
+                    router.push(`/parents?edit=true&section=parents&id=${studentId}`);
                     
                 } catch (error) {
                     showError('Error', `Failed to update address data: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
                 
             } else {
-                // In registration mode, submit data to API then go to next page
-                
                 try {
                     // Use cached access token
                     const accessToken = await getOrFetchAccessToken();

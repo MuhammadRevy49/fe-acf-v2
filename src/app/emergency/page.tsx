@@ -201,15 +201,7 @@ function EmergencyPageContent() {
                     localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
                     localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
                     
-                    
-                    // Show success message
-                    showSuccess('Success', 'Emergency data updated successfully!');
-                    
-                    // Navigate back to summary
-                    setTimeout(() => {
-                        router.push(`/other?edit=true&id=${studentId}`);
-                    }, 2000);
-                    
+                    router.push(`/other?edit=true&id=${studentId}`);
                 } catch (error) {
                     showError('Error', `Failed to update emergency data: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
@@ -387,8 +379,6 @@ function EmergencyPageContent() {
                                             if (!response.ok) {
                                                 throw new Error(`Update failed: ${response.status}`);
                                             }
-                                            
-                                            showSuccess('Success', 'Emergency data saved successfully!');
                                         } catch (error) {
                                             showError('Error', `Failed to save: ${error instanceof Error ? error.message : 'Unknown error'}`);
                                         }

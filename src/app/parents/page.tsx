@@ -451,15 +451,7 @@ function ParentsPageContent() {
           localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
           localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
           
-          
-          // Show success message
-          showSuccess('Success', 'Parents data updated successfully!');
-          
-          // Navigate back to summary
-          setTimeout(() => {
-            router.push(`/document?edit=true&section=document&id=${studentId}`);
-          }, 2000);
-          
+          router.push(`/document?edit=true&section=document&id=${studentId}`);
         } catch (error) {
           showError('Error', `Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
