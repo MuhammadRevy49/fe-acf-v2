@@ -176,7 +176,6 @@ function CandidatePageContent() {
       }
       
     } catch (error) {
-      console.error('❌ Error fetching candidate data:', error);
       setError('Could not load existing data. Please fill the form manually.');
     } finally {
       setLoading(false);
@@ -362,6 +361,144 @@ function CandidatePageContent() {
     return errors;
   };
 
+  const handleSave = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    const validationErrors = validateForm();
+    if (validationErrors.length > 0) {
+      setError(`${validationErrors.join('\n')}`);
+      return;
+    }
+    
+    try {
+      setLoading(true);
+      setError(null);
+      if (isEditMode) {
+        try {
+          const sessionResponse = await fetch('/api/auth/me');
+          if (!sessionResponse.ok) {
+            throw new Error('Failed to get SSO session');
+          }
+          
+          const sessionData = await sessionResponse.json();
+          const userEmail = sessionData.user?.email;
+
+          if (!userEmail) {
+            throw new Error('No email found in SSO session');
+          }
+
+          const authResponse = await fetch(`${getApiUrl()}/api/eduhub/v1/auth`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+              email: userEmail,
+              token: getSsoToken()
+            }),
+            mode: 'cors'
+          });
+          
+          if (!authResponse.ok) {
+            throw new Error(`Auth failed: ${authResponse.status}`);
+          }
+          
+          const authData = await authResponse.json();
+          const accessToken = authData.data?.token || authData.token;
+          
+          if (!accessToken) {
+            throw new Error('No access token found');
+          }
+          
+          const currentId = studentId || searchParams.get('id');
+          
+          if (!currentId) {
+            throw new Error('No valid student ID found. Please go back to selection page and try again.');
+          }
+
+          const updateData = {
+            id: currentId,
+            student_name: formData.fullName || '',
+            student_gender: formData.gender || '',
+            student_place_of_birth: formData.placeOfBirth || '',
+            student_birth_date: formData.birthDate || '',
+            student_status: formData.studentStatus || '',
+            daily_language: formData.dailyLanguage || '',
+            special_needs: formData.specialNeeds === 'yes' ? 'Yes' : 'No',
+            special_needs_details: formData.specialNeeds === 'yes' ? formData.specialNeedsDetails : null,
+            top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
+            previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
+            nisn: formData.hasAttendedSchool === 'yes' ? formData.nisn : '',
+          };
+          
+          const apiUrl = `${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`;
+          const requestBody = JSON.stringify(updateData);
+          
+          const response = await fetch(apiUrl, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'access-token': accessToken
+            },
+            body: requestBody,
+            mode: 'cors'
+          });
+
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Update API error: ${response.status} - ${errorText}`);
+          }
+          
+          router.push(`/summary?id=${studentId}`);
+        } catch (error) {
+          showError('Error', `Failed to update candidate data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      } else {
+        const result = await updateCandidateData(formData);
+        
+          if (result.success) {
+            const admissionId = sessionStorage.getItem('admissionId');
+            
+            if (!admissionId) {
+              showError('Error', 'No admission ID found. Please start from student page.');
+              return;
+            }
+          
+          const existingData = localStorage.getItem('latestStudentData');
+          const parsedExisting = existingData ? JSON.parse(existingData) : {};
+          
+          const updatedData = {
+            ...parsedExisting,
+            id: admissionId,
+            student_name: formData.fullName,
+            student_gender: formData.gender,
+            student_place_of_birth: formData.placeOfBirth,
+            student_birth_date: formData.birthDate,
+            student_status: formData.studentStatus,
+            daily_language: formData.dailyLanguage,
+            special_needs: formData.specialNeeds === 'yes' ? 'Yes' : 'No',
+            top_awards: formData.achievements === 'yes' ? formData.achievementDetails : null,
+            previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
+            nisn: formData.hasAttendedSchool === 'yes' ? formData.nisn : '',
+            timestamp: Date.now()
+          };
+          
+          localStorage.setItem('latestStudentData', JSON.stringify(updatedData));
+          localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+          router.push(`/summary?id=${result.data.id_admission}`);
+          } else {
+            showError('Error', `Failed to update candidate: ${result.error}`);
+          }
+      }
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'An error occurred');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -417,7 +554,6 @@ function CandidatePageContent() {
           if (!accessToken) {
             throw new Error('No access token found');
           }
-
           
           // Fallback: Get ID from URL params if state is not available
           const currentId = studentId || searchParams.get('id');
@@ -441,7 +577,6 @@ function CandidatePageContent() {
             previous_school: formData.hasAttendedSchool === 'yes' ? formData.previousSchool : null,
             nisn: formData.hasAttendedSchool === 'yes' ? formData.nisn : '',
           };
-
           
           // Use query parameter in URL for PUT request
           const apiUrl = `${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`;
@@ -463,8 +598,6 @@ function CandidatePageContent() {
             const errorText = await response.text();
             throw new Error(`Update API error: ${response.status} - ${errorText}`);
           }
-
-          const result = await response.json();
           
           // Navigate back to summary with timestamp to force refresh
           router.push(`/address?edit=true&section=address&id=${studentId}`);
@@ -473,8 +606,6 @@ function CandidatePageContent() {
         }
         
       } else {
-        // In register mode, UPDATE existing student data (not create new)
-        // Student was already created in student page, we just update with candidate details
         const result = await updateCandidateData(formData);
         
           if (result.success) {
@@ -508,7 +639,7 @@ function CandidatePageContent() {
           localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
           
           // Navigate to next page (ID in sessionStorage, not URL)
-          router.push('/address');
+          router.push(`/address?edit=true&section=address&id=${studentId}`);
           } else {
             showError('Error', `Failed to update candidate: ${result.error}`);
           }
@@ -894,7 +1025,7 @@ function CandidatePageContent() {
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
                 <Link 
-                  href={isEditMode ? `/student?edit=true&section=school&id=${studentId}` : "/student"}
+                  href={`/student?edit=true&section=school&id=${studentId}`}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                   aria-label="Back"
                 >
@@ -905,7 +1036,7 @@ function CandidatePageContent() {
 
                 <button
                   type="button"
-                  onClick={() => router.push(isEditMode ? `/summary?id=${studentId}` : '/student')}
+                  onClick={handleSave}
                   className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                 >
                   Save

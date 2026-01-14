@@ -58,7 +58,7 @@ function OtherPageContent() {
         loadData();
     }, [studentId, isEditMode]);
 
-    const handleSave = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    const handleSave = async (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
 
         if (!studentId) {
@@ -68,8 +68,6 @@ function OtherPageContent() {
 
         try {
             setSaving(true);
-            
-            // Get access token using cached token helper
             const accessToken = await getOrFetchAccessToken();
             
             const updateData = {
@@ -93,9 +91,6 @@ function OtherPageContent() {
                 throw new Error(`Failed to save data: ${response.status} - ${errorText}`);
             }
 
-            const result = await response.json();
-
-            // Navigate back to summary
             router.push(`/summary?id=${studentId}`);
         } catch (error: any) {
             showError('Error', `Failed to save data: ${error.message || 'Please try again.'}`);
@@ -222,13 +217,13 @@ function OtherPageContent() {
                                         <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
                                     </svg>
                                 </Link>
-                                <Link
-                                    href="#"
+                                <button
+                                    type="button"
                                     onClick={handleSave}
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200 disabled:opacity-50"
                                 >
                                     {saving ? 'Saving...' : 'Save'}
-                                </Link>
+                                </button>
                                 <button
                                 type="button"
                                 onClick={handleSaveAndNext}

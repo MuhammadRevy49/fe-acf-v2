@@ -117,7 +117,7 @@ function EmergencyPageContent() {
                                 setEmergencyRelationship(parsedData.emergency_relationship);
                             }
                         } catch (error) {
-                            console.error('❌ Error parsing edit data:', error);
+                            console.error('Error parsing edit data:', error);
                         }
                     }
                 }
@@ -125,8 +125,7 @@ function EmergencyPageContent() {
         }
     }, [searchParams]);
 
-    // Handle form submission
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSave = async (e: React.MouseEvent) => {
         e.preventDefault();
 
         if (numeric.length < 9 || numeric.length > 13) {
@@ -135,7 +134,6 @@ function EmergencyPageContent() {
         }
         
         try {
-            // Prepare updated data for summary page
             const updatedData = {
                 ...editData,
                 emergency_contact: emergencyName,
@@ -143,9 +141,7 @@ function EmergencyPageContent() {
                 emergency_relationship: emergencyRelationship
             };
 
-            if (isEditMode) {
-                // In edit mode, update the data to database and go back to summary
-                
+            if (isEditMode) {                
                 try {
                     const accessToken = await getOrFetchAccessToken();
                     const studentId = editData?.id || searchParams.get('id') || searchParams.get('id');
@@ -158,8 +154,6 @@ function EmergencyPageContent() {
                         throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
                     }
                     
-                    
-                    // Prepare data for API update
                     const updateData = {
                         id: studentId,
                         emergency_contact: emergencyName,
@@ -167,8 +161,6 @@ function EmergencyPageContent() {
                         emergency_relationship: emergencyRelationship
                     };
 
-
-                    // Call update API with query parameter
                     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
                         method: 'PUT',
                         headers: {
@@ -180,14 +172,112 @@ function EmergencyPageContent() {
                         mode: 'cors'
                     });
 
-
                     if (!response.ok) {
                         const errorText = await response.text();
                         console.error('Update API error:', errorText);
                         throw new Error(`Update API error: ${response.status} - ${errorText}`);
                     }
 
-                    const result = await response.json();
+                    // Save updated data to localStorage for summary page to pick up
+                    const editDataWithTimestamp = {
+                        ...updatedData,
+                        editMode: true,
+                        fromSummary: true,
+                        editSection: 'emergency',
+                        timestamp: Date.now()
+                    };
+                    
+                    localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
+                    localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
+                    
+                    router.push(`/summary?id=${studentId}`);
+                } catch (error) {
+                    showError('Error', `Failed to update emergency data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                }
+                
+            } else {
+                const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
+                
+                if (!admissionId) {
+                    throw new Error('No admission ID found');
+                }
+                
+                const existingData = localStorage.getItem('latestStudentData');
+                const parsedExisting = existingData ? JSON.parse(existingData) : {};
+                
+                // Save the data to localStorage for next pages
+                const createdData = {
+                    ...parsedExisting,
+                    ...updatedData,
+                    editMode: false,
+                    fromSummary: false,
+                    timestamp: Date.now()
+                };
+                
+                localStorage.setItem('latestStudentData', JSON.stringify(createdData));
+                localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+                
+                // Navigate to next page in post-registration flow
+                router.push(`/summary?id=${admissionId}`);
+            }
+        } catch (error) {
+            console.error('Error in emergency form submission:', error);
+        }
+    };
+
+    // Handle form submission
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (numeric.length < 9 || numeric.length > 13) {
+            setPhoneError("Nomor WhatsApp harus 9–13 digit");
+            return;
+        }
+        
+        try {
+            const updatedData = {
+                ...editData,
+                emergency_contact: emergencyName,
+                emergency_phone: numeric,
+                emergency_relationship: emergencyRelationship
+            };
+
+            if (isEditMode) {                
+                try {
+                    const accessToken = await getOrFetchAccessToken();
+                    const studentId = editData?.id || searchParams.get('id') || searchParams.get('id');
+                    
+                    if (!studentId) {
+                        throw new Error('No valid student ID found. Please go back to selection page and try again.');
+                    }
+                    
+                    if (studentId === 'dummy-123') {
+                        throw new Error('Cannot update dummy data via API. Please go back to selection page and select a real student first.');
+                    }
+                    
+                    const updateData = {
+                        id: studentId,
+                        emergency_contact: emergencyName,
+                        emergency_phone: numeric,
+                        emergency_relationship: emergencyRelationship
+                    };
+
+                    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'access-token': accessToken
+                        },
+                        body: JSON.stringify(updateData),
+                        mode: 'cors'
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('Update API error:', errorText);
+                        throw new Error(`Update API error: ${response.status} - ${errorText}`);
+                    }
 
                     // Save updated data to localStorage for summary page to pick up
                     const editDataWithTimestamp = {
@@ -207,7 +297,6 @@ function EmergencyPageContent() {
                 }
                 
             } else {
-                // In post-registration mode, save data and go to next page
                 const admissionId = searchParams.get('id') || sessionStorage.getItem('admissionId');
                 
                 if (!admissionId) {
@@ -354,45 +443,7 @@ function EmergencyPageContent() {
 
                                 <button
                                     type="button"
-                                    onClick={async () => {
-                                        if (numeric.length < 9 || numeric.length > 13) {
-                                            setPhoneError("Nomor WhatsApp harus 9–13 digit");
-                                            return;
-                                        }
-                                        try {
-                                            const accessToken = await getOrFetchAccessToken();
-                                            const studentId = editData?.id || searchParams.get('id');
-                                            
-                                            if (!studentId) {
-                                                showError('Error', 'No student ID found');
-                                                return;
-                                            }
-                                            
-                                            const updateData = {
-                                                id: studentId,
-                                                emergency_contact: emergencyName,
-                                                emergency_phone: numeric,
-                                                emergency_relationship: emergencyRelationship
-                                            };
-                                            
-                                            const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
-                                                method: 'PUT',
-                                                headers: {
-                                                    'Content-Type': 'application/json',
-                                                    'Accept': 'application/json',
-                                                    'access-token': accessToken
-                                                },
-                                                body: JSON.stringify(updateData),
-                                                mode: 'cors'
-                                            });
-                                            
-                                            if (!response.ok) {
-                                                throw new Error(`Update failed: ${response.status}`);
-                                            }
-                                        } catch (error) {
-                                            showError('Error', `Failed to save: ${error instanceof Error ? error.message : 'Unknown error'}`);
-                                        }
-                                    }}
+                                    onClick={handleSave}
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                                 >
                                     Save

@@ -406,8 +406,6 @@ function DocumentPageContent() {
       formUpdateData.nik = nik.trim();
     }
 
-    // Convert uploaded images to base64 for document API
-    // Always send student picture if it exists (new upload)
     try {
       if (studentPicture.length > 0) {
         updateData.student_picture = await fileToBase64(studentPicture[0].file);
@@ -460,8 +458,6 @@ function DocumentPageContent() {
         console.error("Form update error:", errorText);
         throw new Error(`Failed to update form data: ${formResponse.status}`);
       }
-
-      const formResult = await formResponse.json();
     }
 
     // Update documents if any
@@ -485,8 +481,6 @@ function DocumentPageContent() {
         console.error("Document API error:", errorText);
         throw new Error(`Failed to update documents: ${docResponse.status}`);
       }
-
-      const docResult = await docResponse.json();
     }
 
     // Check if we have any data to update
@@ -537,7 +531,6 @@ function DocumentPageContent() {
     const isFamilyIdValid = familyId.length === 16;
     const isNikValid = nik.length === 16;
 
-    // Validate form data
     const validationErrors = validateForm();
     if (validationErrors.length > 0) {
       setError(
@@ -550,47 +543,153 @@ function DocumentPageContent() {
     setMessErrorNik(isNikValid ? "" : "NIK harus terdiri dari 16 digit");
     if (!isFamilyIdValid || !isNikValid) return;
 
+    if (!isEditMode && !isAgreed) {
+      setError("Please agree to the Privacy Policy & Terms of Use to continue.");
+      const agreementElement = document.getElementById("agree");
+      if (agreementElement) {
+        agreementElement.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }
+      return;
+    }
+
     setLoading((prev) => ({ ...prev, submitting: true }));
     setError(null);
 
     try {
-      await saveDocumentData(false);
+        const accessToken = await getOrFetchAccessToken();
+        const currentId = sessionStorage.getItem("admissionId");
 
-      if (studentPicture.length > 0) setStudentPicture([]);
-      if (birthCertificate.length > 0) setBirthCertificate([]);
-      if (schoolReport.length > 0) setSchoolReport([]);
-      if (familyCard.length > 0) setFamilyCard([]);
-
-      // Invalidate cache for updated images before reload
-      const id = searchParams.get("id");
-      if (id) {
-        const cache = await getImageCache();
-
-        // Delete cache for each field that was updated
-        if (studentPicture.length > 0) {
-          await cache.delete(`${id}_student_picture`);
-        }
-        if (birthCertificate.length > 0) {
-          await cache.delete(`${id}_birth_certificate`);
-        }
-        if (schoolReport.length > 0) {
-          await cache.delete(`${id}_previous_school_report`);
-        }
-        if (familyCard.length > 0) {
-          await cache.delete(`${id}_family_card`);
+        if (!currentId) {
+          throw new Error(
+            "No student ID found. Cannot proceed to summary page."
+          );
         }
 
-        // Now reload with fresh images from API
-        await loadDocumentDataForEdit(id);
+        // 1. Update family_id and nik via PUT /form
+        const formUpdateData: any = {};
+        if (familyId && familyId.trim()) {
+          formUpdateData.nkk = familyId.trim();
+        }
+        if (nik && nik.trim()) {
+          formUpdateData.nik = nik.trim();
+        }
+
+        if (Object.keys(formUpdateData).length > 0) {
+          const formResponse = await fetch(
+            `${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`,
+            {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                "access-token": accessToken,
+              },
+              body: JSON.stringify(formUpdateData),
+              mode: "cors",
+            }
+          );
+
+          if (!formResponse.ok) {
+            const errorText = await formResponse.text();
+            console.error("Form update error:", errorText);
+            throw new Error(
+              `Failed to update form data: ${formResponse.status}`
+            );
+          }
+
+        // 2. Submit documents via POST /document
+        const documentData: any = {};
+
+        try {
+          if (studentPicture.length > 0) {
+            documentData.student_picture = await fileToBase64(
+              studentPicture[0].file
+            );
+          }
+          if (birthCertificate.length > 0) {
+            documentData.birth_certificate = await fileToBase64(
+              birthCertificate[0].file
+            );
+          }
+          if (schoolReport.length > 0) {
+            documentData.previous_school_report = await fileToBase64(
+              schoolReport[0].file
+            );
+          }
+          if (familyCard.length > 0) {
+            documentData.family_card = await fileToBase64(familyCard[0].file);
+          }
+        } catch (error) {
+          throw new Error(
+            error instanceof Error 
+              ? error.message 
+              : "Failed to process file. Please ensure all files are under 2MB."
+          );
+        }
+
+        if (Object.keys(documentData).length > 0) {
+          const docResponse = await fetch(
+            `${getApiUrl()}/api/eduhub/v1/document?id=${currentId}`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
+                "access-token": accessToken,
+              },
+              body: JSON.stringify(documentData),
+              mode: "cors",
+            }
+          );
+
+          if (!docResponse.ok) {
+            const errorText = await docResponse.text();
+            console.error("Document POST error:", errorText);
+            throw new Error(
+              `Failed to submit documents: ${docResponse.status}`
+            );
+          }
+        }
+
+        const existingData = localStorage.getItem("latestStudentData");
+        const parsedExisting = existingData ? JSON.parse(existingData) : {};
+
+        const mergedData = {
+          ...parsedExisting,
+          family_id: familyId.trim(),
+          nik: nik.trim(),
+          student_picture:
+            studentPicture.length > 0
+              ? await fileToBase64(studentPicture[0].file)
+              : null,
+          birth_certificate:
+            birthCertificate.length > 0
+              ? await fileToBase64(birthCertificate[0].file)
+              : null,
+          school_report:
+            schoolReport.length > 0
+              ? await fileToBase64(schoolReport[0].file)
+              : null,
+          family_card:
+            familyCard.length > 0
+              ? await fileToBase64(familyCard[0].file)
+              : null,
+          timestamp: Date.now(),
+        };
+
+        localStorage.setItem("latestStudentData", JSON.stringify(mergedData));
+        localStorage.setItem(
+          "latestStudentDataTimestamp",
+          Date.now().toString()
+        );
+        router.push(`/summary?id=${currentId}`);
       }
     } catch (error) {
-      console.error("Error saving document:", error);
-      setError(
-        error instanceof Error
-          ? error.message
-          : "An error occurred while saving"
-      );
-      // Error already set in state
+      console.error("Error in document form submission:", error);
+      setError(error instanceof Error ? error.message : "An error occurred");
     } finally {
       setLoading((prev) => ({ ...prev, submitting: false }));
     }

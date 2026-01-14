@@ -324,6 +324,190 @@ function ParentsPageContent() {
     return validateForm().length === 0;
   };
 
+  const handleSave = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    const validationErrors = validateForm();
+    if (validationErrors.length > 0) {
+      setError(`Please fix the following errors:\n${validationErrors.join('\n')}`);
+      return;
+    }
+    
+    try {
+      setLoading(prev => ({ ...prev, submitting: true }));
+      setError(null);
+      
+      const findIdByValue = (items: any[], value: string) => {
+        const item = items.find(item => item.job === value || item.education === value || item.income === value);
+        return item ? item.id : null;
+      };
+
+      const updatedData = {
+        ...editData,
+        guardian_name: guardianName,
+        guardian_job_id: findIdByValue(jobs, guardianJob),
+        guardian_job: guardianJob,
+        guardian_education_id: findIdByValue(educations, guardianEducation),
+        guardian_education: guardianEducation,
+        guardian_income_id: findIdByValue(incomes, guardianIncome),
+        guardian_income: guardianIncome,
+        guardian_relationship: guardianRelationship,
+        father_name: fatherName,
+        father_job_id: findIdByValue(jobs, fatherJob),
+        father_job: fatherJob,
+        father_education_id: findIdByValue(educations, fatherEducation),
+        father_education: fatherEducation,
+        father_income_id: findIdByValue(incomes, fatherIncome),
+        father_income: fatherIncome,
+        father_status: fatherStatus,
+        mother_name: motherName,
+        mother_job_id: findIdByValue(jobs, motherJob),
+        mother_job: motherJob,
+        mother_education_id: findIdByValue(educations, motherEducation),
+        mother_education: motherEducation,
+        mother_income_id: findIdByValue(incomes, motherIncome),
+        mother_income: motherIncome,
+        mother_status: motherStatus
+      };
+
+      if (isEditMode) {
+        try {
+          const accessToken = await getOrFetchAccessToken();
+          const studentId = editData?.id || searchParams.get('id');
+          
+          if (!studentId) {
+            throw new Error('No valid student ID found. Please go back to selection page and try again.');
+          }
+
+          const updateData = {
+            id: studentId,
+            guardian_name: updatedData.guardian_name || '',
+            guardian_job_id: updatedData.guardian_job_id,
+            guardian_job: updatedData.guardian_job || '',
+            guardian_education_id: updatedData.guardian_education_id,
+            guardian_education: updatedData.guardian_education || '',
+            guardian_income_id: updatedData.guardian_income_id,
+            guardian_income: updatedData.guardian_income || '',
+            guardian_relationship: updatedData.guardian_relationship || 'Father',
+            father_name: updatedData.father_name || '',
+            father_job_id: updatedData.father_job_id,
+            father_job: updatedData.father_job || '',
+            father_education_id: updatedData.father_education_id,
+            father_education: updatedData.father_education || '',
+            father_income_id: updatedData.father_income_id,
+            father_income: updatedData.father_income || '',
+            father_status: updatedData.father_status || 'Living',
+            mother_name: updatedData.mother_name || '',
+            mother_job_id: updatedData.mother_job_id,
+            mother_job: updatedData.mother_job || '',
+            mother_education_id: updatedData.mother_education_id,
+            mother_education: updatedData.mother_education || '',
+            mother_income_id: updatedData.mother_income_id,
+            mother_income: updatedData.mother_income || '',
+            mother_status: updatedData.mother_status || 'Living'
+          };
+
+          const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'access-token': accessToken
+            },
+            body: JSON.stringify(updateData),
+            mode: 'cors'
+          });
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            console.error('Update API error:', errorText);
+            throw new Error(`Update API error: ${response.status} - ${errorText}`);
+          }
+
+          const editDataWithTimestamp = {
+            ...updatedData,
+            editMode: true,
+            fromSummary: true,
+            editSection: 'parents',
+            timestamp: Date.now()
+          };
+          
+          localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
+          localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
+          router.push(`/summary?&id=${studentId}`);
+        } catch (error) {
+          showError('Error', `Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      } else {
+        try {
+          const accessToken = await getOrFetchAccessToken();
+          const currentId = sessionStorage.getItem('admissionId');
+          
+          if (!currentId) {
+            throw new Error('No admission ID found. Please complete student page first.');
+          }
+
+          const apiUpdateData = {
+            guardian_name: updatedData.guardian_name || '',
+            guardian_job_id: updatedData.guardian_job_id,
+            guardian_education_id: updatedData.guardian_education_id,
+            guardian_income_id: updatedData.guardian_income_id,
+            guardian_relationship: updatedData.guardian_relationship || '',
+            father_name: updatedData.father_name || '',
+            father_job_id: updatedData.father_job_id,
+            father_education_id: updatedData.father_education_id,
+            father_income_id: updatedData.father_income_id,
+            father_status: updatedData.father_status || '',
+            mother_name: updatedData.mother_name || '',
+            mother_job_id: updatedData.mother_job_id,
+            mother_education_id: updatedData.mother_education_id,
+            mother_income_id: updatedData.mother_income_id,
+            mother_status: updatedData.mother_status || ''
+          };
+
+          const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+              'access-token': accessToken
+            },
+            body: JSON.stringify(apiUpdateData),
+            mode: 'cors'
+          });
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            console.error('Parents PUT API error:', errorText);
+            throw new Error(`Failed to update parents data: ${response.status}`);
+          }
+
+          const existingData = localStorage.getItem('latestStudentData');
+          const parsedExisting = existingData ? JSON.parse(existingData) : {};
+          
+          const createData = {
+            ...parsedExisting, 
+            ...updatedData,
+            timestamp: Date.now()
+          };
+          
+          // Save the data to localStorage for next pages
+          localStorage.setItem('latestStudentData', JSON.stringify(createData));
+          localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+          
+          // Navigate to summary page (end of registration mode)
+          router.push(`/summary?id=${currentId}`);
+          
+        } catch (error) {
+          showError('Error', `Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'An error occurred');
+    } finally {
+      setLoading(prev => ({ ...prev, submitting: false }));
+    }
+  };
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1052,7 +1236,7 @@ function ParentsPageContent() {
 
                 <button
                   type="button"
-                  onClick={() => router.push(isEditMode ? `/summary?id=${editData?.id || searchParams.get('id')}` : '/candidate')}
+                  onClick={handleSave}
                   className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                 >
                   Save

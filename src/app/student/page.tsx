@@ -566,15 +566,191 @@ function StudentPageContent() {
   };
 
   const handleSave = async (e: React.MouseEvent) => {
+    e.preventDefault();
+
+    const validationErrors = validateForm();
+    if (validationErrors.length > 0) {
+      setError(`Please fix the following errors:\n${validationErrors.join("\n")}`);
+      return;
+    }
+
+    if (!isEditMode && !isFormValid()) {
+      setShowErrorState(true);
+      return;
+    }
+
     if (formData.whatsapp.length < 9 || formData.whatsapp.length > 13) {
       setPhoneError("Nomor Whatsapp harus 9-13 digit");
       return;
     }
-    
-    if (isEditMode) {
-      router.push(`/summary?id=${studentId}`);
+
+    setLoading((prev) => ({ ...prev, submitting: true }));
+    setError(null);
+
+    try {
+      // SOURCE OF TRUTH: SCHOOL
+      const selectedSchool = schools.find(
+        (s) => s.id === formData.schoolId
+      );
+
+      const schoolIdNum = parseInt(formData.schoolId);
+      const academicYearNum = parseInt(formData.academicYearId);
+      const companyId = selectedSchool?.company_id ?? null;
+
+      if (!schoolIdNum || Number.isNaN(schoolIdNum)) {
+        throw new Error("School is required.");
+      }
+
+      if (!academicYearNum || Number.isNaN(academicYearNum)) {
+        throw new Error("Academic Year is required.");
+      }
+
+      // CREATE MODE
+      if (!isEditMode) {
+        const submitData: any = {
+          fullname: formData.registeredBy,
+          email: formData.email,
+          phone: formData.whatsapp || "0000000000",
+          school_id: schoolIdNum,
+          company_id: companyId,
+          level_id: parseInt(formData.levelId),
+          grade_id: parseInt(formData.levelId),
+          message: formData.message || "No message",
+          agree: isAgreed,
+          academic_year_id: academicYearNum,
+          info_id: parseInt(formData.informationSourceId),
+        };
+
+        const result = await submitFormDirectSimple(submitData);
+
+        if (!result?.success) {
+          throw new Error("Failed to submit form");
+        }
+
+        try {
+          const sessionResponse = await fetch("/api/auth/me");
+          if (sessionResponse.ok) {
+            const sessionData = await sessionResponse.json();
+            const userEmail = sessionData.user?.email;
+
+            if (userEmail) {
+              const authResponse = await fetch(
+                `${getApiUrl()}/api/eduhub/v1/auth`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                  },
+                  body: JSON.stringify({
+                    email: userEmail,
+                    token: getSsoToken(),
+                  }),
+                }
+              );
+
+              if (authResponse.ok) {
+                const authData = await authResponse.json();
+                const accessToken = authData.data?.token || authData.token;
+
+                if (accessToken) {
+                  await fetch(
+                    `${getApiUrl()}/api/eduhub/v1/form?id=${result.data.id_admission}`,
+                    {
+                      method: "PUT",
+                      headers: {
+                        "Content-Type": "application/json",
+                        Accept: "application/json",
+                        "access-token": accessToken,
+                      },
+                      body: JSON.stringify({
+                        academic_year_id: academicYearNum,
+                      }),
+                    }
+                  );
+                }
+              }
+            }
+          }
+        } catch (err) {
+          console.error("Failed to update academic_year_id:", err);
+        }
+
+        sessionStorage.setItem("admissionId", result.data.id_admission);
+        router.push(`/summary?id=${result.data.id_admission}`);
+        return;
+      }
+
+      // EDIT MODE
+      const sessionResponse = await fetch("/api/auth/me");
+      if (!sessionResponse.ok) throw new Error("SSO session failed");
+
+      const sessionData = await sessionResponse.json();
+      const userEmail = sessionData.user?.email;
+      if (!userEmail) throw new Error("SSO email not found");
+
+      const authResponse = await fetch(
+        `${getApiUrl()}/api/eduhub/v1/auth`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            email: userEmail,
+            token: getSsoToken(),
+          }),
+        }
+      );
+
+      if (!authResponse.ok) throw new Error("Auth failed");
+
+      const authData = await authResponse.json();
+      const accessToken = authData.data?.token || authData.token;
+      if (!accessToken) throw new Error("Access token missing");
+
+      const currentId = editData?.id || searchParams.get("id");
+      if (!currentId) throw new Error("Student ID not found");
+
+      const updateData: any = {
+        fullname: formData.registeredBy,
+        student_name: formData.studentName,
+        email: formData.email,
+        phone: formData.whatsapp || "0000000000",
+        message: formData.message || "",
+        agree: isAgreed,
+        level_id: parseInt(formData.levelId),
+        school_id: schoolIdNum,
+        academic_year_id: academicYearNum,
+        info_id: parseInt(formData.informationSourceId) || 1,
+      };
+
+      const response = await fetch(
+        `${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "access-token": accessToken,
+          },
+          body: JSON.stringify(updateData),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText);
+      }
+
+      router.push(`/summary?id=${currentId}`);
+    } catch (err: any) {
+      setError(err?.message || "Failed to save data");
+    } finally {
+      setLoading((prev) => ({ ...prev, submitting: false }));
     }
-  }
+  };
 
   const handleSaveAndNext = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -694,9 +870,7 @@ function StudentPageContent() {
           `);
 
         sessionStorage.setItem("admissionId", result.data.id_admission);
-        setTimeout(() => {
-          router.push("/candidate");
-        }, 2000);
+        router.push(`/candidate?edit=true&section=candidate&id=${result.data.id_admission}`);
         return;
       }
 
@@ -1246,7 +1420,6 @@ function StudentPageContent() {
 
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
-                <FlowBackButton className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" />
                 <button
                   type="button"
                   onClick={handleSave}

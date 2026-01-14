@@ -98,9 +98,8 @@ function AddressPageContent() {
     // Edit mode state
     const [isEditMode, setIsEditMode] = useState(false);
     const [editData, setEditData] = useState<any>(null);
-    const isInitialLoadRef = useRef(false); // Track if initial data load is in progress
-    const isFormPopulatedRef = useRef(false); // Track if form has been populated with existing data
-
+    const isInitialLoadRef = useRef(false);
+    const isFormPopulatedRef = useRef(false);
     // Check for data from summary page
     useEffect(() => {
         const fromSummary = searchParams.get('fromSummary');
@@ -112,9 +111,7 @@ function AddressPageContent() {
         // STOP jika CREATE dan form sudah pernah diisi
         if (!isEditFlow && isFormPopulatedRef.current) return;
 
-        /* =======================
-            FROM SUMMARY (URL DATA)
-            ======================= */
+            // FROM SUMMARY (URL DATA)
         if (isEditFlow && studentDataParam) {
             try {
             const studentData = JSON.parse(studentDataParam);
@@ -572,6 +569,145 @@ function AddressPageContent() {
         handleInputChange(field, filteredValue);
     };
 
+    const handleSave = async (e: React.MouseEvent) => {
+        e.preventDefault();
+        const validationErrors = validateForm();
+        if (validationErrors.length > 0) {
+            setError(`Please fix the following errors:\n${validationErrors.join('\n')}`);
+            return;
+        }
+        
+        try {
+            setLoading(prev => ({ ...prev, submitting: true }));
+            setError(null);
+            const updatedData = {
+                ...editData,
+                address: formData.completeAddress,
+                rt: parseInt(formData.rt) || 0,
+                rw: parseInt(formData.rw) || 0,
+                zip_code: formData.zipCode,
+                province_id: parseInt(formData.provinceId) || 0,
+                city_id: parseInt(formData.cityId) || 0,
+                district_id: parseInt(formData.districtId) || 0,
+                sub_district_id: parseInt(formData.subdistrictId) || 0,
+                province: provinces.find(p => p.id === formData.provinceId)?.province || '',
+                city: cities.find(c => c.id === formData.cityId)?.city || '',
+                district: districts.find(d => d.id === formData.districtId)?.district || '',
+                subdistrict: subdistricts.find(s => s.id === formData.subdistrictId)?.subdistrict || ''
+            };
+
+            if (isEditMode) {
+                try {
+                    const accessToken = await getOrFetchAccessToken();
+                    const studentId = editData?.id || searchParams.get('id');
+                    
+                    if (!studentId) {
+                        throw new Error('No valid student ID found. Please go back to selection page and try again.');
+                    }
+
+                    const updateData = {
+                        address: formData.completeAddress,
+                        rt: parseInt(formData.rt) || 0,
+                        rw: parseInt(formData.rw) || 0,
+                        zip_code: formData.zipCode,
+                        province_id: parseInt(formData.provinceId) || 0,
+                        city_id: parseInt(formData.cityId) || 0,
+                        district_id: parseInt(formData.districtId) || 0,
+                        sub_district_id: parseInt(formData.subdistrictId) || 0
+                    };
+
+                    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'access-token': accessToken
+                        },
+                        body: JSON.stringify(updateData),
+                        mode: 'cors'
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(`Update API error: ${response.status} - ${errorText}`);
+                    }
+
+                    const editDataWithTimestamp = {
+                        ...updatedData,
+                        editMode: true,
+                        fromSummary: true,
+                        editSection: 'address',
+                        timestamp: Date.now()
+                    };
+                    
+                    localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
+                    localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
+                    
+                    router.push(`/summary?id=${studentId}`);
+                    
+                } catch (error) {
+                    showError('Error', `Failed to update address data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                }
+            } else {
+                try {
+                    const accessToken = await getOrFetchAccessToken();
+                    const currentId = sessionStorage.getItem('admissionId');
+                    
+                    if (!currentId) {
+                        throw new Error('No admission ID found. Please complete student page first.');
+                    }
+
+                    const apiUpdateData = {
+                        address: formData.completeAddress,
+                        rt: parseInt(formData.rt) || 0,
+                        rw: parseInt(formData.rw) || 0,
+                        zip_code: formData.zipCode,
+                        province_id: parseInt(formData.provinceId) || 0,
+                        city_id: parseInt(formData.cityId) || 0,
+                        district_id: parseInt(formData.districtId) || 0,
+                        sub_district_id: parseInt(formData.subdistrictId) || 0
+                    };
+
+                    const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'access-token': accessToken
+                        },
+                        body: JSON.stringify(apiUpdateData),
+                        mode: 'cors'
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('Address PUT API error:', errorText);
+                        throw new Error(`Failed to update address: ${response.status}`);
+                    }
+
+                    const existingData = localStorage.getItem('latestStudentData');
+                    const parsedExisting = existingData ? JSON.parse(existingData) : {};
+                    
+                    const createdData = {
+                        ...parsedExisting,
+                        ...updatedData,
+                        timestamp: Date.now()
+                    };
+                    
+                    localStorage.setItem('latestStudentData', JSON.stringify(createdData));
+                    localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
+                    router.push(`/summary?id=${currentId}`);
+                } catch (error) {
+                    showError('Error', `Failed to update address data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                }
+            }
+        } catch (error) {
+            setError(error instanceof Error ? error.message : 'An error occurred');
+        } finally {
+            setLoading(prev => ({ ...prev, submitting: false }));
+        }
+    };
+
     // Handle form submission
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -597,7 +733,6 @@ function AddressPageContent() {
                 city_id: parseInt(formData.cityId) || 0,
                 district_id: parseInt(formData.districtId) || 0,
                 sub_district_id: parseInt(formData.subdistrictId) || 0,
-                // Add province, city, district, subdistrict names from selected options
                 province: provinces.find(p => p.id === formData.provinceId)?.province || '',
                 city: cities.find(c => c.id === formData.cityId)?.city || '',
                 district: districts.find(d => d.id === formData.districtId)?.district || '',
@@ -605,20 +740,14 @@ function AddressPageContent() {
             };
 
             if (isEditMode) {
-                // In edit mode, update the data to database and go back to summary
-                
                 try {
-                    // ✅ Use cached access token
                     const accessToken = await getOrFetchAccessToken();
-
-                    // Get student ID from editData or URL params as fallback
                     const studentId = editData?.id || searchParams.get('id');
                     
                     if (!studentId) {
                         throw new Error('No valid student ID found. Please go back to selection page and try again.');
                     }
-                    
-                    // Prepare data for API update
+
                     const updateData = {
                         address: formData.completeAddress,
                         rt: parseInt(formData.rt) || 0,
@@ -630,7 +759,6 @@ function AddressPageContent() {
                         sub_district_id: parseInt(formData.subdistrictId) || 0
                     };
 
-                    // Call update API with query parameter
                     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${studentId}`, {
                         method: 'PUT',
                         headers: {
@@ -648,9 +776,6 @@ function AddressPageContent() {
                         throw new Error(`Update API error: ${response.status} - ${errorText}`);
                     }
 
-                    const result = await response.json();
-
-                    // Save updated data to localStorage for summary page to pick up
                     const editDataWithTimestamp = {
                         ...updatedData,
                         editMode: true,
@@ -670,17 +795,13 @@ function AddressPageContent() {
                 
             } else {
                 try {
-                    // Use cached access token
                     const accessToken = await getOrFetchAccessToken();
-
-                    // Get student ID from sessionStorage
-                    const currentId = sessionStorage.getItem('admissionId');
+                    const currentId = searchParams.get("id") || sessionStorage.getItem('admissionId');
                     
                     if (!currentId) {
                         throw new Error('No admission ID found. Please complete student page first.');
                     }
 
-                    // Prepare data for API update
                     const apiUpdateData = {
                         address: formData.completeAddress,
                         rt: parseInt(formData.rt) || 0,
@@ -692,7 +813,6 @@ function AddressPageContent() {
                         sub_district_id: parseInt(formData.subdistrictId) || 0
                     };
 
-                    // Call PUT API to update address data
                     const response = await fetch(`${getApiUrl()}/api/eduhub/v1/form?id=${currentId}`, {
                         method: 'PUT',
                         headers: {
@@ -706,28 +826,22 @@ function AddressPageContent() {
 
                     if (!response.ok) {
                         const errorText = await response.text();
-                        console.error('❌ Address PUT API error:', errorText);
+                        console.error('Address PUT API error:', errorText);
                         throw new Error(`Failed to update address: ${response.status}`);
                     }
 
-                    const result = await response.json();
-
-                    // Merge with existing data from localStorage
                     const existingData = localStorage.getItem('latestStudentData');
                     const parsedExisting = existingData ? JSON.parse(existingData) : {};
                     
                     const createdData = {
-                        ...parsedExisting, // Keep existing data
-                        ...updatedData,    // Merge with new address data
+                        ...parsedExisting,
+                        ...updatedData,
                         timestamp: Date.now()
                     };
                     
                     localStorage.setItem('latestStudentData', JSON.stringify(createdData));
                     localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
-                    
-                    // Navigate to next page
-                    router.push('/parents');
-                    
+                    router.push(`/parents?edit=true&section=parents&id=${currentId}`);
                 } catch (error) {
                     showError('Error', `Failed to update address data: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
@@ -1003,7 +1117,7 @@ function AddressPageContent() {
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
                                 <Link 
-                                    href={isEditMode ? `/candidate?edit=true&section=candidate&id=${editData?.id}` : "/candidate"} 
+                                    href={`/candidate?edit=true&section=candidate&id=${editData?.id}`} 
                                     className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                                     aria-label="Back"
                                 >
@@ -1014,10 +1128,7 @@ function AddressPageContent() {
 
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        const currentId = editData?.id || searchParams.get('id');
-                                        router.push(isEditMode ? `/summary?id=${currentId}` : '/candidate');
-                                    }}
+                                    onClick={handleSave}
                                     className="inline-flex px-6 h-9 items-center justify-center rounded-md border border-gray-300 bg-gray-100 text-gray-800 text-sm font-medium hover:bg-gray-200"
                                 >
                                     Save
