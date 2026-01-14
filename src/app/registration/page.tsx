@@ -434,13 +434,25 @@ function RegistrationFeeContent() {
         </h1>
       </header>
 
+      <div className="sticky top-16 z-40">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_minmax(400px,530px)_1fr]">
+          <div className="hidden md:block bg-[#F4F6FA]"/>
+      
+          {/* CENTER COLUMN */}
+          <div className="flex justify-center pt-3 px-2 bg-white">
+            <StepIndicator activeKey={currentStep} />
+          </div>
+      
+          <div className="hidden md:block bg-[#F4F6FA]"/>
+        </div>
+      </div>
+
       <main className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_minmax(400px,530px)_1fr] pt-16">
         <div className="hidden md:block bg-[#F4F6FA]" />
 
         {/* Center column */}
         <section className="flex justify-center">
           <div className="w-full max-w-[560px] px-5 py-6 space-y-5">
-            <StepIndicator activeKey={currentStep}/>
             {/* Summary list */}
             <div className="bg-white rounded-md border border-gray-200 divide-y divide-gray-200">
               <SummaryLine

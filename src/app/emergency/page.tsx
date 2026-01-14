@@ -255,13 +255,23 @@ function EmergencyPageContent() {
                 </h1>
             </header>
 
+            <div className="sticky top-16 z-40">
+                <div className="grid grid-cols-1 md:grid-cols-[1fr_minmax(400px,530px)_1fr]">
+                    <div className="hidden md:block bg-[#F4F6FA]"/>
+                    {/* CENTER COLUMN */}
+                    <div className="flex justify-center pt-3 px-2 bg-white">
+                        <StepIndicator activeKey={currentStep} />
+                    </div>
+                    <div className="hidden md:block bg-[#F4F6FA]"/>
+                </div>
+            </div>
+
             {/* Main area with side gutters */}
             <main className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_minmax(400px,530px)_1fr]">
                 <div className="hidden md:block bg-[#F4F6FA]" />
 
                 <section className="flex justify-center">
                     <div className="w-full max-w-[560px] px-5 py-6">
-                        <StepIndicator activeKey={currentStep}/>
                         <p className="text-[13px] text-rose-500 mb-4">* Indicates required question</p>
                         <form onSubmit={handleSubmit} className="space-y-5">
                             {/* Nama */}
