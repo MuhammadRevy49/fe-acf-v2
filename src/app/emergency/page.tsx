@@ -270,17 +270,6 @@ function EmergencyPageContent() {
 
                 <section className="flex justify-center">
                     <div className="w-full max-w-[560px] px-5 py-6">
-                        {isEditMode && (
-                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-                                <div className="flex items-center">
-                                    <svg className="w-4 h-4 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                                    </svg>
-                                    <span className="text-sm text-blue-800 font-medium">Edit Mode</span>
-                                </div>
-                                <p className="text-xs text-blue-600 mt-1">You are editing existing emergency contact data from summary page</p>
-                            </div>
-                        )}
                         <p className="text-[13px] text-rose-500 mb-4">* Indicates required question</p>
 
                         <form onSubmit={handleSubmit} className="space-y-5">
