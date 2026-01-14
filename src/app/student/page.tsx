@@ -962,7 +962,7 @@ function StudentPageContent() {
                     data-invalid={
                       showErrorState && !formData.schoolId ? "true" : "false"
                     }
-                    className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
+                    className={`appearance-none w-full rounded-md px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 ${!formData.schoolId ? 'bg-gray-50' : 'bg-white'} focus:ring-blue-500/50 disabled:bg-gray-100 ${
                       showErrorState && !formData.schoolId
                         ? "border-red-500 border"
                         : "border border-gray-300"
@@ -1019,7 +1019,7 @@ function StudentPageContent() {
                     data-invalid={
                       showErrorState && !formData.levelId ? "true" : "false"
                     }
-                    className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
+                    className={`appearance-none w-full rounded-md ${!formData.levelId ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
                       showErrorState && !formData.levelId
                         ? "border-red-500 border"
                         : "border border-gray-300"
@@ -1073,7 +1073,7 @@ function StudentPageContent() {
                     data-invalid={
                       showErrorState && !formData.academicYearId ? "true" : "false"
                     }
-                    className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
+                    className={`appearance-none w-full rounded-md ${!formData.academicYearId ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
                       showErrorState && !formData.academicYearId
                         ? "border-red-500 border"
                         : "border border-gray-300"
@@ -1130,7 +1130,7 @@ function StudentPageContent() {
                         ? "true"
                         : "false"
                     }
-                    className={`appearance-none w-full rounded-md bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
+                    className={`appearance-none w-full rounded-md ${!formData.informationSourceId ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100 ${
                       showErrorState && !formData.informationSourceId
                         ? "border-red-500 border"
                         : "border border-gray-300"

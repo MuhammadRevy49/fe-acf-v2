@@ -331,7 +331,7 @@ function EmergencyPageContent() {
                                     <select 
                                         value={emergencyRelationship}
                                         onChange={(e) => setEmergencyRelationship(e.target.value)}
-                                        className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                                        className={`appearance-none w-full rounded-md border border-gray-300 ${!emergencyRelationship ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
                                     >
                                         <option value="">Choose</option>
                                         <option value="Father">Father</option>

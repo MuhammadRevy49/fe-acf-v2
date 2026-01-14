@@ -557,7 +557,7 @@ function CandidatePageContent() {
                   Registration Date <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Tanggal Daftar</p>
-                <div className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900">
+                <div className="mt-2 w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-900">
                   {todayString}
                 </div>
               </div>
@@ -587,7 +587,7 @@ function CandidatePageContent() {
                   <select 
                     value={formData.gender}
                     onChange={(e) => handleInputChange('gender', e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    className={`appearance-none w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${!formData.gender ? 'bg-gray-50' : 'bg-white'}`}
                   >
                     <option value="">Choose Gender</option>
                     <option value="male">Male</option>
@@ -625,7 +625,7 @@ function CandidatePageContent() {
                   type="date"
                   value={formData.birthDate}
                   onChange={(e) => handleInputChange('birthDate', e.target.value)}
-                  className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                  className={`mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${!formData.birthDate ? 'bg-gray-50' : 'bg-white'}`}
                 />
               </div>
 
@@ -639,7 +639,7 @@ function CandidatePageContent() {
                   <select 
                     value={formData.studentStatus}
                     onChange={(e) => handleInputChange('studentStatus', e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    className={`appearance-none w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${!formData.studentStatus ? 'bg-gray-50' : 'bg-white'}`}
                   >
                     <option value="New Student">New Student</option>
                     <option value="Transfer">Transfer</option>
@@ -778,7 +778,7 @@ function CandidatePageContent() {
                   <select 
                     value={formData.dailyLanguage}
                     onChange={(e) => handleInputChange('dailyLanguage', e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    className={`appearance-none w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 ${!formData.dailyLanguage ? 'bg-gray-50' : 'bg-white'}`}
                   >
                     <option value="Indonesia">Indonesia</option>
                     <option value="English">English</option>

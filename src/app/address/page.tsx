@@ -908,7 +908,7 @@ function AddressPageContent() {
                                         value={formData.provinceId}
                                         onChange={(e) => handleInputChange('provinceId', e.target.value)}
                                         disabled={loading.provinces}
-                                        className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                                        className={`appearance-none w-full rounded-md border border-gray-300 ${!formData.provinceId ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                                     >
                                         <option value="">
                                             {loading.provinces ? 'Loading...' : 'Choose Province'}
@@ -938,7 +938,7 @@ function AddressPageContent() {
                                         value={formData.cityId}
                                         onChange={(e) => handleInputChange('cityId', e.target.value)}
                                         disabled={!formData.provinceId || loading.cities}
-                                        className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                                        className={`appearance-none w-full rounded-md border border-gray-300 ${!formData.cityId ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                                     >
                                         <option value="">
                                             {loading.cities ? 'Loading...' : !formData.provinceId ? 'Choose Province First' : 'Choose City'}
@@ -968,7 +968,7 @@ function AddressPageContent() {
                                         value={formData.districtId}
                                         onChange={(e) => handleInputChange('districtId', e.target.value)}
                                         disabled={!formData.cityId || loading.districts}
-                                        className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                                        className={`appearance-none w-full rounded-md border border-gray-300 ${!formData.districtId ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                                     >
                                         <option value="">
                                             {loading.districts ? 'Loading...' : !formData.cityId ? 'Choose City First' : 'Choose District'}
@@ -998,7 +998,7 @@ function AddressPageContent() {
                                         value={formData.subdistrictId}
                                         onChange={(e) => handleInputChange('subdistrictId', e.target.value)}
                                         disabled={!formData.districtId || loading.subdistricts}
-                                        className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                                        className={`appearance-none w-full rounded-md border border-gray-300 ${!formData.subdistrictId ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                                     >
                                         <option value="">
                                             {loading.subdistricts ? 'Loading...' : !formData.districtId ? 'Choose District First' : 'Choose SubDistrict'}

@@ -617,7 +617,7 @@ function ParentsPageContent() {
                   Registration Date <span className="text-rose-500">*</span>
                 </label>
                 <p className="text-[11px] text-gray-500 mt-0.5">Tanggal Daftar</p>
-                <div className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900">
+                <div className="mt-2 w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-900">
                   {todayString}
                 </div>
               </div>
@@ -632,7 +632,7 @@ function ParentsPageContent() {
                   <select 
                     value={guardianRelationship}
                     onChange={(e) => setGuardianRelationship(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!guardianRelationship ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
                   >
                     <option value="Father">Father</option>
                     <option value="Mother">Mother</option>
@@ -691,7 +691,7 @@ function ParentsPageContent() {
                     value={fatherJob}
                     onChange={(e) => setFatherJob(e.target.value)}
                     disabled={loadingJobs}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!fatherJob ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                   >
                     <option value="">
                       {loadingJobs ? 'Loading jobs...' : 'Choose Job'}
@@ -721,7 +721,7 @@ function ParentsPageContent() {
                     value={fatherEducation}
                     onChange={(e) => setFatherEducation(e.target.value)}
                     disabled={loadingEducations}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!fatherEducation ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                   >
                     <option value="">
                       {loadingEducations ? 'Loading educations...' : 'Choose Education'}
@@ -751,7 +751,7 @@ function ParentsPageContent() {
                     value={fatherIncome}
                     onChange={(e) => setFatherIncome(e.target.value)}
                     disabled={loadingIncomes}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!fatherIncome ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                   >
                     <option value="">
                       {loadingIncomes ? 'Loading incomes...' : 'Choose Income'}
@@ -780,7 +780,7 @@ function ParentsPageContent() {
                   <select 
                     value={fatherStatus}
                     onChange={(e) => setFatherStatus(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!fatherStatus ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
                   >
                     <option>Living</option>
                     <option>Deceased</option>
@@ -832,7 +832,7 @@ function ParentsPageContent() {
                     value={motherJob}
                     onChange={(e) => setMotherJob(e.target.value)}
                     disabled={loadingJobs}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!motherJob ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                   >
                     <option value="">
                       {loadingJobs ? 'Loading jobs...' : 'Choose Job'}
@@ -862,7 +862,7 @@ function ParentsPageContent() {
                     value={motherEducation}
                     onChange={(e) => setMotherEducation(e.target.value)}
                     disabled={loadingEducations}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!motherEducation ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                   >
                     <option value="">
                       {loadingEducations ? 'Loading educations...' : 'Choose Education'}
@@ -892,7 +892,7 @@ function ParentsPageContent() {
                     value={motherIncome}
                     onChange={(e) => setMotherIncome(e.target.value)}
                     disabled={loadingIncomes}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!motherIncome ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                   >
                     <option value="">
                       {loadingIncomes ? 'Loading incomes...' : 'Choose Income'}
@@ -921,7 +921,7 @@ function ParentsPageContent() {
                   <select 
                     value={motherStatus}
                     onChange={(e) => setMotherStatus(e.target.value)}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!motherStatus ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50`}
                   >
                     <option>Living</option>
                     <option>Deceased</option>
@@ -967,7 +967,7 @@ function ParentsPageContent() {
                     value={guardianJob}
                     onChange={(e) => setGuardianJob(e.target.value)}
                     disabled={loadingJobs}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!guardianJob ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                   >
                     <option value="">
                       {loadingJobs ? 'Loading jobs...' : 'Choose Job'}
@@ -997,7 +997,7 @@ function ParentsPageContent() {
                     value={guardianEducation}
                     onChange={(e) => setGuardianEducation(e.target.value)}
                     disabled={loadingEducations}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!guardianEducation ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                   >
                     <option value="">
                       {loadingEducations ? 'Loading educations...' : 'Choose Education'}
@@ -1027,7 +1027,7 @@ function ParentsPageContent() {
                     value={guardianIncome}
                     onChange={(e) => setGuardianIncome(e.target.value)}
                     disabled={loadingIncomes}
-                    className="appearance-none w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100"
+                    className={`appearance-none w-full rounded-md border border-gray-300 ${!guardianIncome ? 'bg-gray-50' : 'bg-white'} px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:bg-gray-100`}
                   >
                     <option value="">
                       {loadingIncomes ? 'Loading incomes...' : 'Choose Income'}
