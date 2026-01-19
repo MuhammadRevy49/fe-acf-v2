@@ -863,12 +863,6 @@ function StudentPageContent() {
           console.error("Failed to update academic_year_id:", err);
         }
 
-        showSuccess('Registration successful!',
-          `Registration Number: ${result.data.registration_number}
-          Admission ID: ${result.data.id_admission}
-          Fee: Rp ${result.data.fee.toLocaleString()}
-          `);
-
         sessionStorage.setItem("admissionId", result.data.id_admission);
         router.push(`/candidate?edit=true&section=candidate&id=${result.data.id_admission}`);
         return;
