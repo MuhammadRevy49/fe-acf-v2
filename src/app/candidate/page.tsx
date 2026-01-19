@@ -152,14 +152,14 @@ function CandidatePageContent() {
             gender: candidateData.student_gender || "",
             placeOfBirth: candidateData.student_place_of_birth || "",
             birthDate: candidateData.student_birth_date || "",
-            studentStatus: candidateData.student_status || "",
+            studentStatus: candidateData.student_status || "New Student",
             hasAttendedSchool: candidateData.previous_school ? "yes" : "no",
             previousSchool: candidateData.previous_school || "",
             specialNeeds: candidateData.special_needs === 'Yes' ? "yes" : "no",
             specialNeedsDetails: candidateData.special_needs_details || "",
             achievements: candidateData.top_awards ? "yes" : "no",
             achievementDetails: candidateData.top_awards || "",
-            dailyLanguage: candidateData.daily_language || "",
+            dailyLanguage: candidateData.daily_language || "Indonesia",
             nisn: candidateData.nisn || "",
           };
           
