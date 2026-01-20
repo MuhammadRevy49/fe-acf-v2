@@ -113,11 +113,9 @@ function ParentsPageContent() {
 
   // Check for edit mode and load data
   useEffect(() => {
-    const editMode = searchParams.get('edit');
     const id = searchParams.get('id');
     
-    if (editMode === 'true' && id) {
-      setIsEditMode(true);
+    if (id) {
       setEditData({ id: id });
       
       // Load data function
@@ -147,7 +145,7 @@ function ParentsPageContent() {
                 populateFormWithData(parsedData);
               }, 100);
             } catch (error) {
-              console.error('❌ Error parsing edit data from localStorage:', error);
+              console.error('Error parsing edit data from localStorage:', error);
               // If localStorage fails, try to fetch from API
               loadDataFromAPI(id);
             }
@@ -369,7 +367,9 @@ function ParentsPageContent() {
         mother_status: motherStatus
       };
 
-      if (isEditMode) {
+      const id = searchParams.get("id");
+
+      if (id) {
         try {
           const accessToken = await getOrFetchAccessToken();
           const studentId = editData?.id || searchParams.get('id');
@@ -558,9 +558,9 @@ function ParentsPageContent() {
         mother_status: motherStatus
       };
 
-      if (isEditMode) {
-        // In edit mode, update the data to database and go back to summary
-        
+      const id = searchParams.get("id");
+
+      if (id) {
         try {
           const accessToken = await getOrFetchAccessToken();
 
@@ -621,8 +621,6 @@ function ParentsPageContent() {
             throw new Error(`Update API error: ${response.status} - ${errorText}`);
           }
 
-          const result = await response.json();
-
           // Save updated data to localStorage for summary page to pick up
           const editDataWithTimestamp = {
             ...updatedData,
@@ -635,7 +633,7 @@ function ParentsPageContent() {
           localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
           localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
           
-          router.push(`/document?edit=true&section=document&id=${studentId}`);
+          router.push(`/document?id=${studentId}`);
         } catch (error) {
           showError('Error', `Failed to update parents data: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
@@ -686,11 +684,9 @@ function ParentsPageContent() {
 
           if (!response.ok) {
             const errorText = await response.text();
-            console.error('❌ Parents PUT API error:', errorText);
+            console.error('Parents PUT API error:', errorText);
             throw new Error(`Failed to update parents data: ${response.status}`);
           }
-
-          const result = await response.json();
 
           // Merge with existing data from localStorage
           const existingData = localStorage.getItem('latestStudentData');
@@ -1225,7 +1221,7 @@ function ParentsPageContent() {
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
                 <Link 
-                  href={isEditMode ? `/address?edit=true&section=address&id=${editData?.id || searchParams.get('id')}` : "/address"} 
+                  href={`/address?id=${editData?.id}`}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                   aria-label="Back"
                 >

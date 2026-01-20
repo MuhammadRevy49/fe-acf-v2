@@ -13,6 +13,7 @@ import StepIndicator, { StepKey } from "@/components/StepIndicator";
 function EmergencyPageContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const id = searchParams.get("id");
     const { modalState, showSuccess, showError, hideModal } = useModal();
     const currentStep: StepKey = 'emergency';
     
@@ -43,12 +44,9 @@ function EmergencyPageContent() {
 
     // Check for edit mode and load data
     useEffect(() => {
-        const editMode = searchParams.get('edit');
         const studentId = searchParams.get('id');
         
-        if (editMode === 'true') {
-            setIsEditMode(true);
-            
+        if (studentId) {   
             // Fetch data from API if studentId is available
             if (studentId) {
                 const fetchData = async () => {
@@ -87,7 +85,7 @@ function EmergencyPageContent() {
                             setEmergencyRelationship(studentData.emergency_relationship);
                         }
                     } catch (error) {
-                        console.error('❌ Error fetching emergency data:', error);
+                        console.error('Error fetching emergency data:', error);
                     }
                 };
 
@@ -141,7 +139,7 @@ function EmergencyPageContent() {
                 emergency_relationship: emergencyRelationship
             };
 
-            if (isEditMode) {                
+            if (id) {                
                 try {
                     const accessToken = await getOrFetchAccessToken();
                     const studentId = editData?.id || searchParams.get('id') || searchParams.get('id');
@@ -242,7 +240,7 @@ function EmergencyPageContent() {
                 emergency_relationship: emergencyRelationship
             };
 
-            if (isEditMode) {                
+            if (id) {
                 try {
                     const accessToken = await getOrFetchAccessToken();
                     const studentId = editData?.id || searchParams.get('id') || searchParams.get('id');
@@ -291,7 +289,7 @@ function EmergencyPageContent() {
                     localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
                     localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
                     
-                    router.push(`/other?edit=true&id=${studentId}`);
+                    router.push(`/other?id=${studentId}`);
                 } catch (error) {
                     showError('Error', `Failed to update emergency data: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
@@ -319,7 +317,7 @@ function EmergencyPageContent() {
                 localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
                 
                 // Navigate to next page in post-registration flow
-                router.push(`/other?edit=true&id=${admissionId}`);
+                router.push(`/other?id=${admissionId}`);
             }
         } catch (error) {
             console.error('Error in emergency form submission:', error);
@@ -432,7 +430,7 @@ function EmergencyPageContent() {
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
                                 <Link 
-                                    href={isEditMode ? `/document?edit=true&section=document&id=${editData?.id || searchParams.get('id')}` : "/document"} 
+                                    href={`/document?id=${editData?.id}`}
                                     className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                                     aria-label="Back"
                                 >

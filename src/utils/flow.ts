@@ -50,7 +50,7 @@ export function getPreviousPath(currentPath: string): string | null {
   const normalized = normalizePath(currentPath);
   
   // Check if this is edit mode (has ?edit=true or &edit=true)
-  const hasEditParam = currentPath.includes('?edit=') || currentPath.includes('&edit=');
+  const hasEditParam = currentPath.includes('?id=') || currentPath.includes('&id=');
   
   // Extract ID if exists
   const idMatch = currentPath.match(/[?&]id=([^&]+)/);

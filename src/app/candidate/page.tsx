@@ -188,7 +188,7 @@ function CandidatePageContent() {
     const id = searchParams.get('id');
     
     
-    if (edit === 'true' && id) {
+    if (id) {
       setIsEditMode(true);
       setStudentId(id);
       
@@ -600,7 +600,7 @@ function CandidatePageContent() {
           }
           
           // Navigate back to summary with timestamp to force refresh
-          router.push(`/address?edit=true&section=address&id=${studentId}`);
+          router.push(`/address?id=${studentId}`);
         } catch (error) {
           showError('Error', `Failed to update candidate data: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
@@ -639,7 +639,7 @@ function CandidatePageContent() {
           localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
           
           // Navigate to next page (ID in sessionStorage, not URL)
-          router.push(`/address?edit=true&section=address&id=${studentId}`);
+          router.push(`/address?id=${studentId}`);
           } else {
             showError('Error', `Failed to update candidate: ${result.error}`);
           }
@@ -1025,7 +1025,7 @@ function CandidatePageContent() {
               {/* Actions */}
               <div className="pt-1 flex items-center gap-3">
                 <Link 
-                  href={`/student?edit=true&section=school&id=${studentId}`}
+                  href={`/student?id=${studentId}`}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                   aria-label="Back"
                 >

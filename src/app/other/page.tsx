@@ -20,11 +20,10 @@ function OtherPageContent() {
     const currentStep: StepKey = 'other';
     
     const studentId = searchParams.get('id');
-    const isEditMode = searchParams.get('edit') === 'true';
 
     // Load existing data if in edit mode
     useEffect(() => {
-        if (!studentId || !isEditMode) return;
+        if (!studentId) return;
 
         const loadData = async () => {
             try {
@@ -56,7 +55,7 @@ function OtherPageContent() {
         };
 
         loadData();
-    }, [studentId, isEditMode]);
+    }, [studentId]);
 
     const handleSave = async (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
@@ -133,12 +132,9 @@ function OtherPageContent() {
                 throw new Error(`Failed to save data: ${response.status} - ${errorText}`);
             }
 
-            const result = await response.json();
-
-            router.push(`/registration?edit=true&section=registration&id=${studentId}`);
+            router.push(`/registration?id=${studentId}`);
         } catch (error: any) {
             showError('Error', `Failed to save data: ${error.message || 'Please try again.'}`);
-
         } finally {
             setSaving(false);
         }
@@ -209,7 +205,7 @@ function OtherPageContent() {
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
                                 <Link 
-                                    href={isEditMode ? `/emergency?edit=true&section=emergency&id=${searchParams.get('id')}` : "/emergency"} 
+                                    href={`/emergency?id=${studentId}`}
                                     className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                                     aria-label="Back"
                                 >

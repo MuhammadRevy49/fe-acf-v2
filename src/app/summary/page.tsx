@@ -253,13 +253,11 @@ function SummaryPageContent() {
       localStorage.setItem('latestStudentData', JSON.stringify(studentData));
       localStorage.setItem('latestStudentDataTimestamp', Date.now().toString());
     } catch (error) {
-      console.error('❌ Error saving to localStorage:', error);
+      console.error('Error saving to localStorage:', error);
     }
     
     // Pass minimal parameters via URL
     const params = new URLSearchParams({
-      edit: 'true',
-      section: section,
       id: studentData.id
     });
     

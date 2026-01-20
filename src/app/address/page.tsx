@@ -237,10 +237,9 @@ function AddressPageContent() {
 
     // Check for edit mode from localStorage and URL params
     useEffect(() => {
-        const edit = searchParams.get('edit');
         const id = searchParams.get('id');
         
-        if (edit === 'true' && id) {
+        if (id) {
             setIsEditMode(true);
             setEditData({ id: id });
             
@@ -739,7 +738,9 @@ function AddressPageContent() {
                 subdistrict: subdistricts.find(s => s.id === formData.subdistrictId)?.subdistrict || ''
             };
 
-            if (isEditMode) {
+            const id = searchParams.get("id");
+
+            if (id) {
                 try {
                     const accessToken = await getOrFetchAccessToken();
                     const studentId = editData?.id || searchParams.get('id');
@@ -787,7 +788,7 @@ function AddressPageContent() {
                     localStorage.setItem('editStudentData', JSON.stringify(editDataWithTimestamp));
                     localStorage.setItem('editStudentDataTimestamp', Date.now().toString());
                     
-                    router.push(`/parents?edit=true&section=parents&id=${studentId}`);
+                    router.push(`/parents?id=${studentId}`);
                     
                 } catch (error) {
                     showError('Error', `Failed to update address data: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -1117,7 +1118,7 @@ function AddressPageContent() {
                             {/* Actions */}
                             <div className="pt-1 flex items-center gap-3">
                                 <Link 
-                                    href={`/candidate?edit=true&section=candidate&id=${editData?.id}`} 
+                                    href={`/candidate?id=${editData?.id}`}
                                     className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                                     aria-label="Back"
                                 >

@@ -181,11 +181,9 @@ function StudentPageContent() {
     if (status !== "authenticated") return;
     if (schools.length === 0) return;
 
-    const edit = searchParams.get("edit");
     const id = searchParams.get("id");
 
-    if (edit === "true" && id && !isEditDataLoadedRef.current) {
-      setIsEditMode(true);
+    if (id && !isEditDataLoadedRef.current) {
       loadStudentDataForEdit(id);
     }
   }, [status, schools.length]);
@@ -605,8 +603,10 @@ function StudentPageContent() {
         throw new Error("Academic Year is required.");
       }
 
+      const id = searchParams.get("id");
+
       // CREATE MODE
-      if (!isEditMode) {
+      if (!id) {
         const submitData: any = {
           fullname: formData.registeredBy,
           email: formData.email,
@@ -792,8 +792,9 @@ function StudentPageContent() {
         throw new Error("Academic Year is required.");
       }
 
+      const id = searchParams.get("id");
       // CREATE MODE
-      if (!isEditMode) {
+      if (!id) {
         const submitData: any = {
           fullname: formData.registeredBy,
           email: formData.email,
@@ -864,7 +865,7 @@ function StudentPageContent() {
         }
 
         sessionStorage.setItem("admissionId", result.data.id_admission);
-        router.push(`/candidate?edit=true&section=candidate&id=${result.data.id_admission}`);
+        router.push(`/candidate?id=${result.data.id_admission}`);
         return;
       }
 
@@ -931,7 +932,7 @@ function StudentPageContent() {
         throw new Error(errorText);
       }
 
-      router.push(`/candidate?edit=true&section=candidate&id=${currentId}`);
+      router.push(`/candidate?id=${currentId}`);
     } catch (err: any) {
       setError(err?.message || "Failed to save data");
     } finally {

@@ -90,6 +90,7 @@ function DocumentPageContent() {
   // Edit mode state
   const [isEditMode, setIsEditMode] = useState(false);
   const [editData, setEditData] = useState<any>(null);
+  const id = searchParams.get("id");
 
   const [isAgreed, setIsAgreed] = useState(false);
 
@@ -146,15 +147,10 @@ function DocumentPageContent() {
 
   // Edit mode detection and data loading
   useEffect(() => {
-    const edit = searchParams.get("edit");
     const id = searchParams.get("id");
 
-    if (edit === "true" && id) {
-      setIsEditMode(true);
+    if (id) {
       setEditData({ id: id });
-
-      // Load data from API for edit mode
-
       loadDocumentDataForEdit(id);
     } else {
     }
@@ -343,7 +339,7 @@ function DocumentPageContent() {
 
   // Core save function that can be reused
   const saveDocumentData = async (shouldRedirect: boolean = true) => {
-    if (!isEditMode) {
+    if (!id) {
       throw new Error("Save without redirect only works in edit mode");
     }
 
@@ -493,7 +489,7 @@ function DocumentPageContent() {
       // In edit mode, allow "no changes" - just show info message
       if (isEditMode) {
         if (shouldRedirect) {
-          router.push(`/emergency?edit=true&id=${studentId}`);
+          router.push(`/emergency?id=${studentId}`);
         }
         return;
       }
@@ -520,7 +516,7 @@ function DocumentPageContent() {
 
     // Redirect if needed
     if (shouldRedirect) {
-      router.push(`/emergency?edit=true&id=${studentId}`);
+      router.push(`/emergency?id=${studentId}`);
     }
   };
 
@@ -543,7 +539,7 @@ function DocumentPageContent() {
     setMessErrorNik(isNikValid ? "" : "NIK harus terdiri dari 16 digit");
     if (!isFamilyIdValid || !isNikValid) return;
 
-    if (!isEditMode && !isAgreed) {
+    if (!id && !isAgreed) {
       setError("Please agree to the Privacy Policy & Terms of Use to continue.");
       const agreementElement = document.getElementById("agree");
       if (agreementElement) {
@@ -715,7 +711,7 @@ function DocumentPageContent() {
     setMessErrorNik(isNikValid ? "" : "NIK harus terdiri dari 16 digit");
     if (!isFamilyIdValid || !isNikValid) return;
 
-    if (!isEditMode && !isAgreed) {
+    if (!id && !isAgreed) {
       setError("Please agree to the Privacy Policy & Terms of Use to continue.");
       // Scroll to agreement section
       const agreementElement = document.getElementById("agree");
@@ -732,7 +728,7 @@ function DocumentPageContent() {
     setError(null);
 
     try {
-      if (isEditMode) {
+      if (id) {
         // In edit mode, save and redirect to summary
         await saveDocumentData(true);
       } else {
@@ -778,8 +774,6 @@ function DocumentPageContent() {
               `Failed to update form data: ${formResponse.status}`
             );
           }
-
-          const formResult = await formResponse.json();
         }
 
         // 2. Submit documents via POST /document
@@ -834,8 +828,6 @@ function DocumentPageContent() {
               `Failed to submit documents: ${docResponse.status}`
             );
           }
-
-          const docResult = await docResponse.json();
         }
 
         // 3. Merge data to localStorage for summary page
@@ -872,7 +864,7 @@ function DocumentPageContent() {
         );
 
         // Navigate to emergency page in post-registration flow
-        router.push(`/emergency?edit=true&id=${currentId}`);
+        router.push(`/emergency?id=${currentId}`);
       }
     } catch (error) {
       console.error("Error in document form submission:", error);
@@ -887,7 +879,7 @@ function DocumentPageContent() {
     const errors: string[] = [];
 
     if (!familyId || !familyId.trim()) errors.push("Family ID is required");
-    if (!isEditMode && !isAgreed) errors.push("Agreement is required");
+    if (!id && !isAgreed) errors.push("Agreement is required");
 
     return errors;
   };
@@ -1252,7 +1244,7 @@ function DocumentPageContent() {
               </div>
 
               {/* Consent - only show in registration mode */}
-              {!isEditMode && (
+              {!id && (
                 <div className="mt-8">
                   <div className="flex items-start gap-2 pt-5">
                     <input
@@ -1298,7 +1290,7 @@ function DocumentPageContent() {
               {/* Actions */}
               <div className="mt-8 flex items-center gap-3">
                 <Link 
-                href={isEditMode ? `/parents?edit=true&section=parents&id=${editData?.id || searchParams.get('id')}` : "/parents"} 
+                href={`/parents?id=${editData?.id}`}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                 aria-label="Back"
                 >
@@ -1307,7 +1299,7 @@ function DocumentPageContent() {
                   </svg>
                 </Link>
                 {/* Save button (edit mode only) - saves without redirecting */}
-                {isEditMode && (
+                {id && (
                   <button
                     type="button"
                     onClick={handleSave}
@@ -1328,7 +1320,7 @@ function DocumentPageContent() {
                 <button
                   type="button"
                   onClick={handleSaveAndNext}
-                  disabled={loading.submitting || (!isEditMode && !isAgreed)}
+                  disabled={loading.submitting || (!id && !isAgreed)}
                   className="inline-flex px-6 h-9 items-center justify-center rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading.submitting ? (

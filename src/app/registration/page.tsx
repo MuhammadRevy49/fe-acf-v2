@@ -3,9 +3,6 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useRef, Suspense } from "react";
-import { usePathname } from "next/navigation";
-import { getPreviousPath, getNextPath } from "@/utils/flow";
-import FlowBackButton from "@/components/FlowBackButton";
 import { getApiUrl, getOrFetchAccessToken } from "@/utils/api-config";
 import { useModal } from "@/hooks/useModal";
 import Modal from "@/components/Modal";
@@ -14,7 +11,6 @@ import StepIndicator, { StepKey } from "@/components/StepIndicator";
 // Wrap the main component content in Suspense to handle useSearchParams
 function RegistrationFeeContent() {
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [selectedBank, setSelectedBank] = useState("");
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
@@ -33,7 +29,6 @@ function RegistrationFeeContent() {
 
   // Extract studentId dari URL atau sessionStorage
   const studentId = searchParams.get("id") || sessionStorage.getItem("admissionId") || "";
-  const isEditMode = searchParams.get('edit') === 'true';
 
   // Set payment method dari URL params
   useEffect(() => {
@@ -754,7 +749,7 @@ function RegistrationFeeContent() {
             {/* Actions */}
             <div className="flex items-center gap-3">
               <Link 
-                  href={isEditMode ? `/other?edit=true&section=other&id=${searchParams.get('id')}` : "/other"}
+                  href={`/other?id=${searchParams.get('id')}`}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 bg-white hover:bg-gray-50" 
                   aria-label="Back"
                 >
