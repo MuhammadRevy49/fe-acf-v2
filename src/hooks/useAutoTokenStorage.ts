@@ -62,10 +62,13 @@ export const useAutoTokenStorage = () => {
         }
         
         // Get SSO session
-        const response = await fetch('/api/auth/me');
+        const response = await fetch('/api/auth/me', {
+          credentials: 'include',
+        });
+
         if (!response.ok) {
           if (process.env.NODE_ENV === 'development') {
-            console.error('❌ Auto token storage - No SSO session found, status:', response.status);
+            console.error('Auto token storage - No SSO session found, status:', response.status);
           }
           return;
         }
